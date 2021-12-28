@@ -1,0 +1,593 @@
+CREATE PROCEDURE stage.sp_CustomTrackChange_Belcan_P01_Payroll_2015 
+      ( 
+       @intClientID    as int, 
+       @intJobID      as int, 
+       @intJobRunLogID  as int, 
+       @intTestMode    as int, 
+       @intAuditMode    as int, 
+       @intTrackChanges as int 
+      ) 
+ 
+ 
+AS 
+ 
+ 
+ 
+/****************************************************************** 
+Purpose : Error records which have a ChoiceAmt and SubscriberCost of 0 
+    Update term date on STOP (TC) records 
+ 
+Returns : None 
+ 
+Authors : Patrick Killalea 12/15/2014 
+ 
+History:  Patrick Killalea 04/20/2015 
+    Updated to error records who have a CoverageEndDate > 31 days in the future 
+    Update Field 3 for HSA where Tier changes to 1 or from 1 on MED 
+ 
+          Richard W Collins   12/7/2015        QC #204721 
+          Added logic to use Job Run Date for GETDATE() 
+ 
+          INC0076814  1/7/2016 
+          Fixed jr alias missing 
+ 
+    Larry Huse 2/3/16 - QC 205049 
+    Add logic to assign KeyField3 to a unique value in the case that there was a TC mapActionCode. 
+ 
+  Larry Huse 2/12/16 - QC 205080 
+  Updated Converage End Date on TC records to be RunDate 
+  Updated Coverage Start Date on C records to be RunDate + 1 
+  Changed the Erroring of records where coverage begin date > run date + 31 days to covererage begin date > run date. 
+ 
+  Ray Shannon 11/05/2016 QC 205344 
+  Updated for records where there is a new coverage record and a term record for the same benefit type plan 
+  Updated start date logic as requested by Client. 
+  EmployerCost and HSA duplicates logic added also 
+ 
+ 
+Notes: 
+ 
+*******************************************************************/ 
+ 
+ 
+DECLARE @varStoredProc   varchar(200) 
+DECLARE @varLogMsg    varchar(500) 
+Declare @vcRegValue   varchar(255) 
+ 
+DECLARE @runDate DATETIME 
+DECLARE @varSPName  varchar(200) 
+DECLARE @varMessage  varchar(200) 
+DECLARE @iRowCount INT 
+/* 
+ DECLARE @intClientID  int 
+ DECLARE @intJobID   int 
+ DECLARE @intJobRunLogID  int 
+ DECLARE @intTestMode  int 
+ DECLARE @intAuditMode  int 
+ DECLARE @intTrackChanges int 
+ 
+ SET  @intClientID  = 7006 
+ SET  @intJobID    = 3645 
+ SET  @intJobRunLogID  = -1 
+ SET  @intTestMode   = 0 
+ SET  @intAuditMode  = 0 
+ SET  @intTrackChanges = 1 
+*/ 
+ 
+ 
+BEGIN TRY 
+SET @varStoredProc = 'sp_CustomTrackChange_Belcan_P01_Payroll_2015' 
+ 
+ 
+ 
+/****************************************************************** 
+  QC #204721  Part #1 
+  Set Run Date 
+*******************************************************************/ 
+SET @varLogMsg = 'Set Run Date' 
+ 
+EXEC sp_mapGetDBRegValue      @intClientID, 
+                              @intJobID, 
+                             'JobRunDate', 
+      @vcRegValue OUTPUT 
+ 
+IF (@vcRegValue IS NULL OR ISDATE(@vcRegValue) = 0) 
+BEGIN 
+ SET @runDate = GETDATE() 
+END 
+ELSE 
+BEGIN 
+ SET @runDate = CONVERT(datetime, @vcRegValue) 
+END 
+ 
+SELECT @varLogMsg = @varLogMsg + ' - ' + CONVERT(VARCHAR, @runDate, 120) 
+EXEC sp_dp_LogDataProcessorState @intJobID, @intJobRunLogID, 0, @varSPName, @varLogMsg 
+ 
+/****************************************************************** 
+  END QC #204721 - PART #1 
+*******************************************************************/ 
+ 
+ 
+ 
+IF (@intTrackChanges=1) 
+BEGIN 
+ 
+/* LSH 2/12/16 - QC 205080 - For those employee records where there is a new coverage record and a term record for the same benefit type plan, 
+then we need to set the coverage start date of the new record equal to Coverage Begin Date and the coverage end date of old record equal to Coverage Begin Date of new record - 1. 
+*/ 
+ 
+--create table #EmployeeIDsWithNewAndTermsWithSameBenefitTypePlan 
+--( 
+-- EmployeeID   varchar(255) , 
+-- BenefitTypePlan  varchar(255), 
+ 
+--) 
+ 
+--insert into #EmployeeIDsWithNewAndTermsWithSameBenefitTypePlan 
+select distinct DataIOGenNew.KeyField1 as EmployeeID , 
+    DataIOGenNew.Field70 as BenefitTypePlan, 
+    DataIOGenNew.Field65 as NewTier, 
+    DataIOGenTerm.Field65 as OldTier, 
+    DataIOGenNew.Field50 as PlanID 
+ 
+INTO #EmployeeIDsWithNewAndTermsWithSameBenefitTypePlan 
+FROM DataIOGenericBSWIFT DataIOGenNew 
+ inner join DataIOGenericBSWIFT DataIOGenTerm 
+  on DataIOGenNew.KeyField1 = DataIOGenTerm.KeyField1 
+   and DataIOGenNew.Field70 = DataIOGenTerm.Field70 
+WHERE DataIOGenNew.mapActionCode in ('N','C') 
+ AND DataIOGenNew.mapJobID = @intJobID 
+ and DataIOGenTerm.mapActionCode in ('T', 'TC') 
+ AND DataIOGenTerm.mapJobID = @intJobID 
+ 
+ UPDATE DataIOGen 
+SET Field3 =  CONVERT(VARCHAR(20),MC.SignatureDate,112) 
+FROM DataIOGenericBSWIFT DataIOGen 
+INNER JOIN #EmployeeIDsWithNewAndTermsWithSameBenefitTypePlan E 
+ ON DataIOGen.Keyfield1 = E.EmployeeID 
+  AND DataIOGen.Field70 = E.BenefitTypePlan 
+  INNER Join DataIOMemberCoverage MC                      on MC.mapJobID = DataIOGen.mapJobID 
+  and MC.SubscriberID = DataIOGen.KeyField1 
+  AND MC.PlanID = E.PlanID 
+WHERE DataIOGen.mapActionCode in ('N','C') 
+ AND DataIOGen.mapJobID = @intJobID 
+ AND E.OldTier != E.NewTier 
+ AND MC.CoverageEndDate is Null 
+ 
+UPDATE DataIOGen 
+SET Field3 =  CONVERT(VARCHAR(20),MC.CoverageBeginDate,112), 
+ Field4 = CONVERT(VARCHAR(20),DATEADD(DAY,-1,CAST(DataIOGenNew.Field3 as Date)),112) 
+FROM DataIOGenericBSWIFT DataIOGen 
+INNER JOIN #EmployeeIDsWithNewAndTermsWithSameBenefitTypePlan E 
+ ON DataIOGen.Keyfield1 = E.EmployeeID 
+  AND DataIOGen.Field70 = E.BenefitTypePlan 
+  INNER Join DataIOMemberCoverage MC 
+  on MC.mapJobID = DataIOGen.mapJobID 
+  and MC.SubscriberID = DataIOGen.KeyField1 
+  AND MC.PlanID = E.PlanID 
+  Inner Join DataIOGenericBSWIFT DataIOGenNew 
+  on DataIOGenNew.Keyfield1 = E.EmployeeID 
+  AND DataIOGen.Field70 = E.BenefitTypePlan 
+WHERE DataIOGen.mapActionCode in ('T', 'TC') 
+ AND DataIOGenNew.mapActionCode in ('C','N') 
+ AND DataIOGen.mapJobID = @intJobID 
+ AND E.OldTier != E.NewTier 
+ 
+  --UPDATE DataIOGen 
+  --SET Field3 =  CONVERT(VARCHAR(20),MC.SignatureDate,112) 
+  --FROM DataIOGenericBSWIFT DataIOGen 
+  --INNER JOIN #EmployeeIDsWithNewAndTermsWithSameBenefitTypePlan E 
+  -- ON DataIOGen.Keyfield1 = E.EmployeeID 
+  --  AND DataIOGen.Field70 = E.BenefitTypePlan 
+  --  INNER Join DataIOMemberCoverage MC 
+  --  on MC.mapJobID = DataIOGen.mapJobID 
+  --  and MC.SubscriberID = DataIOGen.KeyField1 
+  --  AND MC.PlanID = E.PlanID 
+  --WHERE DataIOGen.mapActionCode in ('N','C') 
+  -- AND DataIOGen.mapJobID = @intJobID 
+  -- AND E.OldTier != E.NewTier 
+ 
+  /*Added to solve the blank EndDate in the coverageTable 11/07 RS */ 
+ 
+  UPDATE DataIOGen 
+  SET Field4 = CASE WHEN DataIOGen.Field65 = DataIOGenNew.Field65 AND MC.CoverageEndDate is null THEN CONVERT(VARCHAR(20),DATEADD(DAY,-1,MC.CoverageChangeDate),112) 
+        ELSE CONVERT(VARCHAR(20),GETDATE(),112)  END 
+ FROM DataIOGenericBSWIFT DataIOGen 
+  INNER JOIN DataIOGenericBSWIFT DataIOGenNew 
+   ON DataIOGen.Keyfield1 = DataIOGenNew.Keyfield1 
+  AND DataIOGen.Field65 = DataIOGenNew.Field65 
+    INNER Join DataIOMemberCoverage MC 
+    on MC.mapJobID = DataIOGen.mapJobID 
+    and MC.SubscriberID = DataIOGen.KeyField1 
+    AND MC.PlanID = DataIOGenNew.KeyField2 
+  WHERE DataIOGen.mapActionCode in ('T', 'TC') 
+  AND DataIOGenNew.Field65 = DataIOGen.Field65 
+  AND DataIOGen.mapJobID = @intJobID 
+  AND DataIOGen.Field4 is NULL 
+  AND MC.PlanID = 84384 
+ 
+ 
+--/****************************************************************** 
+--  QC #204721 - PART #2 - replace all GETDATE() with @runDate 
+--*******************************************************************/ 
+ 
+--/* QC 205080 Begin...Commented out code is previous version.  */ 
+ 
+----Update term date on STOP (TC) records 
+--SET @varLogMsg = 'Update term date on all T and TC records to be the RunDate where Field4 is null' 
+ 
+--UPDATE DataIOGen 
+--SET Field4 = CONVERT(VARCHAR(20),@runDate,112) 
+ 
+--FROM DataIOGenericBSWIFT DataIOGen 
+--INNER JOIN DataIOMemberCoverage MC ON DataIOGen.Keyfield1 = MC.MemberID AND DataIOGen.Keyfield2 = MC.PlanID AND DataIOGen.mapJobID = MC.mapJobID AND MC.mapErrorCode IS NULL 
+
+ 
+ 
+ 
+ 
+ 
+--WHERE DataIOGen.Field4 IS NULL 
+-- AND DataIOGen.mapActionCode in ('TC', 'T') 
+-- AND DataIOGen.mapJobID = @intJobID 
+ 
+----UPDATE DataIOGen 
+----SET Field4 = CONVERT(VARCHAR(20),@runDate,112) 
+----FROM DataIOGenericBSWIFT DataIOGen 
+----INNER JOIN DataIOMemberCoverage MC ON DataIOGen.Keyfield1 = MC.MemberID AND DataIOGen.Keyfield2 = MC.PlanID AND DataIOGen.mapJobID = MC.mapJobID AND MC.mapErrorCode IS NULL 
+----WHERE DataIOGen.Field4 IS NULL 
+---- AND DataIOGen.mapActionCode = 'TC' 
+---- AND DataIOGen.mapJobID = @intJobID 
+---- AND ISNULL(MC.CoverageEndDate,'01/01/9999') > @runDate 
+ 
+ 
+----UPDATE DataIOGen 
+----SET Field4 = CONVERT(VARCHAR(20),DATEADD(DAY,-1,MC.CoverageChangeDate),112) 
+----FROM DataIOGenericBSWIFT DataIOGen 
+----INNER JOIN DataIOMemberCoverage MC ON DataIOGen.Keyfield1 = MC.MemberID AND DataIOGen.Keyfield2 = MC.PlanID AND DataIOGen.mapJobID = MC.mapJobID AND MC.mapErrorCode IS NULL 
+ 
+ 
+ 
+ 
+ 
+ 
+ 
+----WHERE DataIOGen.Field4 IS NULL 
+---- AND DataIOGen.mapActionCode = 'TC' 
+---- AND DataIOGen.mapJobID = @intJobID 
+---- AND ISNULL(MC.CoverageEndDate,'01/01/9999') > @runDate 
+ 
+--SET @iRowCount = @@ROWCOUNT 
+--SET @varLogMsg = @varLogMsg + '(Rows Affected:' + CAST(@iRowCount AS VARCHAR) + ')' 
+--EXEC sp_dp_LogDataProcessorState @intJobID, @intJobRunLogID, 0, @varStoredProc, @varLogMsg 
+ 
+--/* lsh 2/12/16 - QC 205080 - If a term date has been set, then make sure that it is equal to run date. */ 
+ 
+--SET @varLogMsg = 'Update term date to be RunDate where Field4 is not null' 
+ 
+--UPDATE DataIOGen 
+--SET Field4 = CONVERT(VARCHAR(20),@runDate,112) 
+--FROM DataIOGenericBSWIFT DataIOGen 
+--WHERE DataIOGen.Field4 IS NOT NULL 
+-- AND DataIOGen.mapJobID = @intJobID 
+ 
+--SET @iRowCount = @@ROWCOUNT 
+--SET @varLogMsg = @varLogMsg + '(Rows Affected:' + CAST(@iRowCount AS VARCHAR) + ')' 
+--EXEC sp_dp_LogDataProcessorState @intJobID, @intJobRunLogID, 0, @varStoredProc, @varLogMsg 
+ 
+ 
+ 
+--/* QC 205080 Begin...Added this change to update the start date.  */ 
+ 
+----Update term date on STOP (TC) records 
+--SET @varLogMsg = 'Update start date on (C) records to be the RunDate + 1' 
+ 
+--UPDATE DataIOGen 
+--SET Field3 = CONVERT(VARCHAR(20),@runDate,112) 
+--FROM DataIOGenericBSWIFT DataIOGen 
+--INNER JOIN DataIOMemberCoverage MC ON DataIOGen.Keyfield1 = MC.MemberID AND DataIOGen.Keyfield2 = MC.PlanID AND DataIOGen.mapJobID = MC.mapJobID AND MC.mapErrorCode IS NULL 
+ 
+ 
+ 
+ 
+ 
+--WHERE DataIOGen.mapActionCode = 'C' 
+-- AND DataIOGen.mapJobID = @intJobID 
+-- AND ISNULL(MC.CoverageEndDate,'01/01/9999') > @runDate 
+ 
+ 
+--SET @iRowCount = @@ROWCOUNT 
+--SET @varLogMsg = @varLogMsg + '(Rows Affected:' + CAST(@iRowCount AS VARCHAR) + ')' 
+--EXEC sp_dp_LogDataProcessorState @intJobID, @intJobRunLogID, 0, @varStoredProc, @varLogMsg 
+ 
+/***************************************************************** 
+// This code was commented out by unknown. I had a request to reinstate the logic as per 
+// QC 206847 (11/28/2016)- Ray Shannon 11/29/2016 
+*****************************************************************/ 
+--Error records which have a ChoiceAmt and SubscriberCost of 0 
+SET @varLogMsg = 'Error records which have a ChoiceAmt and SubscriberCost of 0' 
+ 
+UPDATE DataIOGen 
+SET mapErrorCode = '49' 
+FROM DataIOGenericBSWIFT DataIOGen 
+WHERE ISNULL(DataIOGen.Field62,'0.00') IN ('0','0.00') AND ISNULL(DataIOGen.Field63,'0.00') IN ('0','0.00') 
+ AND DataIOGen.Field50 IN ('84634','84636','84637','84638','84639','84632','84631','84642','84643','84641','84645','84646','84644','84384') 
+ --AND DataIOGen.mapActionCode NOT IN ('T','TC')    --PK 1/5/2015   --Reversed 7/22/2015 
+ AND DataIOGen.mapActionCode IS NOT NULL 
+ AND DataIOGen.mapJobID = @intJobID 
+ 
+SET @iRowCount = @@ROWCOUNT 
+SET @varLogMsg = @varLogMsg + '(Rows Affected:' + CAST(@iRowCount AS VARCHAR) + ')' 
+EXEC sp_dp_LogDataProcessorState @intJobID, @intJobRunLogID, 0, @varStoredProc, @varLogMsg 
+ 
+ 
+/******************************************************************/ 
+ 
+ 
+--Update Field 3 and 4 for HSA where Tier changes to 1 or from 1 on MED 
+SET @varLogMsg = 'Update Field 3 and 4 for HSA where Tier changes to 1 or from 1 on MED' 
+ 
+UPDATE HSA 
+SET HSA.Field3 = MED.Field3, 
+ HSA.Field4 = MED.Field4, 
+ HSA.Field65 = 'TierChange' 
+ 
+FROM DataIOGenericBSWIFT HSA 
+ INNER JOIN DataIOGenericBSWIFT MED ON HSA.KeyField1 = MED.KeyField1 AND MED.mapJobID = HSA.mapJobID AND MED.KeyField2 = '84383' 
+  AND MED.mapErrorCode IS NULL 
+ INNER JOIN ArchiveDataIOGenericBSWIFT ARC ON MED.KeyField1 = ARC.KeyField1 AND ARC.mapJobID = HSA.mapJobID 
+  AND ARC.KeyField2 = '84383' AND ARC.mapErrorCode IS NULL 
+ 
+ 
+WHERE HSA.mapActionCode IN ('C') AND HSA.mapRecordType = 'HSA' AND HSA.mapErrorCode IS NULL AND HSA.mapJobID = @intJobID 
+AND ((ARC.Field51 IN ('3','7','8') AND MED.Field51 = '1' AND MED.mapActionCode IN ('C')) 
+ OR (MED.Field51 IN ('3','7','8') AND ARC.Field51 = '1' AND MED.mapActionCode IN ('C'))) 
+ 
+ 
+UPDATE HSA 
+SET HSA.Field3 = MED.Field3, 
+ HSA.Field4 = MED.Field4 
+ 
+FROM DataIOGenericBSWIFT HSA 
+ INNER JOIN DataIOGenericBSWIFT MED ON HSA.KeyField1 = MED.KeyField1 AND MED.mapJobID = HSA.mapJobID AND MED.KeyField2 = '84383' 
+  AND MED.mapErrorCode IS NULL 
+ LEFT JOIN DataIOGenericBSWIFT TIER ON HSA.KeyField1 = TIER.KeyField1 AND TIER.mapJobID = HSA.mapJobID AND TIER.KeyField2 = '84384' 
+  AND MED.mapErrorCode IS NULL AND TIER.Field65 = 'TierChange' 
+ INNER JOIN ArchiveDataIOGenericBSWIFT ARC ON MED.KeyField1 = ARC.KeyField1 AND ARC.mapJobID = HSA.mapJobID 
+  AND ARC.KeyField2 = '84383' AND ARC.mapErrorCode IS NULL 
+ INNER Join DataIOMemberCoverage MC 
+  on MC.mapJobID = HSA.mapJobID 
+  and MC.SubscriberID = HSA.KeyField1 
+ 
+WHERE HSA.mapActionCode IN ('TC') AND HSA.mapRecordType = 'HSA' 
+AND HSA.mapErrorCode IS NULL AND HSA.mapJobID = @intJobID 
+AND MED.mapActionCode IN ('TC') AND TIER.mapRecordID IS NOT NULL 
+ 
+/***********************************************************************/ 
+ 
+----Update Fields 3 and 4 for where ElectionTypeCode = 3 
+--SET @varLogMsg = 'Update Fields 3 and 4 for where ElectionTypeCode = 3' 
+ 
+--UPDATE DataIOGen 
+--SET  DataIOGen.Field3 = CONVERT(VARCHAR(20),DATEADD(DAY,1,MC.AssignmentDate),112) 
+--FROM DataIOGenericBSWIFT DataIOGen 
+--INNER JOIN DataIOMemberCoverage MC 
+--ON DataIOGen.Keyfield1 = MC.MemberID AND DataIOGen.Keyfield2 = MC.PlanID AND DataIOGen.mapJobID = MC.mapJobID AND MC.mapErrorCode IS NULL 
+--WHERE DataIOGen.mapActionCode IN ('C') AND DataIOGen.mapErrorCode IS NULL AND DataIOGen.mapJobID = @intJobID AND MC.ElectionTypeCode IN ('3','41','91') --MC.ElectionTypeCode = '3' 
+ 
+--UPDATE DataIOGen 
+--SET  DataIOGen.Field4 = CONVERT(VARCHAR(20),MC.AssignmentDate,112) 
+--FROM DataIOGenericBSWIFT DataIOGen 
+--INNER JOIN DataIOMemberCoverage MC 
+--ON DataIOGen.Keyfield1 = MC.MemberID AND DataIOGen.Keyfield2 = MC.PlanID AND DataIOGen.mapJobID = MC.mapJobID AND MC.mapErrorCode IS NULL 
+--WHERE DataIOGen.mapActionCode IN ('TC') AND DataIOGen.mapErrorCode IS NULL AND DataIOGen.mapJobID = @intJobID AND MC.ElectionTypeCode IN ('3','41','91') --MC.ElectionTypeCode = '3' 
+ 
+ 
+--SET @iRowCount = @@ROWCOUNT                                                                                                      --SET @varLogMsg = @varLogMsg + '(Rows Affected:' + CAST(@iRowCount AS VARCHAR) + ')' 
+
+ 
+ 
+ 
+ 
+ 
+ 
+ 
+--EXEC sp_dp_LogDataProcessorState @intJobID, @intJobRunLogID, 0, @varStoredProc, @varLogMsg 
+ 
+ 
+ 
+-- lsh 3/8/16 - QC 205080 - Removed the special logic for these election type codes 
+ 
+--Update Fields 3 and 4 for where ElectionTypeCode = 3, 41, 91 
+--SET @varLogMsg = 'Update Fields 3 and 4 for where ElectionTypeCode = 3, 41, 91' 
+ 
+--UPDATE DataIOGen 
+--SET  DataIOGen.Field3 = CONVERT(VARCHAR(20),@rundate,112) 
+--FROM DataIOGenericBSWIFT DataIOGen 
+--WHERE DataIOGen.mapActionCode IN ('C') 
+--AND DataIOGen.mapErrorCode IS NULL 
+--AND DataIOGen.mapJobID = @intJobID 
+--AND DataIOGen.Field65 IN ('3','41','91') --MC.ElectionTypeCode = '3' 
+ 
+--UPDATE DataIOGen 
+--SET  DataIOGen.Field4 = CONVERT(VARCHAR(20),DATEADD(DAY,-1,@rundate),112) 
+--FROM DataIOGenericBSWIFT DataIOGen 
+--WHERE DataIOGen.mapActionCode IN ('TC') 
+--AND DataIOGen.mapErrorCode IS NULL 
+--AND DataIOGen.mapJobID = @intJobID 
+--AND DataIOGen.Field65 IN ('3','41','91') --MC.ElectionTypeCode = '3' 
+ 
+ 
+--SET @iRowCount = @@ROWCOUNT 
+--SET @varLogMsg = @varLogMsg + '(Rows Affected:' + CAST(@iRowCount AS VARCHAR) + ')' 
+--EXEC sp_dp_LogDataProcessorState @intJobID, @intJobRunLogID, 0, @varStoredProc, @varLogMsg 
+ 
+--/****************************************************************** 
+--  QC #204721 - PART #2 - replace all GETDATE() with @runDate 
+--  END 
+--*******************************************************************/ 
+ 
+-- QC 205049 - Update the KeyField3 to include TC and the mapRecordID. 
+ 
+UPDATE DataIOGen 
+SET  DataIOGen.KeyField3 = 'TC' + convert(varchar(25),mapRecordID) 
+FROM DataIOGenericBSWIFT DataIOGen 
+WHERE DataIOGen.mapActionCode IN ('TC') 
+AND DataIOGen.mapErrorCode IS NULL 
+AND DataIOGen.mapJobID = @intJobID 
+ 
+ 
+ 
+ 
+/********************************************************** 
+ ********** Update the effective Date and the once off 
+ ********** EmployerCost on HSA records 
+***********************************************************/ 
+ 
+SET @varLogMsg = 'Update the effective Date and the once off EmployerCost' 
+ 
+UPDATE BSF 
+ 
+SET  BSF.Field3 = CONVERT(VARCHAR(8),CAST(BSF.Field100 AS DATETIME),112), 
+     BSF.Field8 = CAST(BSF.Field101 AS Decimal(10,2)) 
+   --BSF.MapActionCode = 'C' 
+ 
+FROM DataIOGenericBSwift BSF 
+ inner join DataIOGenericBSwift BST 
+ on BST.mapJobID = BSF.mapJobID 
+ AND BSF.KeyField1 = BST.KeyField1 
+ AND BSF.KeyField2 = BST.KeyField2 
+ AND BSF.KeyField3 = BST.KeyField3 
+ 
+WHERE BSF.mapJobID = @intJobID 
+ AND BSF.mapActionCode in ('TC','N') 
+ and ISNULL(BST.Field1,'') = ISNULL(BSF.Field1,'') 
+ AND ISNULL(BST.Field2,'') = ISNULL(BSF.Field2,'') 
+ AND ISNULL(BST.Field4,'') = ISNULL(BSF.Field4,'') 
+ AND ISNULL(BST.Field5,'') = ISNULL(BSF.Field5,'') 
+ AND ISNULL(BST.Field6,'') = ISNULL(BSF.Field6,'') 
+ AND ISNULL(BST.Field7,'') = ISNULL(BSF.Field7,'') 
+ AND ISNULL(BST.Field8,'') = ISNULL(BSF.Field8,'') 
+ AND ISNULL(BST.Field9,'') = ISNULL(BSF.Field9,'') 
+ and BSF.mapErrorCode is null 
+ AND BSF.mapRecordType = 'HSA' 
+ AND BSF.Field3 != CONVERT(VARCHAR(8),CAST(BSF.Field100 AS DATETIME),112)     -- added 
+ AND BSF.Field101 is not null 
+ 
+SET @iRowCount = @@ROWCOUNT 
+SET @varLogMsg = @varLogMsg + '(Rows Affected:' + CAST(@iRowCount AS VARCHAR) + ')' 
+EXEC sp_dp_LogDataProcessorState @intJobID, @intJobRunLogID, 0, @varStoredProc, @varLogMsg 
+ 
+ 
+SET @varLogMsg = 'Error out non termed HSA duplicate record' 
+ 
+------------------------------------------------------------ 
+ 
+UPDATE BST 
+ 
+SET BST.MapErrorCode = '90' 
+ 
+FROM DataIOGenericBSwift BST 
+ inner join DataIOGenericBSwift BSF 
+ on BST.mapJobID = BSF.mapJobID 
+ AND BSF.KeyField1 = BST.KeyField1 
+ AND BSF.KeyField2 = BST.KeyField2 
+ AND BSF.KeyField3 != BST.KeyField3 
+ 
+WHERE BST.mapJobID = @intJobID 
+ AND BST.mapActionCode in ('C') 
+ and ISNULL(BST.Field1,'') = ISNULL(BSF.Field1,'') 
+ AND ISNULL(BST.Field2,'') = ISNULL(BSF.Field2,'') 
+ AND ISNULL(BST.Field4,'') = ISNULL(BSF.Field4,'') 
+ AND ISNULL(BST.Field5,'') = ISNULL(BSF.Field5,'') 
+ AND ISNULL(BST.Field6,'') = ISNULL(BSF.Field6,'') 
+ AND ISNULL(BST.Field7,'') = ISNULL(BSF.Field7,'') 
+ AND ISNULL(BST.Field9,'') = ISNULL(BSF.Field9,'') 
+ and BST.mapErrorCode is null 
+ AND BST.mapRecordType = 'HSA' 
+ AND BST.KeyField3 = 'HSA' 
+ 
+ 
+SET @iRowCount = @@ROWCOUNT 
+SET @varLogMsg = @varLogMsg + '(Rows Affected:' + CAST(@iRowCount AS VARCHAR) + ')' 
+EXEC sp_dp_LogDataProcessorState @intJobID, @intJobRunLogID, 0, @varStoredProc, @varLogMsg 
+ 
+ 
+--/* Larry Huse 205080 - Replaced Coverage End Date > 31 days from Run date with Coverage Begin Date > Run Date + 1. */ 
+ 
+----Error records which have a CoverageEndDate > 31 days into the future 
+--SET @varLogMsg = 'Error records which have a CoverageBeginDate > Run Date + 1' 
+----SET @varLogMsg = 'Error records which have a CoverageEndDate > 31 days into the future' 
+ 
+ 
+--UPDATE DataIOGenericBSWIFT 
+--SET mapErrorCode = '18' 
+--WHERE ISNULL(CAST (Field3 AS DATE),@runDate) > dateadd(dd,1,@runDate) 
+----WHERE ISNULL(CAST (Field4 AS DATE),@runDate) > DATEADD(DAY,31,@runDate) 
+-- --AND KeyField2 NOT IN ('142700','142699', '172368', '172372') 
+-- AND mapActionCode IS NOT NULL 
+-- AND mapJobID = @intJobID 
+ 
+--SET @iRowCount = @@ROWCOUNT 
+--SET @varLogMsg = @varLogMsg + '(Rows Affected:' + CAST(@iRowCount AS VARCHAR) + ')' 
+--EXEC sp_dp_LogDataProcessorState @intJobID, @intJobRunLogID, 0, @varStoredProc, @varLogMsg 
+ 
+END 
+ 
+ 
+-- QC 204721 Part #3 - set JobRunDate = NULL when running in testmode = 0 
+IF(@intTestMode = 0) 
+BEGIN 
+ 
+ update jr 
+ set [Value] = NULL 
+ --INC0076814 
+ --from mapJobsRegistry 
+ from mapJobsRegistry jr 
+ where mapJobsID = @intJobID 
+ and KeyValue = 'JobRunDate' 
+ 
+ END 
+ 
+END TRY 
+ 
+ BEGIN CATCH 
+ 
+ 
+      --Get the SP Name 
+   SELECT @varSPName = OBJECT_NAME(@@PROCID) 
+ 
+   -- Store the Error Message in the var 
+   SELECT @varMessage = 'Error Number is:' + + Cast(ERROR_NUMBER()  as varchar) + ';Error Message is: ' + ERROR_MESSAGE() + ';Error At Line:' + Cast(ERROR_LINE()  as varchar) 
+
+ 
+ 
+ 
+ 
+ 
+ 
+ 
+ 
+ 
+ 
+ 
+ 
+ 
+ 
+ 
+ 
+ 
+   --This will Raise the Error with the SP Name :: Error Message Set Above 
+   SET @varMessage = @varSPName + ' :: ' + ISNULL(@varMessage,'') 
+ 
+   /************************************************************************* 
+    Log Error and Conclude Job Logging to mapDataProcessorMonitor                                 *************************************************************************/ 
+   EXEC sp_dp_LogDataProcessorState @intJobID, @intJobRunLogID, 0, 'Error', @varMessage, 0 ,0 
+ 
+                                                                                                               RAISERROR(@varMessage, 16, 1) 
+ 
+ END CATCH;
+
+go
+dba.stagetodbo
+go

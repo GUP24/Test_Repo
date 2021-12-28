@@ -1,0 +1,163 @@
+CREATE PROCEDURE stage.sp_TrackChanges_Brevard_P01_Payroll
+								(	
+									@intEmployersID		as int,
+									@intJobsID 			as int,
+									@intTestMode 		as int,
+									@intFileLoadLogID	as int
+								)
+
+AS
+
+
+/******************************************************************
+Purpose :	This Proc will Track the Changes between the P01 Payroll files
+
+
+Inputs  :   EmployersID
+			JobID
+		
+Returns :   None
+
+Authors	:	Thuy Bui				10/14/2003
+
+History:	Thuy Bui				10/14/2003	Created
+
+Notes:		
+
+Sample:
+
+exec 	sp_TrackChanges_Brevard_P01_Payroll	43, 417, 1, -1
+*******************************************************************/
+
+DECLARE	@intError			int
+DECLARE	@varMessage			varchar(255)
+DECLARE	@varSPName			varchar(50)
+
+DECLARE @intBaseTranCount	int
+DECLARE	@intRecordID 		int
+
+DECLARE	@varValue	varchar(255)
+
+/*
+	DECLARE @intEmployersID 	int
+	DECLARE @intJobsID			int
+	DECLARE	@intTestMode		int
+	DECLARE	@intFileLoadLogID	int
+
+	SET @intEmployersID 		= 43
+	SET @intJobsID 				= 417
+	SET	@intTestMode			= 1
+	SET	@intFileLoadLogID		= -1
+*/
+
+--Get the base TranCount
+SET	@intBaseTranCount = @@TRANCOUNT
+
+
+/*********************************************
+		Flag the New Records with a N
+*********************************************/
+EXEC sp_Change_Mark_New_Records		@intEmployersID, 
+									@intJobsID, 
+									@vcAdditionalClause	= 
+										' 
+										AND B.[CampusProductsID] = A.[CampusProductsID] 
+										AND B.[CampusOptionsID] = A.[CampusOptionsID] 
+										',
+									@intAddBackTerm		= 0,
+									@intAddBackChange	= 0
+
+
+--Error out all the people who have been termd > 2 mo ago
+/*
+UPDATE	DO
+SET		ErrorFlag = '-1'
+FROM	DataOutSprintC01eEnroll2LTC DO
+		INNER JOIN ArchiveDataOutSprintC01eEnroll2LTC ADO 
+			ON DO.MapperID = ADO.MapperID
+			AND DO.mapJobsID = ADO.mapJobsID
+WHERE	DO.mapJobsID = @intJobsID
+AND		DO.CC_BENEFIT_TERM_DATE IS NOT NULL
+AND		DATEDIFF(d,CAST(DO.CC_BENEFIT_TERM_DATE as datetime),GETDATE()) > 65
+*/
+
+
+IF @@ERROR != 0 
+	BEGIN
+		SET @intError = 1
+		GOTO ERRORHANDLER
+	END
+	
+
+/**********************************************************************************************	
+		Set Coverage End Date for termed records
+**********************************************************************************************/
+/*
+SET		@varValue = CAST(GETDATE() as varchar)
+
+exec 	sp_TC_StampTermDate	@intEmployersID 		= @intEmployersID, 
+							@intJobsID 				= @intJobsID,
+							@varTableName			= 'DataOutSprintC01eEnroll2LTC',
+							@varActionFlag			= 'T',
+							@varDOFieldName			= 'CC_BENEFIT_TERM_DATE',
+							@intCoverageDate		= 1,
+							@varCampusVersionTable	= '50',
+							@varDateMinus1Day		= 'CoverageBeginDate',
+							@varProductEmployerKey	= '43',
+							@varDateForNulls		= @varValue,
+							@intConvertDateFormat	= 110
+							
+
+--Make sure that people don't have the same begin/ end date
+UPDATE	DO
+SET		CC_BENEFIT_TERM_DATE = BZ_BENEFIT_EFFECTIVE_DATE
+FROM	DataOutSprintC01eEnroll2LTC DO
+WHERE	mapJobsID = @intJobsID
+AND		ActionFlag = 'T'
+AND		CAST(CC_BENEFIT_TERM_DATE as datetime) < CAST(BZ_BENEFIT_EFFECTIVE_DATE as datetime)
+
+exec sp_br_ChangeDateFormat 	@intEmployersID, @intJobsID, 'DataOutSprintC01eEnroll2LTC', 'CC_BENEFIT_TERM_DATE',	110
+*/
+
+
+/**********************************************************************************************	
+		Log the Changes if we are not running in Test Mode
+**********************************************************************************************/
+EXEC sp_br_ArchiveDataOut	@intEmployersID, 
+							@intJobsID,
+							@intTestMode,
+							@intLogHistory	= 1,
+							@intLogErrorsToArchive 	= 1
+
+IF @@ERROR != 0 
+	BEGIN
+		SET @intError = 10
+
+		GOTO ERRORHANDLER
+	END
+
+
+RETURN
+
+
+ERRORHANDLER:
+	--Get the SP Name
+SELECT @varSPName = OBJECT_NAME(@@PROCID)
+
+
+
+	-- Store the Error Message in the var
+	SELECT @varMessage = 
+		CASE @intError
+			WHEN 10 THEN 'Encountered Unknown Problem.'
+		END
+
+	--This will Raise the Error with the SP Name :: Error Message Set Above
+	SET	@varMessage = @varSPName + ' :: ' + ISNULL(@varMessage,'')
+	RAISERROR(@varMessage, 16, 1)
+
+	RETURN
+
+go
+dba.stagetodbo
+go

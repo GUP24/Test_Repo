@@ -1,0 +1,543 @@
+CREATE PROCEDURE [STAGE].[sp_JobLogic_MPG_C05_COBRA_Mangrove_Dependents]
+        (  
+        @intEmployersID  as int,   
+        @intJobsID    as int,  
+        @intLogLoadID  as int,  
+        @intTestMode  as int,  
+        @intAuditMode  as int,  
+        @intTrackChanges  as int  
+        )  
+
+
+AS
+
+/******************************************************************
+Purpose :	This Proc will run Job specific logic for the COBRA Dependents
+			data feed from MPG to Mangrove
+
+Inputs  :   EmployersID
+			JobID
+			LoadLogID
+			TestMode
+			AuditMode
+			TrackChanges
+		
+Returns :   None
+
+Authors	:	Gopala				12/23/2009	TD #3679 (BAEDI)
+
+History:				
+
+Notes:		
+
+Sample:
+
+DECLARE	@intEmployersID		int
+DECLARE	@intJobsID			int
+DECLARE	@intLogLoadID		int
+DECLARE	@intTestMode		int
+DECLARE	@intAuditMode		int
+DECLARE	@intTrackChanges	int
+
+SET 	@intEmployersID		= 135
+SET		@intJobsID 			= 1370
+SET		@intLogLoadID 		= -1
+SET		@intTestMode 		= 1
+SET		@intAuditMode		= 0
+SET		@intTrackChanges	= 0
+
+
+EXEC 	[dbo].[sp_JobLogic_MPG_C05_COBRA_Mangrove_Dependents] 		@intEmployersID, 
+																		@intJobsID,
+																		@intLogLoadID,
+																		@intTestMode,
+																		@intAuditMode,
+																		@intTrackChanges
+												
+*******************************************************************/
+
+DECLARE	@intError				int
+DECLARE	@varMessage				varchar(255)
+DECLARE	@varSPName				varchar(50)
+DECLARE @varStoredProc			varchar(200)
+DECLARE @varLogMsg				varchar(200)
+
+/*
+	DECLARE	@intEmployersID		int
+	DECLARE	@intJobsID			int
+	DECLARE	@intLogLoadID		int
+	DECLARE	@intTestMode		int
+	DECLARE	@intAuditMode		int
+	DECLARE	@intTrackChanges	int
+
+	SET 	@intEmployersID		= 135
+	SET		@intJobsID 			= 1370
+	SET		@intLogLoadID 		= -1
+	SET		@intTestMode 		= 1
+	SET		@intAuditMode		= 0
+	SET		@intTrackChanges	= 0
+*/
+
+
+SET NOCOUNT ON
+
+SET @varStoredProc = 'sp_JobLogic_MPG_C05_COBRA_Mangrove_Dependents'
+/*************************************************************************
+CLIENT SPECIFIC TABLES
+Move the information to the CLIENT SPECIFIC TABLES
+*************************************************************************/
+SET @varLogMsg = 'Dynamic Mapping'
+
+EXEC sp_br_DynamicMapping	@intEmployersID, 
+							@intJobsID, 
+							@intLogLoadID, 
+							1
+							
+
+
+IF @@ERROR != 0 
+	BEGIN
+		SET		@intError = 10
+		GOTO 	ERRORHANDLER
+	END
+
+EXEC sp_dp_LogDataProcessorState @intJobsID, @intLogLoadID, 0, @varStoredProc, @varLogMsg
+
+/*************************************************************************
+		Additional Mapping (if any)
+*************************************************************************/
+
+
+/*************************************************************************
+	Medical Coverage
+*************************************************************************/
+SET @varLogMsg = 'Update Fields for Medical Coverage'
+		
+UPDATE	DO
+SET	
+		[ProductBAFFCode1] 		= 	PROD.[EmployerKey],
+		[OptionBAFFCode1] 		= 	OPT.[EmployerKey],
+		[TableRecordIDMed] 		= 	PDCC.[TableRecordID],
+		[MedicalStartDate]		=	PC.[CoverageBeginDate]
+FROM	DataOutMPGC05COBRADependents DO
+		INNER JOIN Persons50 P
+			ON 	P.[mapJobsID] 			= 	DO.[mapJobsID]
+			AND	P.[PersonsID]			=	DO.[PersonsID]
+		INNER JOIN Dependents50 AS DE
+			ON	DE.[mapJobsID]			=	P.[mapJobsID]
+			AND	DE.[PersonsID]			=	P.[PersonsID]
+			AND	DE.[DependentsID]		=	DO.[DependentsID]
+		INNER JOIN PersonDependentCobraCoverage45 PDCC
+			ON	PDCC.[mapJobsID]		=	DO.[mapJobsID]
+			AND PDCC.[PersonsID]		=	DO.[PersonsID]
+			AND	PDCC.[DependentsID]		=	DE.[DependentsID]
+		INNER JOIN PersonCoverage50 PC
+			ON	PC.[mapJobsID]			=	PDCC.[mapJobsID]
+			AND	PC.[PersonsID]			=	PDCC.[PersonsID]
+			AND PC.[ProductsID]			=	PDCC.[ProductsID]
+		INNER JOIN camProducts AS PROD
+			ON  PROD.[EmployersID]		=	PDCC.[EmployersID]
+			AND	PROD.[ProductsID] 		= 	PDCC.[ProductsID]
+			AND	PROD.[EmployerKey]		=	'1'
+		INNER JOIN camOptions AS OPT
+			ON 	OPT.[EmployersID]		=	PDCC.[EmployersID]
+			AND	OPT.[ProductsID] 		=	PDCC.[ProductsID]
+			AND OPT.[OptionsID] 		= 	PDCC.[OptionsID]
+			AND	OPT.[EmployerKey]		!=	'99'
+WHERE	DO.[mapJobsID] = @intJobsID
+	EXEC sp_dp_LogDataProcessorState @intJobsID, @intLogLoadID, 0, @varStoredProc, @varLogMsg, 1, -1, @@ERROR		
+
+
+/*************************************************************************
+	Dental Coverage
+*************************************************************************/
+SET @varLogMsg = 'Update Fields for Dental Coverage'
+		
+UPDATE	DO
+SET	
+		[ProductBAFFCode2] 		= 	PROD.[EmployerKey],
+		[OptionBAFFCode2] 		= 	OPT.[EmployerKey],
+		[TableRecordIDDent] 		= 	PDCC.[TableRecordID]
+FROM	DataOutMPGC05COBRADependents DO
+		INNER JOIN Persons50 P
+			ON 	P.[mapJobsID] 			= 	DO.[mapJobsID]
+			AND	P.[PersonsID]			=	DO.[PersonsID]
+		INNER JOIN Dependents50 AS DE
+			ON	DE.[mapJobsID]			=	P.[mapJobsID]
+			AND	DE.[PersonsID]			=	P.[PersonsID]
+			AND	DE.[DependentsID]		=	DO.[DependentsID]
+		INNER JOIN PersonDependentCobraCoverage45 PDCC
+			ON	PDCC.[mapJobsID]		=	DO.[mapJobsID]
+			AND PDCC.[PersonsID]		=	DO.[PersonsID]
+			AND	PDCC.[DependentsID]		=	DE.[DependentsID]
+		INNER JOIN PersonCoverage50 PC
+			ON	PC.[mapJobsID]			=	PDCC.[mapJobsID]
+			AND	PC.[PersonsID]			=	PDCC.[PersonsID]
+			AND PC.[ProductsID]			=	PDCC.[ProductsID]
+		INNER JOIN camProducts AS PROD
+			ON  PROD.[EmployersID]		=	PDCC.[EmployersID]
+			AND	PROD.[ProductsID] 		= 	PDCC.[ProductsID]
+			AND	PROD.[EmployerKey]		=	'2'
+		INNER JOIN camOptions AS OPT
+			ON 	OPT.[EmployersID]		=	PDCC.[EmployersID]
+			AND	OPT.[ProductsID] 		=	PDCC.[ProductsID]
+			AND OPT.[OptionsID] 		= 	PDCC.[OptionsID]
+			AND	OPT.[EmployerKey]		!=	'99'
+WHERE	DO.[mapJobsID] = @intJobsID
+	EXEC sp_dp_LogDataProcessorState @intJobsID, @intLogLoadID, 0, @varStoredProc, @varLogMsg, 1, -1, @@ERROR		
+
+/*************************************************************************
+	Vision Coverage
+*************************************************************************/
+SET @varLogMsg = 'Update Fields for Vision Coverage'
+		
+UPDATE	DO
+SET	
+		[ProductBAFFCode3] 		= 	PROD.[EmployerKey],
+		[OptionBAFFCode3] 		= 	OPT.[EmployerKey],
+		[TableRecordIDVis] 		= 	PDCC.[TableRecordID]
+FROM	DataOutMPGC05COBRADependents DO
+		INNER JOIN Persons50 P
+			ON 	P.[mapJobsID] 			= 	DO.[mapJobsID]
+			AND	P.[PersonsID]			=	DO.[PersonsID]
+		INNER JOIN Dependents50 AS DE
+			ON	DE.[mapJobsID]			=	P.[mapJobsID]
+			AND	DE.[PersonsID]			=	P.[PersonsID]
+			AND	DE.[DependentsID]		=	DO.[DependentsID]
+		INNER JOIN PersonDependentCobraCoverage45 PDCC
+			ON	PDCC.[mapJobsID]		=	DO.[mapJobsID]
+			AND PDCC.[PersonsID]		=	DO.[PersonsID]
+			AND	PDCC.[DependentsID]		=	DE.[DependentsID]
+		INNER JOIN PersonCoverage50 PC
+			ON	PC.[mapJobsID]			=	PDCC.[mapJobsID]
+			AND	PC.[PersonsID]			=	PDCC.[PersonsID]
+			AND PC.[ProductsID]			=	PDCC.[ProductsID]
+		INNER JOIN camProducts AS PROD
+			ON  PROD.[EmployersID]		=	PDCC.[EmployersID]
+			AND	PROD.[ProductsID] 		= 	PDCC.[ProductsID]
+			AND	PROD.[EmployerKey]		=	'3'
+		INNER JOIN camOptions AS OPT
+			ON 	OPT.[EmployersID]		=	PDCC.[EmployersID]
+			AND	OPT.[ProductsID] 		=	PDCC.[ProductsID]
+			AND OPT.[OptionsID] 		= 	PDCC.[OptionsID]
+			AND	OPT.[EmployerKey]		!=	'99'
+WHERE	DO.[mapJobsID] = @intJobsID
+	EXEC sp_dp_LogDataProcessorState @intJobsID, @intLogLoadID, 0, @varStoredProc, @varLogMsg, 1, -1, @@ERROR		
+
+/*************************************************************************
+	FSA Coverage
+*************************************************************************/
+SET @varLogMsg = 'Update Fields for FSA Coverage'
+		
+UPDATE	DO
+SET	
+		[ProductBAFFCode19] 	= 	PROD.[EmployerKey],
+		[OptionBAFFCode19] 		= 	OPT.[EmployerKey],
+		[TableRecordIDFSA] 		= 	PDCC.[TableRecordID]
+FROM	DataOutMPGC05COBRADependents DO
+		INNER JOIN Persons50 P
+			ON 	P.[mapJobsID] 			= 	DO.[mapJobsID]
+			AND	P.[PersonsID]			=	DO.[PersonsID]
+		INNER JOIN Dependents50 AS DE
+			ON	DE.[mapJobsID]			=	P.[mapJobsID]
+			AND	DE.[PersonsID]			=	P.[PersonsID]
+			AND	DE.[DependentsID]		=	DO.[DependentsID]
+		INNER JOIN PersonDependentCobraCoverage45 PDCC
+			ON	PDCC.[mapJobsID]		=	DO.[mapJobsID]
+			AND PDCC.[PersonsID]		=	DO.[PersonsID]
+			AND	PDCC.[DependentsID]		=	DE.[DependentsID]
+		INNER JOIN PersonCoverage50 PC
+			ON	PC.[mapJobsID]			=	PDCC.[mapJobsID]
+			AND	PC.[PersonsID]			=	PDCC.[PersonsID]
+			AND PC.[ProductsID]			=	PDCC.[ProductsID]
+		INNER JOIN camProducts AS PROD
+			ON  PROD.[EmployersID]		=	PDCC.[EmployersID]
+			AND	PROD.[ProductsID] 		= 	PDCC.[ProductsID]
+			AND	PROD.[EmployerKey]		=	'19'
+		INNER JOIN camOptions AS OPT
+			ON 	OPT.[EmployersID]		=	PDCC.[EmployersID]
+			AND	OPT.[ProductsID] 		=	PDCC.[ProductsID]
+			AND OPT.[OptionsID] 		= 	PDCC.[OptionsID]
+			AND	OPT.[EmployerKey]		!=	'99'
+WHERE	DO.[mapJobsID] = @intJobsID
+	EXEC sp_dp_LogDataProcessorState @intJobsID, @intLogLoadID, 0, @varStoredProc, @varLogMsg, 1, -1, @@ERROR		
+
+/*******************************************************************************************************  
+   
+   
+  REMOVE Spouse FROM Dependents File SECTION  
+  
+********************************************************************************************************/  
+
+/*************************************************************************  
+ Remove Spouse records from Dependent table if Divorce event
+ This will be sent in the C04 file.
+*************************************************************************/  
+SET @varLogMsg = 'Remove Spouse records from Dependent if divorce event'  
+  
+UPDATE DOSpouse   
+SET [TableRecordIDMed]  = NULL,
+	[TableRecordIDDent]  = NULL,
+	[TableRecordIDVis]  = NULL,
+	[TableRecordIDFSA]  = NULL,
+	[TableRecordIDEAP]  = NULL 
+FROM DataOutMPGC05COBRADependents DOSpouse  
+WHERE DOSpouse.[mapJobsID] = @intJobsID  
+AND  DOSpouse.[IsSubscriber] = 0  
+AND  DOSpouse.[eeEventsID] in (11)  
+ EXEC sp_dp_LogDataProcessorState @intJobsID, @intLogLoadID, 0, @varStoredProc, @varLogMsg, 1, -1, @@ERROR     
+ 
+/*************************************************************************  
+ Remove dependents records from Dependent events if no spouse record is present
+ This will be sent in the C04 file.
+*************************************************************************/  
+SET @varLogMsg = 'Remove dependent records from Dependent if no spouse record'  
+  
+UPDATE DOChild   
+SET  [ErrorFlag]  = '2'  
+FROM DataOutMPGC05COBRADependents DOChild  
+ 	 	LEFT JOIN DataOutEuroC20COBRADependents DOSpouse  
+   		ON  DOSpouse.[mapJobsID]    	=  DOChild.[mapJobsID]  
+   		AND DOSpouse.[PersonsID]   		= DOChild.[PersonsID]  
+   		AND DOSpouse.[IsSubscriber]   	= DOChild.[IsSubscriber]  
+   		AND DOSpouse.[eeDependentRelationID] in (2,8)  
+WHERE DOChild.[mapJobsID] = @intJobsID  
+AND  DOChild.[IsSubscriber] = 0  
+AND DOChild.[eeDependentRelationID] in (1)  
+AND  DOChild.[eeEventsID] in ('16')  
+AND	 DOSpouse.[PersonsID] is NULL
+ EXEC sp_dp_LogDataProcessorState @intJobsID, @intLogLoadID, 0, @varStoredProc, @varLogMsg, 1, -1, @@ERROR     
+ 
+/*************************************************************************  
+ Remove Spouse medical records from Dependent events if Spouse has COBRA  
+*************************************************************************/  
+SET @varLogMsg = 'Remove spouse medical records from Dependent events if Spouse has COBRA'  
+  
+UPDATE DOSpouse   
+SET [TableRecordIDMed]  = NULL  
+FROM DataOutMPGC05COBRADependents DOSpouse  
+ 	 	INNER JOIN DataOutEuroC20COBRADependents DOChild  
+   		ON  DOSpouse.[mapJobsID]    	=  DOChild.[mapJobsID]  
+   		AND DOSpouse.[PersonsID]   		= DOChild.[PersonsID]  
+   		AND DOSpouse.[IsSubscriber]   	= DOChild.[IsSubscriber]  
+   		AND DOSpouse.[ProductBAFFCode1] = DOChild.[ProductBAFFCode1]  
+   		AND DOSpouse.[OptionBAFFCode1]  = DOChild.[OptionBAFFCode1]  
+   		AND DOSpouse.[eeDependentRelationID] in (2,8)  
+   		AND DOChild.[eeDependentRelationID] not in (2,8)  
+WHERE DOSpouse.[mapJobsID] = @intJobsID  
+AND  DOSpouse.[IsSubscriber] = 0  
+AND  DOSpouse.[eeEventsID] in (16)  
+AND  DOSpouse.[ProductBAFFCode1] IS NOT NULL  
+AND  DOChild.[ProductBAFFCode1] IS NOT NULL  
+ EXEC sp_dp_LogDataProcessorState @intJobsID, @intLogLoadID, 0, @varStoredProc, @varLogMsg, 1, -1, @@ERROR     
+  
+/*************************************************************************  
+ Remove Spouse Dental records from Dependent events if Spouse has COBRA  
+*************************************************************************/  
+SET @varLogMsg = 'Remove spouse Dental records from Dependent events if Spouse has COBRA'  
+  
+UPDATE DOSpouse  
+SET  [TableRecordIDDent]  = NULL  
+FROM DataOutMPGC05COBRADependents DOSpouse  
+  INNER JOIN DataOutEuroC20COBRADependents DOChild  
+   ON  DOSpouse.[mapJobsID]    =  DOChild.[mapJobsID]  
+   AND DOSpouse.[PersonsID]   = DOChild.[PersonsID]  
+   AND DOSpouse.[IsSubscriber]   = DOChild.[IsSubscriber]  
+   AND DOSpouse.[ProductBAFFCode2]  = DOChild.[ProductBAFFCode2]  
+   AND DOSpouse.[OptionBAFFCode2]  = DOChild.[OptionBAFFCode2]  
+   AND DOSpouse.[eeDependentRelationID] in (2,8)  
+   AND DOChild.[eeDependentRelationID] not in (2,8)  
+WHERE DOSpouse.[mapJobsID] = @intJobsID  
+AND  DOSpouse.[IsSubscriber] = 0  
+AND  DOSpouse.[eeEventsID] in (16)  
+AND  DOSpouse.[ProductBAFFCode2] IS NOT NULL  
+AND  DOChild.[ProductBAFFCode2] IS NOT NULL  
+ EXEC sp_dp_LogDataProcessorState @intJobsID, @intLogLoadID, 0, @varStoredProc, @varLogMsg, 1, -1, @@ERROR     
+  
+/*************************************************************************  
+ Remove Spouse Vision records from Dependent events if Spouse has COBRA  
+*************************************************************************/  
+SET @varLogMsg = 'Remove spouse Vision records from Dependent events if Spouse has COBRA'  
+  
+UPDATE DOSpouse  
+SET  [TableRecordIDVis]  = NULL  
+FROM DataOutMPGC05COBRADependents DOSpouse  
+  INNER JOIN DataOutEuroC20COBRADependents DOChild  
+   ON  DOSpouse.[mapJobsID]    =  DOChild.[mapJobsID]  
+   AND DOSpouse.[PersonsID]   = DOChild.[PersonsID]  
+   AND DOSpouse.[IsSubscriber]   = DOChild.[IsSubscriber]  
+   AND DOSpouse.[ProductBAFFCode3]  = DOChild.[ProductBAFFCode3]  
+   AND DOSpouse.[OptionBAFFCode3]  = DOChild.[OptionBAFFCode3]  
+   AND DOSpouse.[eeDependentRelationID] in (2,8)  
+   AND DOChild.[eeDependentRelationID] not in (2,8)  
+WHERE DOSpouse.[mapJobsID] = @intJobsID  
+AND  DOSpouse.[IsSubscriber] = 0  
+AND  DOSpouse.[eeEventsID] in (16)  
+AND  DOSpouse.[ProductBAFFCode3] IS NOT NULL  
+AND  DOChild.[ProductBAFFCode3] IS NOT NULL  
+ EXEC sp_dp_LogDataProcessorState @intJobsID, @intLogLoadID, 0, @varStoredProc, @varLogMsg, 1, -1, @@ERROR     
+  
+/*************************************************************************  
+ Remove Spouse FSA records from Dependent events if Spouse has COBRA  
+*************************************************************************/  
+SET @varLogMsg = 'Remove spouse FSA records from Dependent events if Spouse has COBRA'  
+  
+UPDATE DOSpouse  
+SET [TableRecordIDFSA]  = NULL  
+FROM DataOutMPGC05COBRADependents DOSpouse  
+  INNER JOIN DataOutEuroC20COBRADependents DOChild  
+   ON  DOSpouse.[mapJobsID]    =  DOChild.[mapJobsID]  
+   AND DOSpouse.[PersonsID]   = DOChild.[PersonsID]  
+   AND DOSpouse.[IsSubscriber]   = DOChild.[IsSubscriber]  
+   AND DOSpouse.[ProductBAFFCode19] = DOChild.[ProductBAFFCode19]  
+   AND DOSpouse.[OptionBAFFCode19]  = DOChild.[OptionBAFFCode19]  
+   AND DOSpouse.[eeDependentRelationID] in (2,8)  
+   AND DOChild.[eeDependentRelationID] not in (2,8)  
+WHERE DOSpouse.[mapJobsID] = @intJobsID  
+AND  DOSpouse.[IsSubscriber] = 0  
+AND  DOSpouse.[eeEventsID] in (16)  
+AND  DOSpouse.[ProductBAFFCode19] IS NOT NULL  
+AND  DOChild.[ProductBAFFCode19] IS NOT NULL  
+ EXEC sp_dp_LogDataProcessorState @intJobsID, @intLogLoadID, 0, @varStoredProc, @varLogMsg, 1, -1, @@ERROR     
+  
+/*************************************************************************  
+ Error Spouse records with no TableRecordIDs  
+*************************************************************************/  
+SET @varLogMsg = 'Error Spouse records with no TableRecordIDs'  
+  
+UPDATE DOSpouse  
+SET  [ErrorFlag]  = '1'  
+FROM DataOutMPGC05COBRADependents DOSpouse  
+WHERE DOSpouse.[mapJobsID]   = @intJobsID  
+AND  DOSpouse.[IsSubscriber]   =  0  
+AND  DOSpouse.[eeEventsID]   in  (11,16)  
+AND  DOSpouse.[eeDependentRelationID] in (2,8)  
+AND  DOSpouse.[TableRecordIDMed]  IS NULL  
+AND  DOSpouse.[TableRecordIDDent] IS NULL  
+AND  DOSpouse.[TableRecordIDVis]  IS NULL  
+AND  DOSpouse.[TableRecordIDFSA]  IS NULL  
+AND  DOSpouse.[TableRecordIDEAP] IS NULL  
+ EXEC sp_dp_LogDataProcessorState @intJobsID, @intLogLoadID, 0, @varStoredProc, @varLogMsg, 1, -1, @@ERROR     
+  
+
+/*************************************************************************
+CONVERSION
+*************************************************************************/
+SET @varLogMsg = 'Conversions'
+
+EXEC sp_Conversion_ForJobTables	@intEmployersID, 
+								@intJobsID
+
+
+
+								
+IF @@ERROR != 0 
+	BEGIN
+		SET		@intError = 10
+		GOTO 	ERRORHANDLER
+	END
+
+EXEC sp_dp_LogDataProcessorState @intJobsID, @intLogLoadID, 0, @varStoredProc, @varLogMsg
+
+
+/*************************************************************************
+BUSINESS RULE
+*************************************************************************/
+SET @varLogMsg = 'Business Rules'
+
+EXEC sp_br_ChangeDateFormat 	@intEmployersID, @intJobsID, 'DataOutMPGC05COBRADependents', 'DependentDateofBirth', 		101
+EXEC sp_br_ChangeDateFormat 	@intEmployersID, @intJobsID, 'DataOutMPGC05COBRADependents', 'MedicalStartDate', 		101
+EXEC sp_br_ReplaceField 		@intEmployersID, @intJobsID, 'DataOutMPGC05COBRADependents', 'SSN', '-', '', 0
+EXEC sp_br_ReplaceField 		@intEmployersID, @intJobsID, 'DataOutMPGC05COBRADependents', 'DependentsSSN', '-', '', 0
+
+IF @@ERROR != 0 
+	BEGIN
+		SET		@intError = 10
+		GOTO 	ERRORHANDLER
+	END
+
+EXEC sp_dp_LogDataProcessorState @intJobsID, @intLogLoadID, 0, @varStoredProc, @varLogMsg
+
+/***********************************************************
+		UPDATE THE CAMPUS with People that have been sent to COBRA
+		Do Not Update the Campus if We are in TEST MODE
+***********************************************************/
+
+/**********************************************************************************************	
+		Update COBRA Flags in Campus by Population of mapExecuteStatements table
+		if we are not running in TEST mode
+**********************************************************************************************/
+IF(@intTestMode = 0)
+	BEGIN
+		SET @varLogMsg = 'Set COBRA Flags Logic'
+	
+		EXEC sp_br_UpdateCOBRAFlags	@intEmployersID,
+									@intJobsID,
+									@varDOTableName 				= 'DataOutMPGC05COBRADependents',
+									@intCOBRAProducts 				= 5, -- # of COBRA Products
+									@varAryCOBRARecordIDFieldNames 	= 'TableRecordIDMed,TableRecordIDDent,TableRecordIDVis,TableRecordIDFSA,TableRecordIDEAP',
+									@varErrorFlagFieldName 			= 'ErrorFlag'
+	
+
+
+		
+		IF @@ERROR != 0 
+			BEGIN
+				SET		@intError = 10
+				GOTO 	ERRORHANDLER
+		END
+	
+
+		EXEC sp_dp_LogDataProcessorState @intJobsID, @intLogLoadID, 0, @varStoredProc, @varLogMsg
+		
+	END
+	
+	
+/*************************************************************************
+	 HEADER / TRAILER
+*************************************************************************/
+/*
+SET @varLogMsg = 'HEADER / TRAILER'	
+
+
+
+IF @@ERROR != 0 
+			BEGIN
+				SET		@intError = 10
+				GOTO 	ERRORHANDLER
+		END
+	
+
+EXEC sp_dp_LogDataProcessorState @intJobsID, @intLogLoadID, 0, @varStoredProc, @varLogMsg
+
+*/
+
+
+RETURN
+
+
+ERRORHANDLER:
+		--Get the SP Name
+		Select @varSPName = OBJECT_NAME(@@PROCID)
+		
+		
+
+	-- Store the Error Message in the var
+	SELECT @varMessage = 
+		CASE @intError
+			WHEN 10 THEN 'Error at ' + @varLogMsg
+			ELSE 'General Error at #' + Cast(@intError as varchar)
+			
+		END
+
+	--This will Raise the Error with the SP Name :: Error Message Set Above
+	SET	@varMessage = @varSPName + ' :: ' + ISNULL(@varMessage,'')
+	
+	/*************************************************************************
+		Log Error and Conclude Job Logging to mapDataProcessorMonitor
+	*************************************************************************/
+	EXEC sp_dp_LogDataProcessorState @intJobsID, @intLogLoadID, 0, 'Error', @varMessage, 0, 0
+	
+	RAISERROR(@varMessage, 16, 1)
+
+	RETURN

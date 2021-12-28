@@ -1,0 +1,296 @@
+CREATE PROCEDURE stage.sp_JobLogic_Sapient_P02_Semi_Monthly_Payroll
+        (  
+		        @intEmployersID  as int,   
+		        @intJobsID    as int,  
+		        @intLogLoadID  as int,  
+		        @intTestMode  as int,  
+		        @intAuditMode  as int,  
+		        @intTrackChanges  as int  
+        )  
+
+
+AS
+
+
+/******************************************************************
+Purpose :	This Proc will run Job specific logic for the Proprietary 
+			data feed from Campus to Sapient Payroll
+
+Inputs  :   EmployersID
+			JobID
+			LoadLogID
+			TestMode
+			AuditMode
+			TrackChanges
+		
+Returns :   None
+
+Authors	:	Hung Bui			08/20/2002
+
+History:	Hung Bui			08/20/2002	Created
+
+			Thuy Bui			01/07/2005	Per Regina & ISD, do not send Opt out for product 21 & 22
+
+			Richard Collins		08/04/2005	Per TD #4539 modified this interface to match Sapient P01 execept for PayCycle = 50
+			
+			Richard Collins		08/03/2006	TD #922	- Converted to DP.NET
+											
+			
+Notes:	
+	
+
+Sample:
+
+DECLARE	@intEmployersID		int
+DECLARE	@intJobsID			int
+DECLARE	@intLogLoadID		int
+DECLARE	@intTestMode		int
+DECLARE	@intAuditMode		int
+DECLARE	@intTrackChanges	int
+
+SET 	@intEmployersID		= 18
+SET		@intJobsID 			= 231
+SET		@intLogLoadID 		= -1
+SET		@intTestMode 		= 1
+SET		@intAuditMode		= 0
+SET		@intTrackChanges	= 0
+
+
+EXEC 	[dbo].[sp_JobLogic_Sapient_P02_Semi_Monthly_Payroll]	@intEmployersID, 
+																@intJobsID,
+																@intLogLoadID,
+																@intTestMode,
+																@intAuditMode,
+																@intTrackChanges
+*******************************************************************/
+
+DECLARE	@intError				int
+DECLARE	@varMessage				varchar(255)
+DECLARE	@varSPName				varchar(50)
+DECLARE @varStoredProc			varchar(200)
+DECLARE @varLogMsg				varchar(200)
+
+
+/*
+	DECLARE	@intEmployersID		int
+	DECLARE	@intJobsID			int
+	DECLARE	@intLogLoadID		int
+	DECLARE	@intTestMode		int
+	DECLARE	@intAuditMode		int
+	DECLARE	@intTrackChanges	int
+
+	SET 	@intEmployersID		= 18
+	SET		@intJobsID 			= 231
+	SET		@intLogLoadID 		= -1
+	SET		@intTestMode 		= 1
+	SET		@intAuditMode		= 0
+	SET		@intTrackChanges	= 0
+*/
+
+
+SET NOCOUNT ON
+
+SET @varStoredProc = 'sp_JobLogic_Sapient_P02_Semi_Monthly_Payroll'
+
+
+/*************************************************************************
+CLIENT SPECIFIC TABLES
+Move the information to the CLIENT SPECIFIC TABLES
+*************************************************************************/
+SET @varLogMsg = 'sp_DATAOUT_Sapient_P02_SemiMonthly_Payroll'
+
+exec sp_DATAOUT_Sapient_P02_SemiMonthly_Payroll	@intEmployersID, 
+												@intJobsID,
+												@intLogLoadID
+
+
+
+IF @@ERROR != 0 
+	BEGIN
+		SET		@intError = 10
+		GOTO 	ERRORHANDLER
+	END
+
+EXEC sp_dp_LogDataProcessorState @intJobsID, @intLogLoadID, 0, @varStoredProc, @varLogMsg
+
+
+/*************************************************************************
+		Additional Mapping (if any)
+*************************************************************************/
+
+
+
+/*************************************************************************
+CONVERSION
+*************************************************************************/
+SET @varLogMsg = 'Conversions'
+
+EXEC sp_Conversion 					@intEmployersID, @intJobsID, 'DataOutSapientP02SemiMonthlyPayroll'
+
+	
+
+							
+IF @@ERROR != 0 
+	BEGIN
+		SET		@intError = 10
+		GOTO 	ERRORHANDLER
+	END
+
+EXEC sp_dp_LogDataProcessorState @intJobsID, @intLogLoadID, 0, @varStoredProc, @varLogMsg
+
+/*************************************************************************
+BUSINESS RULE
+*************************************************************************/
+SET @varLogMsg = 'Business Rules'
+
+-- BAFF products 14 and 16 deduction amounts need to be added together
+create table #TempDeductionAmount
+      (
+      PersonsMapperID	uniqueidentifier,
+      DeductionAmount	float
+      )
+
+INSERT	INTO #TempDeductionAmount
+
+SELECT	PersonsMapperID, SUM(CONVERT(float, DeductionAmount))
+FROM	DataOutSapientP02SemiMonthlyPayroll AS DO
+WHERE	DeductionCode = 'SLIFE'
+GROUP BY
+		PersonsMapperID
+
+UPDATE	DO
+SET		DeductionAmount = CONVERT(varchar, TDA.DeductionAmount)
+FROM	DataOutSapientP02SemiMonthlyPayroll AS DO
+		INNER JOIN #TempDeductionAmount AS TDA
+			ON TDA.PersonsMapperID = DO.PersonsMapperID
+WHERE	CAST(DO.ProductsID AS int) = 14
+
+-- Don't send ProductsID 16
+UPDATE	DO
+SET		ErrorFlag = 1
+FROM	DataOutSapientP02SemiMonthlyPayroll AS DO
+WHERE	CAST(DO.ProductsID AS int) = 16
+
+drop table #TempDeductionAmount
+
+
+-- Round DeductionAmount column to 2 decimals
+EXEC sp_br_Roundto2Decimal @intEmployersID, @intJobsID, 'DataOutSapientP02SemiMonthlyPayroll', 'DeductionAmount', 10
+
+UPDATE	DataOutSapientP02SemiMonthlyPayroll
+SET		DeductionAmount = '-' + DeductionAmount
+WHERE	mapJobsID = @intJobsID
+AND		ProductsID = '1'
+AND		OptionsID = '99'
+
+
+
+
+IF @@ERROR != 0 
+	BEGIN
+		SET		@intError = 10
+		GOTO 	ERRORHANDLER
+	END
+
+EXEC sp_dp_LogDataProcessorState @intJobsID, @intLogLoadID, 0, @varStoredProc, @varLogMsg
+
+
+/***********************************************************
+UPDATE THE TERMINATION RECORDS
+***********************************************************/
+IF @intTrackChanges = 1 
+	BEGIN
+	
+		exec sp_TrackChanges_Sapient_P02_SemiMonthly_Payroll		@intEmployersID, 
+																@intJobsID, 
+																@intTestMode, 
+																@intLogLoadID
+
+		SET @varLogMsg = 'Track Changes Logic'
+
+		EXEC sp_dp_LogDataProcessorState @intJobsID, @intLogLoadID, 0, @varStoredProc, @varLogMsg, 1
+
+	END
+
+
+/*************************************************************************
+	Date Formatting for Terms added back (if needed)
+*************************************************************************/
+
+	
+/*************************************************************************
+		CONVERSION
+		Runninng conversion again for the term record
+*************************************************************************/
+EXEC sp_Conversion 					@intEmployersID, @intJobsID, 'DataOutSapientP02SemiMonthlyPayroll'
+
+
+-- Remove dashes from EmployeeClockNumber
+EXEC sp_br_ReplaceField @intEmployersID, @intJobsID, 'DataOutSapientP02SemiMonthlyPayroll', 'EmployeeClockNumber', '-', ''
+
+
+
+
+SET @varLogMsg = 'Term add-back Formatting'
+
+IF @@ERROR != 0 
+	BEGIN
+		SET		@intError = 10
+		GOTO 	ERRORHANDLER
+	END
+
+EXEC sp_dp_LogDataProcessorState @intJobsID, @intLogLoadID, 0, @varStoredProc, 'Term add-back Formatting'
+
+
+/*************************************************************************
+	 HEADER / TRAILER
+*************************************************************************/
+/*
+SET @varLogMsg = 'HEADER / TRAILER'	
+
+
+
+IF @@ERROR != 0 
+			BEGIN
+				SET		@intError = 10
+				GOTO 	ERRORHANDLER
+		END
+	
+
+EXEC sp_dp_LogDataProcessorState @intJobsID, @intLogLoadID, 0, @varStoredProc, @varLogMsg
+
+*/
+
+
+RETURN
+
+
+ERRORHANDLER:
+	--Get the SP Name
+SELECT @varSPName = OBJECT_NAME(@@PROCID)
+
+
+
+	-- Store the Error Message in the var
+	SELECT @varMessage = 
+		CASE @intError
+			WHEN 10 THEN 'Error at ' + @varLogMsg
+			ELSE 'General Error at #' + Cast(@intError as varchar)
+		END
+
+	--This will Raise the Error with the SP Name :: Error Message Set Above
+	SET	@varMessage = @varSPName + ' :: ' + ISNULL(@varMessage,'')
+	
+	/*************************************************************************
+		Log Error and Conclude Job Logging to mapDataProcessorMonitor
+	*************************************************************************/
+	EXEC sp_dp_LogDataProcessorState @intJobsID, @intLogLoadID, 0, 'Error', @varMessage, 0 ,0
+	
+	
+	RAISERROR(@varMessage, 16, 1)
+
+	RETURN
+
+go
+dba.stagetodbo
+go

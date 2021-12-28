@@ -1,0 +1,172 @@
+/******** File 			-	sp_Interface_Precept_Shorenstein_Demo_Load.sql			******** 
+ ******** Created By   	- 	Hung Bui									******** 
+ ******** Date 			- 	08/28/2002									********/
+   
+/***************************************************************   
+****************************************************************
+****************************************************************
+MAKE SURE YOU REMOVE ALL THE $ IN THIS TEMPLATE
+****************************************************************
+****************************************************************
+***************************************************************/
+
+if exists (select * from sysobjects where id = object_id(N'[dbo].[sp_Interface_Precept_Shorenstein_Demo_Load]') and OBJECTPROPERTY(id, N'IsProcedure') = 1)
+drop procedure [dbo].[sp_Interface_Precept_Shorenstein_Demo_Load]
+GO
+
+CREATE PROCEDURE [dbo].[sp_Interface_Precept_Shorenstein_Demo_Load]	(	@intEmployersID 	as int,
+																		@intJobsID 			as int)
+
+AS
+
+/******************************************************************
+Purpose :   This store procedure is use to load a standard BAFF Demograpic changes inbound data
+
+Inputs  :   EmployersID
+			JobID
+		
+Returns :   None
+
+Authors	:	Hung Bui		08/28/2002
+
+History:	Hung Bui		08/28/2002		Created		
+*******************************************************************/
+
+DECLARE @intLogLoadID			int
+
+DECLARE @varLSPrefix			varchar(255)
+
+DECLARE @varSQL					varchar(8000)
+
+
+/*
+	DECLARE @intEmployersID int
+	DECLARE @intJobsID		int
+	SET @intEmployersID = 	59	
+	SET @intJobsID = 		216
+*/
+
+SET NOCOUNT ON
+
+/*************************************************************************
+LOG LOAD ID
+Get the Next LogLoad ID
+*************************************************************************/
+--Get the Next LogLoad ID
+EXEC @intLogLoadID = sp_LogLoad_NoSelect @intEmployersID, @intJobsID, NULL, NULL, NULL, NULL
+
+
+/*************************************************************************
+CLEAR MAP ERROR'S TABLE
+Clear the mapErrors Table with the same JobsID
+*************************************************************************/
+DELETE 	mapErrors
+WHERE 	mapJobsID = @intJobsID
+
+
+/*************************************************************************
+LINKED SERVER
+Get the Linked Server Info and Link the Server
+Get the Prefix to append to the TableName in the rest of this sp
+*************************************************************************/
+exec sp_Util_AddLinkedServer_WithReturn @intEmployersID,
+										@intJobsID,
+										@varLSPrefix OUTPUT
+	
+
+/*************************************************************************
+GET CAMPUS TABLES
+*************************************************************************/
+EXEC sp_dt_Out_GetCampusConfigTables_EmployerKey_Truncate	@intEmployersID, 
+															@intJobsID, 
+															@varLSPrefix, 
+															@intEmployers 				= 1,
+															@intEmployersLocation		= 1,
+															@intProducts				= 1,
+															@intOptions					= 1,
+															@intOrgFieldsValues			= 1,
+															@intPayCycleAndCalendar		= 1,
+															@intClassesOptions 			= 1,
+															@intClasses 				= 1,
+															@inteePersonStatus 			= 1,
+															@intNegativesOptions 		= 1,
+															@inteeCoverageLevels 		= 1,
+															@intOptionsCoverageLevels 	= 1,
+															@inteeEvents 				= 1,
+															@inteeElectionType 			= 1,
+															@inteeDependentRelation 	= 1,
+															@inteeGender				= 1,
+															@inteeMaritalStatus			= 1,
+															@inteeSalutation			= 1,
+															@inteeDependentStatus		= 1,
+															@intEmployerPersonStatus	= 1,
+															@intEmployersLocationOption	= 1,
+															@intEmployerDependentRelation = 1
+
+
+/*************************************************************************
+CLIENT SPECIFIC TABLES
+Move the information from CLIENT SPECIFIC TABLES to BAFF TABLES
+*************************************************************************/
+
+
+/*************************************************************************
+CONVERSION
+*************************************************************************/
+EXEC sp_conversion_BAFF						@intEmployersID, @intJobsID, @intLogLoadID
+
+
+/*************************************************************************
+EDIT CHECKS
+*************************************************************************/
+EXEC sp_EditCheck_BAFF						@intEmployersID, @intJobsID
+
+
+/*************************************************************************
+BUSINESS RULES
+*************************************************************************/
+-- Salary2Value
+UPDATE	e
+SET		Salary2Value = Salary1Value
+FROM	BAFFInEmployees AS e
+WHERE	mapEmployersID = @intEmployersID
+AND		mapJobsID = @intJobsID
+AND		Salary2Value IS NULL
+
+
+/*************************************************************************
+POPULATE MAPPER TABLES
+*************************************************************************/
+exec sp_populate_Persons 					@intEmployersID, @intJobsID
+exec sp_populate_PersonCoverage				@intEmployersID, @intJobsID
+exec sp_populate_PendingPersonCoverage		@intEmployersID, @intJobsID
+exec sp_populate_Dependents 				@intEmployersID, @intJobsID
+exec sp_populate_DependentCoverage 			@intEmployersID, @intJobsID
+exec sp_populate_BeneficiaryPercentage		@intEmployersID, @intJobsID
+
+
+/*************************************************************************
+UPDATE ERROR TABLE NAME
+*************************************************************************/
+--Update ErrorTableName
+UPDATE 	mapErrorReport
+SET 	[FileName] = CONVERT(varchar, GetDate(), 112)
+WHERE 	mapJobsID = @intJobsID
+	
+
+/*************************************************************************
+UPDATE LOAD LOG ID
+*************************************************************************/
+UPDATE 	mapFileLoadLog 
+SET 	CompletedDateTime = GetDate(), LoadSuccess = 1
+WHERE 	mapFileLoadLogID = @intLogLoadID	
+
+
+/*************************************************************************
+CLEAN UP MAPLOGCHANGES TABLE
+*************************************************************************/
+EXEC sp_del_mapLogChanges	@intEmployersID, @intJobsID
+
+
+RETURN
+GO
