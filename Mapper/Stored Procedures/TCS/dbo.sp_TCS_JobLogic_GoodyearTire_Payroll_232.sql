@@ -14,7 +14,7 @@ As
 Begin                        
                         
 /******************************************************************                        
-Purpose : This Proc will run job-specific logic for Goodyear Tire Payroll   small change #2                     
+Purpose : This Proc will run job-specific logic for Goodyear Tire Payroll   small change #3                     
                         
 Inputs : ClientID                        
    JobID                        
