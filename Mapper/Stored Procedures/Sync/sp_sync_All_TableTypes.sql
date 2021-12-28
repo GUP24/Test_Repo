@@ -1,4 +1,4 @@
-CREATE PROCEDURE stage.sp_sync_All_TableTypes
+CREATE PROCEDURE [dbo].[sp_sync_All_TableTypes]
 
 AS
 

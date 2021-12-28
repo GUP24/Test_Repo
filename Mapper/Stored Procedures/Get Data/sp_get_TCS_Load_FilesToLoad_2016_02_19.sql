@@ -1,4 +1,4 @@
-CREATE PROCEDURE stage.sp_get_TCS_Load_FilesToLoad_2016_02_19  
+CREATE PROCEDURE [dbo].[sp_get_TCS_Load_FilesToLoad_2016_02_19]  
   
 AS  
   

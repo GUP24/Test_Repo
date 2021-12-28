@@ -43,7 +43,6 @@ Begin
 	Declare	@sRunDate				VarChar(8)
 	Declare	@iRunLogId				Int
 	Declare @key					varchar(30)  
-	Declare @RecCount				Int
 	Declare @DetailRecords			Int
 	declare @LOAJobNumber			int
 	declare @CurrentJobRunLogIDForLOAJob	int
@@ -117,14 +116,13 @@ Begin
 		Set @varLogMsg = @varLogMsg + ' - ' + convert(varchar(5),@LOAJobNumber)
 		Exec sp_dp_LogDataProcessorState @intJobID, @intJobRunLogID, 0, @varStoredProc, @varLogMsg
 
-
 		/******************************************************************
 		  Set CurrentJobRunLogIDForLOAJob
 		*******************************************************************/	
 		Set @varLogMsg = 'Set CurrentJobRunLogIDForLOAJob'	
 
 		Exec sp_mapGetDBRegValue @intClientID, 
-								@intJobID, 
+								@LOAJobNumber,
 								'CurrentJobRunLogID',
 								@vcRegValue OUTPUT
 									
@@ -139,24 +137,61 @@ Begin
 
 		Set @vcRegValue = NULL
 
-		Set @varLogMsg = @varLogMsg + ' - ' + convert(varchar(5),@CurrentJobRunLogIDForLOAJob)
+		Set @varLogMsg = @varLogMsg + ' - ' + convert(varchar,@CurrentJobRunLogIDForLOAJob)
 		Exec sp_dp_LogDataProcessorState @intJobID, @intJobRunLogID, 0, @varStoredProc, @varLogMsg
 
-		DELETE 
-		FROM ArchiveDataIOGenericFMLA
-		WHERE mapJobId=@LOAJobNumber 
-		AND mapDirectionFlag=0
+		/******************************************************************
+		Load Archive History
+		*******************************************************************/	
+		Set @varLogMsg = 'Load Archive History'	
 
-		INSERT INTO ArchiveDataIOGenericFMLA 
-		SELECT * 
-		FROM ArchiveDataIOGenericFMLAHistory 
-		WHERE mapJobId=@LOAJobNumber 
-		AND mapDirectionFlag=0 
+		Delete
+		From ArchiveDataIOGenericFMLA
+		Where	mapJobId=@LOAJobNumber 
+			And mapDirectionFlag=0
+
+		Insert Into ArchiveDataIOGenericFMLA 
+		Select * 
+		From ArchiveDataIOGenericFMLAHistory 
+		Where	mapJobId=@LOAJobNumber 
+			And	mapDirectionFlag=0 
+--			And	mapaCtionCode = 'N'
+
 		and maparchivebeginlogid <= @CurrentJobRunLogIDForLOAJob
 		and maparchiveendlogid >= @CurrentJobRunLogIDForLOAJob
 
+
+		Set @varLogMsg = @varLogMsg + ' - ' + convert(varchar,@@RowCount)
+		Exec sp_dp_LogDataProcessorState @intJobID, @intJobRunLogID, 0, @varStoredProc, @varLogMsg
+
+		/******************************************************************
+		Store Termed LOA Records
+		*******************************************************************/	
+		Set @varLogMsg = 'Store Termed LOA Records'
+
+		Update H
+			Set mapActionCode = 'T'
+		From ArchiveDataIOGenericFMLA H
+		Inner Join ArchiveDataIOGenericFMLAHistory HT
+			On	HT.mapJobId = @LOAJobNumber 
+			And	HT.mapDirectionFlag = 0 
+			And	HT.mapActionCode = 'T'
+			And HT.mapArchiveIsCurrent = 1
+			And HT.KeyField1 = H.KeyField1
+			And HT.KeyField2 = H.KeyField2
+			And HT.KeyField3 = H.KeyField3
+
+		Set @varLogMsg = @varLogMsg + ' - ' + convert(varchar,@@RowCount)
+		Exec sp_dp_LogDataProcessorState @intJobID, @intJobRunLogID, 0, @varStoredProc, @varLogMsg
+
+		/******************************************************************
+		Create LOA Table
+		*******************************************************************/	
+		Set @varLogMsg = 'Create LOA Table'
+
 		create table #LOA
 		(
+			mapACtionCode VarChar (1),
 			KeyField1 varchar(255),
 			KeyField2 varchar(255),
 			KeyField3 varchar(255),
@@ -174,7 +209,9 @@ Begin
 		)
 
 		insert into #LOA
-		select KeyField1,
+		select
+			mapActionCode,
+			KeyField1,
 			KeyField2,
 			KeyField3,
 			Field1,
@@ -188,9 +225,12 @@ Begin
 			Field9,
 			Field10,
 			Field11
-		from ArchiveDataIOGenericFMLA
-		where mapJobID = @LOAJobNumber
-		and mapRecordType = 'DT'
+		From ArchiveDataIOGenericFMLA
+		Where	mapJobID = @LOAJobNumber
+			and mapRecordType = 'DT'
+
+		Set @varLogMsg = @varLogMsg + ' - ' + convert(varchar,@@RowCount)
+		Exec sp_dp_LogDataProcessorState @intJobID, @intJobRunLogID, 0, @varStoredProc, @varLogMsg
 
 		/******************************************************************  
 		  Header Record Mapping  
@@ -319,6 +359,7 @@ Begin
 
 		Set @varLogMsg = @varLogMsg + ' - ' + Cast (@@RowCount As VarChar(10))
 		Exec sp_dp_LogDataProcessorState   @intJobID, @intJobRunLogID, 0, @varStoredProc, @varLogMsg
+
 		/******************************************************************
 		 Build Protection Type List
 		*******************************************************************/
@@ -346,7 +387,13 @@ Begin
 			LPPS.PeriodID,
 			LPT.LongDescription
 
-		Set @RecCount = @@RowCount 
+		Set @varLogMsg = @varLogMsg + ' - ' + Cast (@@RowCount As VarChar(10))
+		Exec sp_dp_LogDataProcessorState @intJobID, @intJobRunLogID, 0, @varStoredProc, @varLogMsg
+
+		/******************************************************************
+		 Build Protection Type List STD
+		*******************************************************************/
+		Set @varLogMsg = 'Build Protection Type List'
 
 		Insert Into #TmpProtections
 		Select Distinct
@@ -364,17 +411,21 @@ Begin
 		Where	Lv.mapJobID = @intJobID
 			And CL.LongDescription Like '%STD%'
 
-		Set @varLogMsg = @varLogMsg + ' - ' + Cast (@RecCount + @@RowCount As VarChar(10))
+		Set @varLogMsg = @varLogMsg + ' - ' + Cast (@@RowCount As VarChar(10))
 		Exec sp_dp_LogDataProcessorState @intJobID, @intJobRunLogID, 0, @varStoredProc, @varLogMsg
 
+		/******************************************************************
+		 Create Table 
+		*******************************************************************/
 
-		CREATE NONCLUSTERED INDEX ix_TmpProtections
-		ON #TmpProtections ([LongDescription],[ProtectionStatusDescription])
-		INCLUDE ([EventID],[PeriodID])
+		Set @varLogMsg = 'Write Detail Records'
+		Create NonClustered Index ix_TmpProtections
+		On #TmpProtections ([LongDescription],[ProtectionStatusDescription])
+		Include ([EventID],[PeriodID])
 
-		CREATE NONCLUSTERED INDEX ix_TmpProtections_2
-		ON #TmpProtections ([EventID],[PeriodID],[ProtectionStatusDescription])
-		INCLUDE ([LongDescription])
+		Create NonClustered Index ix_TmpProtections_2
+		On #TmpProtections ([EventID],[PeriodID],[ProtectionStatusDescription])
+		Include ([LongDescription])
 
 		create table #DataIOGenericFMLA
 		(
@@ -387,9 +438,115 @@ Begin
 			Field4			varchar(255),
 			Field5			varchar(255),
 			Field6			varchar(255),
-			Field7			varchar(255)
+			Field7			varchar(255),
+			Field12			varchar(255)
 		)
 
+		/******************************************************************
+		 Build Leaves List
+		*******************************************************************/
+		Set @varLogMsg = 'Build Leaves List'
+
+		Select Distinct
+			Cast (L.EventId As VarChar) + '-'
+			  + Right ('00' + Cast (L.PeriodId As VarChar),2) + '-'
+			  + Case 
+				When LPT.LongDescription = 'MSK Medical Leave' Then 'CORP MEDICAL'
+				When LPT.LongDescription = 'MSK Parental Leave for Research Scholars and Research Fellows Only' Then 'CORP PARENTAL'
+				When LPT.LongDescription = 'MSK RS/RF Parental Leave for Research Scholars and Research Fellows Only' Then 'CORP PARENTAL'
+				When LPT.LongDescription = 'MSK Graduate Medical Education' Then 'GME'
+				When LPT.LongDescription Like 'MSK Paid Parental%' Then 'CORP PAID'
+				When LPT.LongDescription Like '%FML%' And L.PeriodTypeCode = 'FULL' Then 'FML'
+				When LPT.LongDescription Like '%FML%' And L.PeriodTypeCode <> 'FULL' Then 'FML'
+				When LPT.LongDescription = 'STD' And IA.PolicyId = '00211600' Then 'STD'
+				When LPT.LongDescription = 'STD' And IA.PolicyId In ('00211599','00425598') And IP.EligibilityGroupLabelCode In ('015', '016', '017', '018') Then 'STD'
+				When LPT.LongDescription = 'STD' And IA.PolicyId In ('00211599','00425598') Then 'STD'
+				When LPT.LongDescription = 'STD' And IA.PolicyId = '00224597' Then 'STD'
+				When LPT.LongDescription = 'NJ Family Leave Act' Then 'STATE'
+				When LPT.LongDescription = 'NY Paid Family Leave' Then 'PFL'
+				Else 'OTHER'
+			  End + '-'
+			  + Case L.PeriodTypeCode
+					When 'INT'Then 'I' 
+					When 'FULL'Then 'C'
+					When 'RED' Then 'R'
+				End
+			  + Case When LPT.LongDescription = 'STD' Then
+					  Case
+							When IA.PolicyId = '00211600' Then '-NJ'
+							When IA.PolicyId In ('00211599','00425598') And IP.EligibilityGroupLabelCode In ('015', '016', '017', '018') Then '-Non NY/Non NJ'
+							When IA.PolicyId In ('00211599','00425598') Then '-NY'
+							When IA.PolicyId = '00224597' Then '-SI'
+							Else ''
+						End
+			  Else ''
+			End As RequestLeaveOfAbsenceID,
+			SubString (Max (Right ('0000' + Cast (LPPS.PeriodID As VarChar(3)),4) + Case LPPS.ProtectionStatusDescription
+				When 'Approved' Then '6'+LPPS.ProtectionStatusDescription
+				When 'APPROVED-NON COUNT' Then '5Approved'
+				When 'Pending' Then '4'+LPPS.ProtectionStatusDescription
+				When 'Cancelled-Error' Then '3'+LPPS.ProtectionStatusDescription
+				When 'Cancelled' Then '2'+LPPS.ProtectionStatusDescription
+				When 'Denied' Then '1'+LPPS.ProtectionStatusDescription
+				Else '4Pending'
+			End),6,25) As LeaveStatus
+		Into #TmpProtectionsAll
+		From DataIOFMLLeaveProtectionStatus LPPS
+		Inner Join DataIOFMLLeave L
+			On	L.mapJobId = LPPS.mapJobId
+			And L.EventID = LPPS.EventID
+			And L.PeriodID = LPPS.PeriodID
+			And L.mapErrorCode Is Null
+		Inner Join DataIOFMLRefLeaveProtectionType LPT
+			On	L.mapJobId = LPT.mapJobId
+			And LPPS.ProtectionTypeID = LPT.ProtectionTypeID
+		Left Join #TmpClaims STD
+			On	STD.EventId = L.EventId
+			And	STD.PeriodId = L.PeriodId
+		Left Join DataIOIndividualAgreement IA
+			On	IA.mapJobID = L.mapJobID  
+			And	IA.ClaimID = STD.ClaimID  
+		Left Join DataIOIndividualPlan IP
+			On	IP.mapJobId = L.mapJobId
+			And	IP.ClaimId = STD.ClaimId
+		Where	LPPS.mapJobID = @intJobID
+		Group By
+			Cast (L.EventId As VarChar) + '-'
+			  + Right ('00' + Cast (L.PeriodId As VarChar),2) + '-'
+			  + Case 
+				When LPT.LongDescription = 'MSK Medical Leave' Then 'CORP MEDICAL'
+				When LPT.LongDescription = 'MSK Parental Leave for Research Scholars and Research Fellows Only' Then 'CORP PARENTAL'
+				When LPT.LongDescription = 'MSK RS/RF Parental Leave for Research Scholars and Research Fellows Only' Then 'CORP PARENTAL'
+				When LPT.LongDescription = 'MSK Graduate Medical Education' Then 'GME'
+				When LPT.LongDescription Like 'MSK Paid Parental%' Then 'CORP PAID'
+				When LPT.LongDescription Like '%FML%' And L.PeriodTypeCode = 'FULL' Then 'FML'
+				When LPT.LongDescription Like '%FML%' And L.PeriodTypeCode <> 'FULL' Then 'FML'
+				When LPT.LongDescription = 'STD' And IA.PolicyId = '00211600' Then 'STD'
+				When LPT.LongDescription = 'STD' And IA.PolicyId In ('00211599','00425598') And IP.EligibilityGroupLabelCode In ('015', '016', '017', '018') Then 'STD'
+				When LPT.LongDescription = 'STD' And IA.PolicyId In ('00211599','00425598') Then 'STD'
+				When LPT.LongDescription = 'STD' And IA.PolicyId = '00224597' Then 'STD'
+				When LPT.LongDescription = 'NJ Family Leave Act' Then 'STATE'
+				When LPT.LongDescription = 'NY Paid Family Leave' Then 'PFL'
+				Else 'OTHER'
+			  End + '-'
+			  + Case L.PeriodTypeCode
+					When 'INT'Then 'I' 
+					When 'FULL'Then 'C'
+					When 'RED' Then 'R'
+				End
+			  + Case When LPT.LongDescription = 'STD' Then
+					  Case
+							When IA.PolicyId = '00211600' Then '-NJ'
+							When IA.PolicyId In ('00211599','00425598') And IP.EligibilityGroupLabelCode In ('015', '016', '017', '018') Then '-Non NY/Non NJ'
+							When IA.PolicyId In ('00211599','00425598') Then '-NY'
+							When IA.PolicyId = '00224597' Then '-SI'
+							Else ''
+						End
+			  Else ''
+			End
+
+		Set @varLogMsg = @varLogMsg + ' - ' + Cast (@@RowCount As VarChar(10))
+		Exec sp_dp_LogDataProcessorState @intJobID, @intJobRunLogID, 0, @varStoredProc, @varLogMsg
 
 		/******************************************************************
 		 Write Detail Records
@@ -407,7 +564,6 @@ Begin
 				When Prot.LongDescription = 'MSK Parental Leave for Research Scholars and Research Fellows Only' Then 'CORP PARENTAL'
 				When Prot.LongDescription = 'MSK RS/RF Parental Leave for Research Scholars and Research Fellows Only' Then 'CORP PARENTAL'
 				When Prot.LongDescription = 'MSK Graduate Medical Education' Then 'GME'
-				--When Prot.LongDescription = 'GME Paid Parental Leave' Then 'GME'
 				When Prot.LongDescription Like 'MSK Paid Parental%' Then 'CORP PAID'
 				When Prot.LongDescription Like '%FML%' And Lv.PeriodTypeCode = 'FULL' Then 'FML'
 				When Prot.LongDescription Like '%FML%' And Lv.PeriodTypeCode <> 'FULL' Then 'FML'
@@ -445,7 +601,6 @@ Begin
 				When Prot.LongDescription = 'MSK Parental Leave for Research Scholars and Research Fellows Only' Then 'CORP PARENTAL'
 				When Prot.LongDescription = 'MSK RS/RF Parental Leave for Research Scholars and Research Fellows Only' Then 'CORP PARENTAL'
 				When Prot.LongDescription = 'MSK Graduate Medical Education' Then 'GME'
---				When Prot.LongDescription = 'GME Paid Parental Leave' Then 'GME'
 				When Prot.LongDescription Like 'MSK Paid Parental%' Then 'CORP PAID'
 				When Prot.LongDescription Like '%FML%' And Lv.PeriodTypeCode = 'FULL' Then 'FML'
 				When Prot.LongDescription Like '%FML%' And Lv.PeriodTypeCode <> 'FULL' Then 'FML'
@@ -473,7 +628,8 @@ Begin
 			  Else ''
 			End,																																-- Request Leave of Absences ID
 			'N',																																-- Correction
-			Convert (Varchar(10) ,Cast (Lv.EndDate As DateTime), 120)																			-- Actual Last Day of Leave
+			Convert (Varchar(10) ,Cast (Lv.EndDate As DateTime), 120),																			-- Actual Last Day of Leave
+			'New Rows'
 		From DataIOFMLLeave Lv
 		Inner Join DataIOFMLEvent Ev
 			On	Ev.mapJobId= Lv.mapJobId
@@ -509,7 +665,6 @@ Begin
 			And ProtPFL.LongDescription = 'NY State DBL/PFL Combined'
 		Where Lv.mapjobid = @intJobID 
 			And Convert (VarChar,Cast (Ev.BeginDate As DateTime),112) >= '20180401'
---			And Year (Lv.BeginDate) = Year (@runDate) 
 			And Cast (Lv.BeginDate As DateTime) <= @runDate
 			And Prot.ProtectionStatusDescription Like 'Approved%'
 			And DateAdd (dd,1,Lv.EndDate) <= @runDate
@@ -525,24 +680,54 @@ Begin
 		*******************************************************************/
 		Set @varLogMsg = 'Write LOA Missing Detail Records'
 
-		insert into #DataIOGenericFMLA
-		select KeyField1,																															-- KeyField1
-			KeyField2,																														-- KeyField2
+		Insert Into #DataIOGenericFMLA
+		Select KeyField1,																															-- KeyField1
+			KeyField2,																																-- KeyField2
 			KeyField3,																																-- KeyField3
-			0,																																	-- Spreassheet Key
-			Worker,																												-- Worker
-			Convert (Varchar(10) ,DateAdd (dd,1,convert(datetime,EstimatedLastDayOfLeave)),120),																				-- First Day Back At Work
-			1,																																	-- Row ID
-			RequestLeaveOfAbsenceID,																																-- Request Leave of Absences ID
-			'N',																																-- Correction
-			Convert (Varchar(10) ,Cast (EstimatedLastDayOfLeave As DateTime), 120)		
-		from #LOA l
-		where not exists (select *
-							from #DataIOGenericFMLA d
-							where l.KeyField1 = d.KeyField1
-								and l.KeyField2 = d.KeyField2
-								and l.keyField3 = d.KeyField3)
-		And DateAdd (dd,1,convert(datetime,EstimatedLastDayOfLeave)) <= @runDate
+			0,																																		-- Spreassheet Key
+			Worker,																																	-- Worker
+			Case
+				When L.RequestLeaveOfAbsenceID Not Like '%STD%' And IsNull (T.LeaveStatus,Lv.CurrentStatus) In ('DENIED','CANCELLED-ERROR','DENIED') Then Convert (Varchar(10) ,DateAdd (dd,1,convert(datetime,L.FirstDayOfLeave)),120)
+				When L.RequestLeaveOfAbsenceID Not Like '%STD%' And L.mapActionCode = 'T' Then Convert (Varchar(10) ,DateAdd (dd,1,convert(datetime,L.FirstDayOfLeave)),120)
+				When L.RequestLeaveOfAbsenceID Not Like '%STD%' And Ev.OpenLeaveIndicatorCode = 'C' And Ev.ClosedReasonCode = 'ERROR' Then Convert (Varchar(10) ,DateAdd (dd,1,convert(datetime,L.FirstDayOfLeave)),120)
+				Else Convert (Varchar(10) ,DateAdd (dd,1,convert(datetime,EstimatedLastDayOfLeave)),120)
+			End,																																	-- First Day Back At Work
+			1,																																		-- Row ID
+			L.RequestLeaveOfAbsenceID,																												-- Request Leave of Absences ID
+			'N',																																	-- Correction
+			Case
+				When L.RequestLeaveOfAbsenceID Not Like '%STD%' And IsNull (T.LeaveStatus,Lv.CurrentStatus) In ('DENIED','CANCELLED-ERROR') Then L.FirstDayOfLeave
+				When L.RequestLeaveOfAbsenceID Not Like '%STD%' And L.mapActionCode = 'T' Then L.FirstDayOfLeave
+				When L.RequestLeaveOfAbsenceID Not Like '%STD%' And Ev.OpenLeaveIndicatorCode = 'C' And Ev.ClosedReasonCode = 'ERROR' Then L.FirstDayOfLeave
+				Else Convert (Varchar(10) ,Cast (EstimatedLastDayOfLeave As DateTime), 120)
+			End,																																	-- Actual Last Day of Leave
+			Case
+				When L.RequestLeaveOfAbsenceID Not Like '%STD%' And IsNull (T.LeaveStatus,Lv.CurrentStatus) In ('DENIED','CANCELLED-ERROR') Then 'Leave Denied'
+				When L.RequestLeaveOfAbsenceID Not Like '%STD%' And L.mapActionCode = 'T' Then 'Termed Record' 
+				When L.RequestLeaveOfAbsenceID Not Like '%STD%' And Ev.OpenLeaveIndicatorCode = 'C' And Ev.ClosedReasonCode = 'ERROR' Then 'Closed Error'
+				Else 'Close in past'
+			End
+		From #LOA l
+		Inner join DataIOFMLEvent Ev
+			On	Ev.mapJobId = @intJobId
+			And	Ev.EventId = L.KeyField1
+		Inner join DataIOFMLLeave LV
+			On	Lv.mapJobId = @intJobId
+			And	Lv.EventId = L.KeyField1
+			And	Lv.PeriodId = L.KeyField2
+		Left Join #TmpProtectionsAll T
+			On	T.RequestLeaveOfAbsenceID = L.RequestLeaveOfAbsenceID
+		Where Not Exists (	Select *
+							From #DataIOGenericFMLA d
+							Where	l.KeyField1 = d.KeyField1
+								And l.KeyField2 = d.KeyField2
+								And l.keyField3 = d.KeyField3)
+			And (	DateAdd (dd,1,convert(datetime,EstimatedLastDayOfLeave)) <= @runDate
+				 or (	L.RequestLeaveOfAbsenceID Not Like '%STD%'
+					And (	IsNull (T.LeaveStatus,Lv.CurrentStatus) In ('DENIED','CANCELLED-ERROR','DENIED')
+						 or L.mapActionCode = 'T'
+						 or (	OpenLeaveIndicatorCode = 'C'
+							And ClosedReasonCode = 'ERROR'))))
 
 		Set @varLogMsg = @varLogMsg + ' - ' + Cast (@@RowCount As VarChar(10))
 		Exec sp_dp_LogDataProcessorState @intJobID, @intJobRunLogID, 0, @varStoredProc, @varLogMsg
@@ -571,7 +756,8 @@ Begin
 			Field4,
 			Field5,
 			Field6,
-			Field7)
+			Field7,
+			Field12)
 		select Distinct
 			@intJobID,																															-- mapJobID
 			@intJobRunLogID,																													-- mapJobRunLogID
@@ -590,23 +776,22 @@ Begin
 			Field4,
 			Field5,
 			Field6,
-			Field7
+			Field7,
+			Field12
 		from #DataIOGenericFMLA
 
 		Set @varLogMsg = @varLogMsg + ' - ' + Cast (@@RowCount As VarChar(10))
 		Exec sp_dp_LogDataProcessorState @intJobID, @intJobRunLogID, 0, @varStoredProc, @varLogMsg
 
-		DELETE 
-		FROM ArchiveDataIOGenericFMLA
-		WHERE mapJobId=@LOAJobNumber 
-		AND mapDirectionFlag=0
+		Delete
+		From ArchiveDataIOGenericFMLA
+		Where	mapJobId = @LOAJobNumber 
+			And	mapDirectionFlag = 0
 
 		drop table #LOA
 		drop table #DataIOGenericFMLA
 		drop table #TmpClaims
 		drop table #TmpProtections
-
-
 
 	End Try
 

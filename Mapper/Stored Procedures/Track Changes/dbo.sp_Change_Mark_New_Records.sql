@@ -637,6 +637,7 @@ SELECT @varSPName = OBJECT_NAME(@@PROCID)
 
 	RETURN
 
+
 go
 dba.stagetodbo
 go

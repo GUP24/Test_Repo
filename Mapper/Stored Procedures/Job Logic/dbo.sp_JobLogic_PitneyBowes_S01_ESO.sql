@@ -1,12 +1,12 @@
-CREATE PROCEDURE stage.sp_JobLogic_PitneyBowes_S01_ESO
-	( 
-		@intEmployersID  	as int, 
-		@intJobsID    		as int, 
-		@intLogLoadID  		as int, 
-		@intTestMode  		as int, 
-		@intAuditMode  		as int, 
-		@intTrackChanges 	as int 
-	) 
+CREATE PROCEDURE [STAGE].[sp_JobLogic_PitneyBowes_S01_ESO]
+	(  
+		@intEmployersID  	as int,   
+		@intJobsID    		as int,  
+		@intLogLoadID  		as int,  
+		@intTestMode  		as int,  
+		@intAuditMode  		as int,  
+		@intTrackChanges 	as int  
+	)  
 
 AS
 
@@ -67,8 +67,8 @@ DECLARE	@varSPName				varchar(50)
 DECLARE @varStoredProc			varchar(200)
 DECLARE @varLogMsg				varchar(200)
 
-DECLARE @tblPendingEOI Table( 
-								PersonsID 			int, 
+DECLARE @tblPendingEOI Table(  
+								PersonsID 			int,  
 								PendingPersRecordID int,
 								ProductBAFFCode 	varchar(20),
 								OptionBAFFCode 		varchar(20)
@@ -692,9 +692,9 @@ RETURN
 
 ERRORHANDLER:
 	--Get the SP Name
-SELECT @varSPName = OBJECT_NAME(@@PROCID)
-
-
+	Select @varSPName = OBJECT_NAME(@@PROCID)
+	
+	
 
 	-- Store the Error Message in the var
 	SELECT @varMessage = 
@@ -715,7 +715,3 @@ SELECT @varSPName = OBJECT_NAME(@@PROCID)
 	RAISERROR(@varMessage, 16, 1)
 
 	RETURN
-
-go
-dba.stagetodbo
-go

@@ -1,4 +1,4 @@
-create procedure stage.sp_JobLogic_DirectPathPlanInventory
+CREATE PROCEDURE stage.sp_JobLogic_DirectPathPlanInventory
 (
 @intJobID 	as int
 )
@@ -180,7 +180,9 @@ CREATE TABLE dbo.Job@intJobsID (
 	[Policy_Termination_Date] NVARCHAR(10),
     [FILLER79] NVARCHAR(1),
     [Termination_Reason] NVARCHAR(10),
-    [FILLER80] NVARCHAR(1)
+    [FILLER80] NVARCHAR(1),
+    [ANNUAL_PREMIUM] NVARCHAR(10),
+    [FILLER81] NVARCHAR(1)
 )'
 
 
@@ -196,7 +198,7 @@ RETURN
 ERRORHANDLER:
 
 	--Get the SP Name
-	SELECT @varSPName = OBJECT_NAME(@@PROCID)
+	SELECT @varSPName = Name FROM	SysObjects WHERE ID = @@PROCID
 
 	-- Store the Error Message in the var
 	SELECT @varMessage = 'Error There was a problem retrieving the data'			

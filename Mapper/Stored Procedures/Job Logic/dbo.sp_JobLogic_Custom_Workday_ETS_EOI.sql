@@ -29,6 +29,9 @@ History : J Gannaway  07/28/2014 QC#193958
 	Creating custom SP for Workday to capture EEID from ESO database DEXPSVCP table TEXPSVC22_Employee_Status
 	THis is a copy of sp_JobLogic_Standard_ETS_EOI as of 8/26/2016 any changes made in the original SP may be
 	needed in this custom SP as well.
+	
+	Jay Buckley	10/17/2018 TASK0246651 add ProdGroup of 11 for product of ASO STD to show as STD T). This make both the custom and standard
+	SPs match for this logic.
     
 Notes:    
     
@@ -185,7 +188,8 @@ BEGIN
    WHEN (PRODGRP.ProductGroup=4)  THEN 'D'    
    WHEN (PRODGRP.ProductGroup=6) THEN 'S'    
    WHEN (PRODGRP.ProductGroup=1)  THEN 'L'    
-   WHEN (PRODGRP.ProductGroup=2)   THEN 'T'    
+   WHEN (PRODGRP.ProductGroup=2)   THEN 'T'   
+   WHEN (PRODGRP.ProductGroup=11)	THEN 'T'	--- Jay Buckley 8/3/2018 TASK0246651
    ELSE CAST(PRODGRP.ProductGroup AS VARCHAR)    
   END,    
   RIGHT('00000000' + ISNULL(EOIPROD.TotalVolumeAmount,'00000000'),8),    
@@ -230,10 +234,10 @@ BEGIN
    AND REL.DependantStakeholderID=TX.StakeholderID     
    AND REL.RelationshipType='EE'  
   ---Jay added 2016/09/28
-    LEFT JOIN (Select I_POL, I_DIV, C_SRV, I_SSN, MAX(D_CDE_STA_EE) AS MaxDateTime
+    LEFT JOIN (Select I_POL, RIGHT('0000' + ISNULL(I_DIV,'0000'),4) as I_DIV, C_SRV, I_SSN, MAX(D_CDE_STA_EE) AS MaxDateTime
     		From DEXPSVCP..TEXPSVC22_Employee_Status	---Use for RT and PROD
       		---From TEXPSVC22_Employee_Status		--- Use for ACPT and DEV after loading data to Mapper version TEXPSVC22
-       		Group by I_POL, I_DIV, C_SRV, I_SSN) ESO1
+       		Group by I_POL, RIGHT('0000' + ISNULL(I_DIV,'0000'),4), C_SRV, I_SSN) ESO1
       		ON ESO1.I_POL = EOI.PolicyNumber
     		   	AND RIGHT('0000' + ISNULL(ESO1.I_DIV,'0000'),4) = EOI.DivisionNumber
     		   	AND ESO1.C_SRV = 'EOI'
@@ -276,7 +280,8 @@ BEGIN
    WHEN (PRODGRP.ProductGroup=4)  THEN 'D'    
    WHEN (PRODGRP.ProductGroup=6) THEN 'S'    
    WHEN (PRODGRP.ProductGroup=1)  THEN 'L'    
-   WHEN (PRODGRP.ProductGroup=2)   THEN 'T'    
+   WHEN (PRODGRP.ProductGroup=2)   THEN 'T'  
+   WHEN (PRODGRP.ProductGroup=11)	THEN 'T'	--- Jay Buckley 8/3/2018 TASK0246651
    ELSE CAST(PRODGRP.ProductGroup AS VARCHAR)    
   END,    
   RIGHT('00000000' + ISNULL(EOIPROD.TotalVolumeAmount,'00000000'),8),    
@@ -318,14 +323,14 @@ BEGIN
    AND REL.EmployeeStakeholderID=IND.StakeholderID     
    AND REL.RelationshipType<>'EE'    
   INNER JOIN ETS_TaxPayer TX     
-  ON REL.mapJobID = TX.mapJobID     
+   ON REL.mapJobID = TX.mapJobID     
    AND REL.EmployeeStakeholderID=TX.StakeholderID     
    AND REL.RelationshipType<>'EE'    
   ---Jay added 2016/09/28
-    LEFT JOIN (Select I_POL, I_DIV, C_SRV, I_SSN, MAX(D_CDE_STA_EE) AS MaxDateTime
+    LEFT JOIN (Select I_POL, RIGHT('0000' + ISNULL(I_DIV,'0000'),4) as I_DIV, C_SRV, I_SSN, MAX(D_CDE_STA_EE) AS MaxDateTime
     		From DEXPSVCP..TEXPSVC22_Employee_Status	---Use for RT and PROD
       		---From TEXPSVC22_Employee_Status		--- Use for ACPT and DEV after loading data to Mapper version TEXPSVC22
-      		Group by I_POL, I_DIV, C_SRV, I_SSN) ESO1
+      		Group by I_POL, RIGHT('0000' + ISNULL(I_DIV,'0000'),4), C_SRV, I_SSN) ESO1
       		ON ESO1.I_POL = EOI.PolicyNumber
     		   	AND RIGHT('0000' + ISNULL(ESO1.I_DIV,'0000'),4) = EOI.DivisionNumber
     		   	AND ESO1.C_SRV = 'EOI'
@@ -351,8 +356,8 @@ END
     
 END TRY    
 BEGIN CATCH    
- --Get the SP Name    
- SELECT @varSPName = OBJECT_NAME(@@PROCID)    
+ --Get the SP Name from the SysObjects Table    
+ SELECT @varSPName = Name FROM SysObjects WHERE ID = @@PROCID    
     
  -- Store the Error Message in the var    
  SELECT @varMessage = 'Error Number is:' + + Cast(ERROR_NUMBER()  as varchar) + ';Error Message is: ' + ERROR_MESSAGE() + ';Error At Line:' + Cast(ERROR_LINE()  as varchar)    

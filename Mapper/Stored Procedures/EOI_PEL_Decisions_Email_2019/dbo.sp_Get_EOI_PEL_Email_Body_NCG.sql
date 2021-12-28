@@ -1,4 +1,4 @@
-Create Procedure stage.sp_Get_EOI_PEL_Email_Body_NCG
+Create Procedure [Stage].[sp_Get_EOI_PEL_Email_Body_NCG]
 	(
 		@intClientID  as int,    
 		@intJobID   as int,    
@@ -116,8 +116,8 @@ if (isnull(@PH05,'') <> '') Select @HTML_Final = Replace(@HTML_Final,@PH05,@WhyA
 
 Select @HTML_Final = Replace(@HTML_Final,'[Month]',@DocMonth)
 Select @HTML_Final = Replace(@HTML_Final,'[Year]',@DocYear)
-Select @HTML_Final = Replace(@HTML_Final,'<!â€“â€“ContactNumber1â€“â€“>',@NeedHelp)
-Select @HTML_Final = Replace(@HTML_Final,'<!â€“â€“ContactEmail01â€“â€“>',@NeedHelpEmail)
+Select @HTML_Final = Replace(@HTML_Final,'<!––ContactNumber1––>',@NeedHelp)
+Select @HTML_Final = Replace(@HTML_Final,'<!––ContactEmail01––>',@NeedHelpEmail)
 
 /*Place Holder Markers*/
 Declare @LPH01 as Varchar(100) = (select List_PlaceHolder01 from dbo.[EmailTemplatesPEL] where TemplateName = @TName)
@@ -174,6 +174,8 @@ Begin
 		Field6 = @TEmployerName and
 		mapRecordType in ('PA') 
 	    and isnull(Field18,'') <> 'True'
+		
+		and Field11 Like @EmailContact
 		and mapErrorCode is null 
 		and mapActioncode in ('N','C')
 		and isnull(Field60,'') <> '' 
@@ -275,7 +277,6 @@ BEGIN CATCH
     
  RAISERROR(@varMessage, 16, 1)    
 END CATCH
-
-go
-dba.stagetodbo
-go
+GO
+DBA.StageTODBO
+GO

@@ -1450,7 +1450,7 @@ Move FML data into the DataIOFMLEventProtectionEligibility table
 		CheckDate,
 		ExtractDate)
 	Select Distinct
-		@intJobID,						-- [mapJobID]
+		@intJobID,								-- [mapJobID]
 		@intJobRunLogID,						-- [mapJobRunLogID]
 		@intDirectionFlag,						-- [mapDirectionFlag]
 		@intSystemID,							-- [mapSystemID]
@@ -1525,29 +1525,29 @@ Move FML data into the DataIOFMLEventProtectionEligibility table
 		SourceModuleID,
 		BatchCycleDate,
 		ExtractDate)
-	SELECT DISTINCT
-		@intJobID, -- [mapJobID]
-		@intJobRunLogID, -- [mapJobRunLogID]
-		@intDirectionFlag, -- [mapDirectionFlag]
-		@intSystemID, -- [mapSystemID]
-		@intClientID, -- [mapClientID]
-		NULL, -- [mapRecordType]
-		NULL, -- [mapActionCode]
-		NULL, -- [mapErrorCode]
-		NULL, -- [ClientGroupID]
-		NULL, -- [ClientKey]
+	Select Distinct
+		@intJobID,								-- [mapJobID]
+		@intJobRunLogID,						-- [mapJobRunLogID]
+		@intDirectionFlag,						-- [mapDirectionFlag]
+		@intSystemID,							-- [mapSystemID]
+		@intClientID,							-- [mapClientID]
+		NULL,									-- [mapRecordType]
+		NULL,									-- [mapActionCode]
+		NULL,									-- [mapErrorCode]
+		NULL,									-- [ClientGroupID]
+		NULL,									-- [ClientKey]
 		CL.ClaimantCustomerID,					-- SubscriberID
 		CL.ClaimantCustomerID,					-- MemberID
-		C.ClaimID, -- [ClaimID]
-		C.ClaimPaymentID, -- [ClaimPaymentID]
-		C.PaymentStatusRecordCreateTimestamp, -- [PaymentStatusRecordCreateTimestamp]
-		C.BeginRowDate, -- [BeginRowDate]
-		C.EndRowDate, -- [EndRowDate]
-		C.UserCreateID, -- [UserCreateID]
-		C.ClaimPaymentStatusCode, -- [ClaimPaymentStatusCode]
-		C.SourceModuleID, -- [SourceModuleID]
-		C.BatchCycleDate, -- [BatchCycleDate]
-		C.ExtractDate -- [ExtractDate]
+		C.ClaimID,								-- [ClaimID]
+		C.ClaimPaymentID,						-- [ClaimPaymentID]
+		C.PaymentStatusRecordCreateTimestamp,	-- [PaymentStatusRecordCreateTimestamp]
+		C.BeginRowDate,							-- [BeginRowDate]
+		C.EndRowDate,							-- [EndRowDate]
+		C.UserCreateID,							-- [UserCreateID]
+		C.ClaimPaymentStatusCode,				-- [ClaimPaymentStatusCode]
+		C.SourceModuleID,						-- [SourceModuleID]
+		C.BatchCycleDate,						-- [BatchCycleDate]
+		C.ExtractDate							-- [ExtractDate]
 	From basClaimPaymentStatus C
 	Inner Join basClaim CL
 	On CL.mapJobId = C.mapJobId
@@ -2319,6 +2319,205 @@ Move BAS data into the DataIOClaimDiagnosis table
 	On	C.ClaimID = D.SourceClaimID
 	And	C.mapJobId = D.mapJobId
 	Where D.mapJobId = @intJobID
+
+	Set @varLogMsg = @varLogMsg + ' - ' + Cast (@@RowCount As VarChar(10))  
+	Exec sp_dp_LogDataProcessorState @intJobID, @intJobRunLogID, 0, @varSPName, @varLogMsg, 1, -1, @@ERROR
+
+/*************************************************************************
+Move BAS data into the DataIOIndividualAgreement table
+*************************************************************************/
+	Set @varLogMsg = 'Move BAS data into the DataIOIndividualAgreement table'
+
+	Insert Into DataIOIndividualAgreement (
+		mapJobID,
+		mapJobRunLogID,
+		mapDirectionFlag,
+		mapSystemID,
+		mapClientID,
+		mapRecordType,
+		mapActionCode,
+		mapErrorCode,
+		ClientGroupID,
+		ClientKey,
+		SubscriberID,
+		MemberID,
+		ClaimID,
+		BeginRowDate,
+		EndRowDate,
+		RowCreateDate,
+		AdministrationAreaCode,
+		UserCreateID,
+		UserUpdateID,
+		InvalidReasonCode,
+		ClaimantCustomerID,
+		IndividualCoverageSelectionDate,
+		PolicyAutomatedSystemCode,
+		CoverageAutomatedSystemCode,
+		IndividualCoverageEffectiveDate,
+		PolicyID,
+		DivisionID,
+		TemporaryInsuranceIndicatorCode,
+		AntiSelectionIndicatorCode,
+		IndividualCoverageTerminationDate,
+		ReportLocationCustomerID,
+		ReportLocationInternalSequenceID,
+		ReportGroupID,
+		PayGroupID,
+		CCPBillControlIdentifier,
+		CCPSectionNumberIdentifier,
+		CCPIndividualAgreementIdentifier,
+		CCPPortabilityIndicator,
+		D_RNS,
+		ExtractDate)
+	Select Distinct
+		@intJobID,																	-- mapJobID
+		@intJobRunLogID,															-- mapJobRunLogID
+		@intDirectionFlag,															-- mapDirectionFlag
+		@intSystemID,																-- mapSystemID
+		@intClientID,																-- mapClientID
+		NULL,																		-- mapRecordType
+		NULL,																		-- mapActionCode
+		NULL,																		-- mapErrorCode
+		NULL,																		-- ClientGroupID
+		NULL,																		-- ClientKey
+		I.ClaimantCustomerID,														-- SubscriberID
+		I.ClaimantCustomerID,														-- MemberID
+		I.ClaimID,																	-- ClaimID
+		I.BeginRowDate,																-- BeginRowDate
+		I.EndRowDate,																-- EndRowDate
+		I.RowCreateDate,															-- RowCreateDate
+		I.AdministrationAreaCode,													-- AdministrationAreaCode
+		I.UserCreateID,																-- UserCreateID
+		I.UserUpdateID,																-- UserUpdateID
+		I.InvalidReasonCode,														-- InvalidReasonCode
+		I.ClaimantCustomerID,														-- ClaimantCustomerID
+		I.IndividualCoverageSelectionDate,											-- IndividualCoverageSelectionDate
+		I.PolicyAutomatedSystemCode,												-- PolicyAutomatedSystemCode
+		I.CoverageAutomatedSystemCode,												-- CoverageAutomatedSystemCode
+		I.IndividualCoverageEffectiveDate,											-- IndividualCoverageEffectiveDate
+		I.PolicyID,																	-- PolicyID
+		I.DivisionID,																-- DivisionID
+		I.TemporaryInsuranceIndicatorCode,											-- TemporaryInsuranceIndicatorCode
+		I.AntiSelectionIndicatorCode,												-- AntiSelectionIndicatorCode
+		I.IndividualCoverageTerminationDate,										-- IndividualCoverageTerminationDate
+		I.ReportLocationCustomerID,													-- ReportLocationCustomerID
+		I.ReportLocationInternalSequenceID,											-- ReportLocationInternalSequenceID
+		I.ReportGroupID,															-- ReportGroupID
+		I.PayGroupID,																-- PayGroupID
+		I.CCPBillControlIdentifier,													-- CCPBillControlIdentifier
+		I.CCPSectionNumberIdentifier,												-- CCPSectionNumberIdentifier
+		I.CCPIndividualAgreementIdentifier,											-- CCPIndividualAgreementIdentifier
+		I.CCPPortabilityIndicator,													-- CCPPortabilityIndicator
+		I.D_RNS,																	-- D_RNS
+		I.ExtractDate																-- ExtractDate
+	From basIndividualAgreement I
+
+	Where	I.mapJobId = @intJobID
+
+	Set @varLogMsg = @varLogMsg + ' - ' + Cast (@@RowCount As VarChar(10))  
+	Exec sp_dp_LogDataProcessorState @intJobID, @intJobRunLogID, 0, @varSPName, @varLogMsg, 1, -1, @@ERROR
+
+
+	/******************************************************************                                                                
+	  Build Temp table #t to hold EmployeeID
+	  based on the latest TaxpayerID 
+	*******************************************************************/    
+	Set @varLogMsg = 'Build Temp table #t to hold EmployeeID'   
+
+	SELECT EmployeeID into #t
+	FROM (	SELECT *, ROW_NUMBER() OVER (PARTITION BY TaxpayerID ORDER BY LoadRecordCreateTimestamp DESC) as RN 
+		FROM tcsIndividualInfo 
+		WHERE mapjobid = @intJobID 
+		 ) I 
+	WHERE I.RN = 1
+
+	Set @varLogMsg = @varLogMsg + ' - ' + Cast (@@RowCount As VarChar(10))  
+	Exec sp_dp_LogDataProcessorState @intJobID, @intJobRunLogID, 0, @varSPName, @varLogMsg, 1, -1, @@ERROR
+
+	/*************************************************************************                        
+		 Move TCS data into the DataIOTCSDemo table                                                              
+	*************************************************************************/                                              
+                                       
+	Set @varLogMsg = 'Move TCS data into the DataIOTCSDemo table'                 
+
+	INSERT INTO DataIOTCSDemo (
+		mapJobID, 
+		mapJobRunLogID, 
+		mapDirectionFlag, 
+		mapSystemID, 
+		mapClientID, 
+		mapRecordType, 
+		mapActionCode, 
+		mapErrorCode, 
+		RecordType,
+		CustomerNumber, 
+		EmployeeID, 
+		EmployeeIDType, 
+		EmployeeLastName, 
+		EmployeeFirstName, 
+		EmployeeMiddleName, 
+		StreetAddress1, 
+		StreetAddress2, 
+		StreetAddress3, 
+		City, 
+		ResidenceStateProvince, 
+		PostalCode, 
+		CountryCode, 
+		WorkStateProvince, 
+		DateofBirth, 
+		Gender, 
+		MaritalStatus, 
+		Occupation, 
+		HireDate, 
+		OriginalHireDate, 
+		EmploymentTerminationDate, 
+		EmploymentStatus, 
+		WeeklyScheduledWorkHours, 
+		DateofLastSalaryChange, 
+		AccommodatesRestrictions, 
+		SickPayHours, 
+		EmployeeTaxpayerID
+	) SELECT DISTINCT 
+		@intJobID,
+		@intJobRunLogID,
+		@intDirectionFlag,
+		@intSystemID,
+		@intClientID,
+		NULL,
+		NULL,
+		NULL,
+		'02',
+		I.CustomerNumber, 
+		I.EmployeeID, 
+		I.EmployeeIdentifierTypeCode, 
+		I.LastName, 
+		I.FirstName, 
+		I.MiddleName, 
+		I.FirstLineAddress, 
+		I.SecondLineAddress, 
+		I.ThirdLineAddress, 
+		I.CityName, 
+		I.SecondaryJurisdictionCode, 
+		I.PostalCode, 
+		I.CountryCode, 
+		I.WorkLocationJurisdictionCode, 
+		I.BirthDate, 
+		I.GenderCode, 
+		I.MaritalStatusCode, 
+		I.JobTitleText, 
+		I.EmployHireDate, 
+		I.OriginalHireDate, 
+		I.EmployTerminationDate, 
+		I.EmployStatusCode, 
+		I.WorkWeekScheduledHourQuantity, 
+		I.LastEarningChangeDate, 
+		I.AccomodateRestrictionLimitCode, 
+		I.AccomodateSickPayHourQuantity, 
+		I.TaxpayerID
+	FROM tcsIndividualInfo I
+	  INNER JOIN #t t
+		ON t.EmployeeID = I.EmployeeID
+	WHERE I.mapJobID = @intJobID
 
 	Set @varLogMsg = @varLogMsg + ' - ' + Cast (@@RowCount As VarChar(10))  
 	Exec sp_dp_LogDataProcessorState @intJobID, @intJobRunLogID, 0, @varSPName, @varLogMsg, 1, -1, @@ERROR

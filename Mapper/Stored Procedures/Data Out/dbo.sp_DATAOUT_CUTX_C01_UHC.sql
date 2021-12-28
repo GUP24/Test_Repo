@@ -1,13 +1,4 @@
-SET QUOTED_IDENTIFIER  OFF    SET ANSI_NULLS  ON 
-GO
-
-/****** Object:  Stored Procedure dbo.sp_DATAOUT_PLIC_C01_UHC    Script Date: 4/5/2002 10:25:33 AM ******/
-if exists (select * from sysobjects where id = object_id(N'[dbo].[sp_DATAOUT_CUTX_C01_UHC]') and OBJECTPROPERTY(id, N'IsProcedure') = 1)
-drop procedure [dbo].[sp_DATAOUT_CUTX_C01_UHC]
-GO
-
-
-CREATE PROCEDURE [dbo].[sp_DATAOUT_CUTX_C01_UHC] 
+CREATE PROCEDURE  stage.eeMapper.[sp_DATAOUT_CUTX_C01_UHC] 
 										(	
 										@intEmployersID 	as int, 
 										@intJobsID 			as int
@@ -807,8 +798,7 @@ IF @intAnnualEnrollment = 1
 		WHERE 	[mapJobsID] = @intJobsID
 	END
 
-GO
 
-SET QUOTED_IDENTIFIER  OFF    SET ANSI_NULLS  ON 
-GO
-
+go
+dba.stagetodbo
+go

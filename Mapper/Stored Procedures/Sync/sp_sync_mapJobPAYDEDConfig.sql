@@ -1,4 +1,4 @@
-CREATE PROCEDURE stage.sp_sync_mapJobPAYDEDConfig    
+CREATE PROCEDURE [dbo].[sp_sync_mapJobPAYDEDConfig]    
      (    
       @intJobsID  as int    
      )    

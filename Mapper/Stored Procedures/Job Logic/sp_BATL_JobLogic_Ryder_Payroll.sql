@@ -1,4 +1,4 @@
-CREATE PROCEDURE stage.sp_BATL_JobLogic_Ryder_Payroll                    
+CREATE PROCEDURE [dbo].[sp_BATL_JobLogic_Ryder_Payroll]                    
       (                      
        @intClientID    as int,                       
        @intJobID      as int,                    

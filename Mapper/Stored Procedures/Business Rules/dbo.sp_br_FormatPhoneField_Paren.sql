@@ -1,14 +1,9 @@
-  
-if exists (select * from sysobjects where id = object_id(N'[dbo].[sp_br_FormatPhoneField_Paren]') and OBJECTPROPERTY(id, N'IsProcedure') = 1)
-drop procedure [dbo].[sp_br_FormatPhoneField_Paren]
-GO
-
-CREATE PROCEDURE [dbo].[sp_br_FormatPhoneField_Paren] (	
-								@intEmployersId int,
-								@intJobsId 		int,
-								@varTableName 	varchar(255),
-								@varFieldName 	varchar(255)
-								)
+CREATE PROCEDURE  stage.eeMapper.[sp_br_FormatPhoneField_Paren] (	
+														@intEmployersId int,
+														@intJobsId 		int,
+														@varTableName 	varchar(255),
+														@varFieldName 	varchar(255)
+														)
 
 as
 
@@ -99,4 +94,6 @@ END
 
 
 
-GO
+go
+dba.stagetodbo
+go

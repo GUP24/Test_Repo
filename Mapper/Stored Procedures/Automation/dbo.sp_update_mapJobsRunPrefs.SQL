@@ -1,4 +1,4 @@
-CREATE procedure stage.sp_update_mapJobsRunPrefs(	@intmapJobsRunPrefsID	int,
+CREATE procedure [Stage].sp_update_mapJobsRunPrefs(	@intmapJobsRunPrefsID	int,
 							@intmapJobsQueueID	int
 )
 
@@ -22,7 +22,7 @@ set	mapJobsQueueID = @intmapJobsQueueID
 where	mapJobsRunPrefsID = @intmapJobsRunPrefsID
 
 END
+GO
+EXEC dba.StageToDBO
+GO
 
-go
-dba.stagetodbo
-go

@@ -136,9 +136,9 @@ As Begin
 		Exec sp_dp_LogDataProcessorState @intJobID, @intJobRunLogID, 0, @varStoredProc, @varLogMsg
 
 		/*****************************************************************************
-		Write Detail Records
+		Get DataIOFMLLeaveProtectionStatus
 		******************************************************************************/
-		Set @varLogMsg = 'Write Detail Records'
+		Set @varLogMsg = 'Get DataIOFMLLeaveProtectionStatus'
 
 		Select
 			EventId,
@@ -153,9 +153,17 @@ As Begin
 																					Else '4Pending'
 																				End),6,25) As ProtectionStatusDescription
 		Into #TmpLeaveStatus
-		From DataIOFMLLeaveProtectionStatus
+		From DataIOFMLLeaveProtectionStatus (NoLock)
 		Where mapJobId = @intJobID
 		Group By EventId,PeriodId
+
+		Set @varLogMsg = @varLogMsg + ' - ' + Cast (@@RowCount As VarChar(10))
+		Exec sp_dp_LogDataProcessorState @intJobID, @intJobRunLogID, 0, @varStoredProc, @varLogMsg
+
+		/*****************************************************************************
+		Write Detail Records
+		******************************************************************************/
+		Set @varLogMsg = 'Write Detail Records'
 
 		Insert Into DataIOGenericFMLA (
 			mapDataChangeDate, 
@@ -211,26 +219,27 @@ As Begin
 		Inner Join DataIOTCSDemo Ind
 			On Ind.mapJobID = Lv.mapJobID
 			And Ind.EmployeeTaxpayerID = Emp.TaxPayerID
+/*
 		Inner Join DataIOFMLLeaveProtectionStatus Lps
 			On Lps.mapjobid = Lv.mapJobID
 			And Lps.EventID = Lv.EventID
 			And Lps.PeriodID = Lv.PeriodID
+*/
 		Inner Join DataIOFMLLeave L
 			On L.mapJobID = Lv.mapJobID
 			And L.EventID = Lv.EventID
 			And L.PeriodID = Lv.PeriodID
-		Left Outer Join mapJobsRegistry JR
-			On JR.mapJobsId = Lv.mapJobID
-			And JR.KeyValue = 'JobRunDate'
 		Left Join dwMapRecord8 R8
 			On R8.mapJobId = Ev.mapJobId
 			And R8.TaxpayerIdentifier = Emp.TaxPayerId
-		Left Join #TmpLeaveStatus Stat
+		Inner Join #TmpLeaveStatus Stat
 			On	Stat.EventId = Lv.EventId
 			And Stat.PeriodId = Lv.PeriodId
 		Where	Lv.mapJobID = @intJobID
-			And Convert (VarChar, LV.BeginDate, 112) >= '20170101'
-			And Convert (VarChar, LV.BeginDate, 112) < ISNULL (Cast (JR.Value As DateTime),Convert (VarChar, GetDate (), 112))
+			And Convert (VarChar, LV.BeginDate, 112) >= '20140101'
+			And Convert (VarChar, LV.BeginDate, 112) < Convert (VarChar,  @dteRunDate, 112)
+
+
 			And Lv.HoursAbsentQuantity <> 0
 
 		Set @varLogMsg = @varLogMsg + ' - ' + Cast (@@RowCount As VarChar(10))
@@ -369,9 +378,8 @@ As Begin
 
 	Begin Catch
 
-		--Get the SP Name
-		SELECT @varSPName = OBJECT_NAME(@@PROCID)
-
+		--Get the SP Name From the SysObjects Table
+		Select @varSPName = object_name(@@procid)
 		-- Store the Error Message in the var
 		Select @varMessage = 'Error Number is:' + + Cast(ERROR_NUMBER() as varchar) + ';Error Message is: ' + ERROR_MESSAGE() + ';Error At Line:' + Cast(ERROR_LINE() as varchar)
 

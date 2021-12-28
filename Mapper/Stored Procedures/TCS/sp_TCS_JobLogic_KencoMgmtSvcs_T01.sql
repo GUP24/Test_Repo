@@ -1,4 +1,4 @@
-Create Procedure stage.sp_TCS_JobLogic_KencoMgmtSvcs_T01 (
+Create Procedure [dbo].[sp_TCS_JobLogic_KencoMgmtSvcs_T01] (
 	@intClientID as int,
 	@intJobID as int,
 	@intSystemID as int,
@@ -91,6 +91,65 @@ As Begin
 	Set @varLogMsg = @varLogMsg + ' - ' + Cast (@@RowCount As VarChar)
 	Exec sp_dp_LogDataProcessorState @intJobID, @intJobRunLogID, 0, @varStoredProc, @varLogMsg 
 	
+	--- Added 2018-04-23 Jay Buckley TASK0240752
+	/******************************************************************
+	Create DBL Coverage record when the employee has a work state of NY
+	*******************************************************************/
+	Set @varLogMsg = 'Create Coverage - for EEs with work state of NY'
+
+	Insert Into DataIOTCSCoverage (
+		mapDataChangeDate,
+		mapJobID,
+		mapJobRunLogID,
+		mapDirectionFlag,
+		mapSystemID,
+		mapClientID,
+		RecordType,
+		CustomerNumber,
+		EmployeeID,
+		Product,
+		Policy,
+		Division,
+		PolicyEligibilityGroupClass,
+		Choice,
+		EffectiveDateofEmployeeCoverage,
+		CoverageTerminationDate,
+		Earnings,
+		EarningsPeriod,
+		EmployeePostTaxContribution)
+	Select Distinct
+		GetDate (),
+		@intJobID,
+		@intJobRunLogID,
+		0,
+		@intSystemID,
+		@intClientID,
+		'03',
+		Demo.CustomerNumber,
+		Demo.EmployeeID,										-- EmployeeID
+		'0008',													-- Product,
+		'00426593',												-- Policy,
+		'0001',													-- Division,
+		'001',													-- PolicyEligibilityGroupClass,
+		'01',													-- Choice,
+		COVE.EffectiveDateofEmployeeCoverage,					-- EffectiveDateofEmployeeCoverage,
+		NULL,													-- CoverageTerminationDate,
+		'00000000',												-- Earnings,
+		'WK ',													-- EarningsPeriod,
+		'000000'												-- EmployeePostTaxContribution
+	From DataIOTCSDemo Demo
+	Inner Join DataIOTCSCoverage COVE
+			On COVE.mapJobID = Demo.mapJobID
+				AND COVE.EmployeeID = Demo.EmployeeID
+				AND COVE.Product = '0031'
+		WHERE Demo.mapJobID = @intJobID
+			AND WorkStateProvince = 'NY'
+			AND COVE.CoverageTerminationDate is NULL
+		
+	Set @varLogMsg = @varLogMsg + ' - ' + Cast (@@RowCount As VarChar)
+	Exec sp_dp_LogDataProcessorState @intJobID, @intJobRunLogID, 0, @varStoredProc, @varLogMsg 
+	--- End Added 2018-04-23 Jay Buckley TASK0240752
+	
 	/******************************************************************                                                                        
 	  Update FMLA2 record to add Office Name and Reporting Group
 	*******************************************************************/    
@@ -134,10 +193,8 @@ As Begin
 	
 	Begin Catch
 	
-	--Get the SP Name
-SELECT @varSPName = OBJECT_NAME(@@PROCID)
-
-
+	--Get the SP name
+	Select @varSPName = object_name(@@procid)
 
 	-- Store the Error Message in the var
 	Select @varMessage =
@@ -158,6 +215,7 @@ SELECT @varSPName = OBJECT_NAME(@@PROCID)
 	End Catch
 	
 End
+
 
 go
 dba.stagetodbo

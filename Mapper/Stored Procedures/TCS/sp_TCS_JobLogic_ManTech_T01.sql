@@ -144,22 +144,22 @@ As Begin
 		@intSystemID,
 		@intClientID,
 		'03',
-		Demo.CustomerNumber,
-		Demo.EmployeeID,						-- EmployeeID
+		Generic.Field1,
+		Generic.Field2,						-- EmployeeID
 		Generic.Field9,							-- Product,
  		Generic.Field7,							-- Policy,
 		'0001',								-- Division
 		'001',								-- PolicyEligibilityGroupClass,
 		'01',								-- Choice,
-		'01/01/2018',							-- EffectiveDateofEmployeeCoverage,
+		Generic.Field10,						-- EffectiveDateofEmployeeCoverage,
 		NULL,								-- CoverageTerminationDate,
 		Generic.Field12,						-- Earnings,
 		'MO ',								-- EarningsPeriod,
 		'000000'							-- EmployeePostTaxContribution,
 	From DataIOGeneric Generic
-		Inner Join DataIOTCSDemo Demo
-			On Generic.mapJobID = Demo.mapJobID
-			AND Generic.Field2 = Demo.EmployeeID
+--		Left Join DataIOTCSDemo Demo
+--			On Generic.mapJobID = Demo.mapJobID
+--			AND Generic.Field2 = Demo.EmployeeID
 --			AND Demo.WorkStateProvince NOT IN ('NY', 'HI')
 	   	WHERE Generic.mapJobID = @intJobID	
 	   	And Generic.Field1 <> 'Customer Number'
@@ -213,7 +213,11 @@ As Begin
 		'0001',								-- Division
 		'001',								-- PolicyEligibilityGroupClass,
 		'01',								-- Choice,
-		'01/01/2018',							-- EffectiveDateofEmployeeCoverage,
+--		'01/01/2018',							-- EffectiveDateofEmployeeCoverage,
+		case
+			when cast(Demo.HireDate as date) > cast('01/01/2018' as date)
+			then Demo.HireDate else '01/01/2018'
+		end,								-- EffectiveDateofEmployeeCoverage,
 		NULL,								-- CoverageTerminationDate,
 		'00000100',							-- Earnings,
 		'WK ',								-- EarningsPeriod,
@@ -269,7 +273,11 @@ As Begin
 		'0001',								-- Division
 		'001',								-- PolicyEligibilityGroupClass,
 		'01',								-- Choice,
-		'01/01/2018',							-- EffectiveDateofEmployeeCoverage,
+--		'01/01/2018',							-- EffectiveDateofEmployeeCoverage,
+		case
+			when cast(Demo.HireDate as date) > cast('01/01/2018' as date)
+			then Demo.HireDate else '01/01/2018'
+		end,								-- EffectiveDateofEmployeeCoverage,
 		NULL,								-- CoverageTerminationDate,
 		'00000100',							-- Earnings,
 		'WK ',								-- EarningsPeriod,
@@ -288,9 +296,9 @@ As Begin
 	
 	Update COV
 		Set 	Product = 
-					CASE WHEN COV.Policy = 'GSC' THEN '0031' ELSE '0469' END,
-				Policy = 
-					CASE WHEN COV.Policy = 'GSC' THEN '00910623' ELSE '00910622' END,
+					CASE WHEN COV.Policy IN ('GSC','GS8') THEN '0031' ELSE '0469' END,
+			Policy = 
+					CASE WHEN COV.Policy IN ('GSC','GS8') THEN '00910623' ELSE '00910622' END,
 			EarningsPeriod = 'WK '
 		From DataIOTCSCoverage COV
 	Where COV.mapJobID = @intJobID
@@ -302,7 +310,7 @@ As Begin
 		Set 	Product = '0015',
 		Policy = '00910623',
 		PolicyEligibilityGroupClass = 
-					CASE WHEN COV.Policy = 'GSC' THEN '001' ELSE '002' END,
+					CASE WHEN COV.Policy IN ('GSC','GS8') THEN '001' ELSE '002' END,
 		Choice = 
 					CASE WHEN COV.Product = 'LTD' THEN '01' ELSE '02' END,
 		EmployeePostTaxContribution =
@@ -396,6 +404,7 @@ SELECT @varSPName = OBJECT_NAME(@@PROCID)
 	End Catch
 	
 End
+
 
 go
 dba.stagetodbo

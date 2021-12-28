@@ -1,4 +1,4 @@
-CREATE PROCEDURE stage.sp_ec_Invalid_ChrString_In_Field
+CREATE PROCEDURE [dbo].[sp_ec_Invalid_ChrString_In_Field]
 								(
 									@intEmployersID 	as int, 
 									@intJobsID 			as int,

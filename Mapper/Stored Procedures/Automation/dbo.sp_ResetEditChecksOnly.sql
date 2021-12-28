@@ -1,4 +1,4 @@
-CREATE procedure stage.sp_ResetEditChecksOnly	@mapJobsID int,
+CREATE procedure [Stage].sp_ResetEditChecksOnly	@mapJobsID int,
 							@mapJobsQueueID int
 
 as
@@ -25,7 +25,6 @@ from	mapProcessOrderHold
 where	mapJobsQueueID=@mapJobsQueueID
 
 END
-
-go
-dba.stagetodbo
-go
+GO
+EXEC dba.StageToDBO
+GO

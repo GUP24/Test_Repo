@@ -119,43 +119,106 @@ Begin
 		Exec sp_dp_LogDataProcessorState @intJobID, @intJobRunLogID, 0, @varStoredProc, @varLogMsg
 
 		/******************************************************************
+		Build Linked Claim List - Table
+		*******************************************************************/
+		Set @varLogMsg = 'Build Linked Claim List - Table'
+
+		Create Table #TmpDataIOFMLEventSTDClaim (
+			mapJobId Int,
+			EventId Int,
+			ClaimId Int,
+			CreateDate DateTime)
+
+		Create Index Idx On #TmpDataIOFMLEventSTDClaim (mapJobId, ClaimId)
+		Create Index Idx2 On #TmpDataIOFMLEventSTDClaim (mapJobId, EventId)
+		
+		Insert Into #TmpDataIOFMLEventSTDClaim (
+			mapJobId,
+			EventId,
+			ClaimId,
+			CreateDate)
+		Select
+			mapJobId,
+			EventId,
+			ClaimId,
+			CreateDate
+		From DataIOFMLEventSTDClaim STD
+		Where STD.mapJobId = @intJobId
+
+		Set @varLogMsg = @varLogMsg + ' - ' + Cast (@@RowCount As VarChar(10))
+		Exec sp_dp_LogDataProcessorState @intJobID, @intJobRunLogID, 0, @varSPName, @varLogMsg
+
+		/******************************************************************
+		Build Linked Claim List - LastWorkDate
+		*******************************************************************/
+		Set @varLogMsg = 'Build Linked Claim List - LastWorkDate'
+
+		Insert Into #TmpDataIOFMLEventSTDClaim (
+			mapJobId,
+			EventId,
+			ClaimId,
+			CreateDate)
+		Select Distinct
+			CL.mapJobId,
+			Ev.EventID,
+			CL.ClaimID,
+			GetDate ()
+		From DataIOClaim Cl
+		Inner Join DataIOClaimantInfo CLI
+			On	CLI.SubscriberID = CL.SubscriberID
+			And CLI.ClaimID = CL.ClaimID
+			And CLI.mapJobID = CL.mapJobID
+		Inner Join DataIOMember ME
+			On	ME.SubscriberID = CL.SubscriberID
+			And ME.mapJobID = CL.mapJobID
+		Inner Join DataIOFMLEmployee Emp
+			On	Emp.mapJobID = CLI.mapJobID
+			And EMP.TaxPayerID = Replace (Me.SSN,'-','')
+		Inner Join DataIOFMLEvent Ev
+			On	Ev.mapJobID = CLI.mapJobID
+			And Ev.EmployeePartyID = EMP.PartyID
+			And ABS (DateDiff (day,CLI.LastWorkDate,Ev.LastWorkDate)) < 7
+		Left Join DataIOFMLEventSTDClaim STDE
+			On STDE.mapJobId = CL.mapJobId
+			And STDE.EventId = Ev.EventId
+-----------------------------------------------------------------------
+		Left Join DataIOClaim Cl2
+			On CL2.mapJobId = CL.mapJobId
+			And CL2.ClaimId = STDE.ClaimId
+-----------------------------------------------------------------------
+		Left Join DataIOFMLEventSTDClaim STDC
+			On STDC.mapJobId = CL.mapJobId
+			And STDC.ClaimId = CL.ClaimId
+		Where CL.mapJobID = @intJobID
+			And Ev.EventId = (Select Max (Ev2.EVentId)
+								From DataIOClaim Cl2
+								Inner Join DataIOClaimantInfo CLI2
+									On	CLI2.SubscriberID = CL2.SubscriberID
+									And CLI2.ClaimID = CL2.ClaimID
+									And CLI2.mapJobID = CL2.mapJobID
+								Inner Join DataIOMember ME2
+									On	ME2.SubscriberID = CL2.SubscriberID
+									And ME2.mapJobID = CL2.mapJobID
+								Inner Join DataIOFMLEmployee Emp2
+									On	Emp2.mapJobID = CLI2.mapJobID
+									And EMP2.TaxPayerID = Replace (Me2.SSN,'-','')
+								Inner Join DataIOFMLEvent Ev2
+									On	Ev2.mapJobID = CLI2.mapJobID
+									And Ev2.EmployeePartyID = EMP2.PartyID
+									And ABS (DateDiff (day,CLI2.LastWorkDate,Ev2.LastWorkDate)) < 7
+								Where CL2.ClaimId = CL.ClaimId
+								and CL2.mapJobID = @intJobID)
+			And STDC.ClaimId Is Null
+--			And STDE.EventId Is Null
+			And CL2.ClaimId Is Null
+
+		Set @varLogMsg = @varLogMsg + ' - ' + Cast (@@RowCount As VarChar(10))
+		Exec sp_dp_LogDataProcessorState @intJobID, @intJobRunLogID, 0, @varSPName, @varLogMsg
+		/******************************************************************
 		Build PLP Dates File
 		*******************************************************************/
 		Set @varLogMsg = 'Build PLP Dates File'
-/*
-		Select
-			KeyField1,
-			Field9,
-			Row_Number() Over ( Partition By KeyField1 Order By AH.mapDataChangeDate Desc) As Latest
-		Into #TmpPLPDates
-		From ArchiveDataIOGenericFMLAHistory AH
-		Left Join DataIOClaim Cl
-			On	CL.mapJobId = AH.mapJobID
-			And	CL.ClaimId = AH.KeyField1
-		Where	AH.mapJobId = @intJobID
-			And AH.KeyField3 = 'PLP'
-			And AH.mapActionCode In ('N','C')
-			And AH.mapErrorCode Is Null
-			And isnull (CL.AdminAreaCode,'SIS') In ('SIS','STD')
-			
-		Insert Into #TmpPLPDates
-		Select
-			AH.KeyField1,
-			AH.Field9,
-			Row_Number() Over ( Partition By AH.KeyField1 Order By AH.mapDataChangeDate Desc) As Latest
-		From ArchiveDataIOGenericFMLAHistory AH
-		Left Join #TmpPLPDates T
-			On T.KeyField1 = AH.KeyField1
-		Left Join DataIOClaim Cl
-			On	CL.mapJobId = AH.mapJobID
-			And	CL.ClaimId = AH.KeyField1
-		Where	AH.mapJobId = @intJobID
-			And AH.KeyField3 = 'PLP'
-			And AH.mapActionCode In ('N','C')
-			And IsNull (AH.mapErrorCode,98) = 98
-			And T.KeyField1 Is Null
-			And isnull (CL.AdminAreaCode,'SIS') In ('SIS','STD')
-*/
+
 		Select
 			AH.KeyField1,
 			AH.Field9,
@@ -281,6 +344,29 @@ Begin
 		Exec sp_dp_LogDataProcessorState @intJobID, @intJobRunLogID, 0, @varStoredProc, @varLogMsg
 
 		/******************************************************************
+		Build RFL/CLS Dates File
+		*******************************************************************/
+		Set @varLogMsg = 'Build RFL/CLS Dates File'
+
+		Select
+			KeyField1,
+			KeyField3,
+			Cast (Stuff (stuff(Field9,3,0,'/'),6,0,'/') As DateTime) As 'RTWDate',
+			Row_Number() Over ( Partition By KeyField1 Order By mapDataChangeDate Desc) As Latest
+		Into #TmpRFLCLS
+		From ArchiveDataIOGenericFMLAHistory
+		Where	mapjobid = @intJobID
+			And mapRecordType = 'DT'
+			And mapDirectionFlag = 0
+			And KeyField3 In ('RFL','CLS')
+			And mapActionCode In ('N','C')
+			And mapErrorCode Is Null
+			And mapArchiveBeginLogID <= @iRunLogId
+
+		Set @varLogMsg = @varLogMsg + ' - ' + Cast (@@RowCount As VarChar(10))
+		Exec sp_dp_LogDataProcessorState @intJobID, @intJobRunLogID, 0, @varStoredProc, @varLogMsg
+		
+		/******************************************************************
 		Build LTD Claim List
 		*******************************************************************/
 		Set @varLogMsg = 'Build LTD Claim List'
@@ -386,7 +472,8 @@ Begin
 			Field10,
 			Field30,
 			Field42,
-			Field52)
+			Field52,
+			Field48)
 		Select Distinct
 			@intJobID,																											-- mapJobID
 			@intJobRunLogID,																									-- mapJobRunLogID
@@ -422,7 +509,6 @@ Begin
 					When IsNull (LTD.UserEliminationPeriodEndDate, LTD.PlanEliminationPeriodEndDate) Is Null Then Replace (Convert (VarChar(10),IsNull (DateAdd (Day,1,STD.UserEliminationPeriodEndDate),DateAdd (Day,1, STD.PlanEliminationPeriodEndDate)),101),'/','')
 					Else Replace (Convert (VarChar(10),IsNull (DateAdd (Day,1,LTD.UserEliminationPeriodEndDate),DateAdd (Day,1, LTD.PlanEliminationPeriodEndDate)),101),'/','')
 				End
-
 			End,																												-- Effective Date of the Action/Action Reason
 
 			C.ClaimId,
@@ -430,7 +516,8 @@ Begin
 			Case 
 				When CP.ClaimID is Not Null Then 'NPP'
 			End,
-			C.AdminAreaCode
+			C.AdminAreaCode,
+			@varLogMsg
 		From DataIOClaim C
 		Left Outer Join DataIOClaimStatus CS
 			On	CS.ClaimId = C.ClaimId
@@ -439,11 +526,12 @@ Begin
 			And Convert(VarChar, CS.EndRowDate,112)>= @srundate
 			And (   (CS.ClaimStatusEventCode = 'NT' And CS.ClaimStatusReasonCode	<> 'FUTCLM')
 				 or (CS.ClaimStatusEventCode = 'OP' And CS.ClaimStatusTypeCode = 'DECPEN')
+				 or (CS.ClaimStatusEventCode = 'OP' And CS.ClaimStatusTypeCode = 'RLREV')
 				 or (CS.ClaimStatusEventCode = 'NT' And CS.ClaimStatusReasonCode = 'FUTCLM'
 					 And Exists (Select * From DataIOClaimStatus CS2
 									Where CS2.ClaimId = C.ClaimId
 									And	CS2.mapJobId = C.mapJobID  
-									And Convert(VarChar, CS2.BeginRowDate,112) >= Convert(VarChar, CS.EndRowDate,112)
+									And Convert(VarChar, CS2.BeginRowDate,112) > Convert(VarChar, CS.EndRowDate,112)
 									And CS2.ClaimStatusTypeCode = 'PAYINP')))
 			And CS.BeginRowDate = (Select min (BeginRowDate)
 									From DataIOClaimStatus CS2
@@ -453,11 +541,12 @@ Begin
 									And Convert(VarChar, CS2.EndRowDate,112)>= @srundate
 									And (   (CS2.ClaimStatusEventCode = 'NT' And CS2.ClaimStatusReasonCode	<> 'FUTCLM')
 										 or (CS2.ClaimStatusEventCode = 'OP' And CS2.ClaimStatusTypeCode = 'DECPEN')
+										 or (CS2.ClaimStatusEventCode = 'OP' And CS2.ClaimStatusTypeCode = 'RLREV')
 										 or (CS2.ClaimStatusEventCode = 'NT' And CS2.ClaimStatusReasonCode = 'FUTCLM'
 											 And Exists (Select * From DataIOClaimStatus CS3
 															Where CS3.ClaimId = C.ClaimId
 															And	CS3.mapJobId = C.mapJobID  
-															And Convert(VarChar, CS3.BeginRowDate,112) >= Convert(VarChar, CS2.EndRowDate,112)
+															And Convert(VarChar, CS3.BeginRowDate,112) > Convert(VarChar, CS2.EndRowDate,112)
 															And CS3.ClaimStatusTypeCode = 'PAYINP'))))
 			And Not Exists (Select * From DataIOClaimStatus CS2
 									Where CS2.ClaimId = CS.ClaimId
@@ -519,6 +608,18 @@ Begin
 							And CS.ClaimStatusEventCode = 'OP'
 							And CS.ClaimStatusTypeCode = 'DECPEN')
 			And CP.ClaimID is Null -- Exclude 'NPP'
+			And Case When C.AdminAreaCode In ('SIS','STD') Then
+				Case 
+					When CP.ClaimID is Not Null Then Replace (Convert(VarChar(10), CP.BeginDate ,101),'/','')
+					Else Replace (Convert(VarChar(10), DateAdd (Day,1,Coalesce(C.LastPaymentEndDate,CLI.DisabilityCertifyEndDate,CLI.LastWorkDate)), 101),'/','')
+				End
+			Else
+				Case
+					When C.LastPaymentEndDate Is Not Null Then Replace (Convert (VarChar(10),DateAdd (Day,1,C.LastPaymentEndDate),101),'/','')
+					When IsNull (LTD.UserEliminationPeriodEndDate, LTD.PlanEliminationPeriodEndDate) Is Null Then Replace (Convert (VarChar(10),IsNull (DateAdd (Day,1,STD.UserEliminationPeriodEndDate),DateAdd (Day,1, STD.PlanEliminationPeriodEndDate)),101),'/','')
+					Else Replace (Convert (VarChar(10),IsNull (DateAdd (Day,1,LTD.UserEliminationPeriodEndDate),DateAdd (Day,1, LTD.PlanEliminationPeriodEndDate)),101),'/','')
+				End
+			End Is Not Null
 							
 		Set @varLogMsg = @varLogMsg + ' - ' + Cast (@@RowCount As VarChar(10))
 		Exec sp_dp_LogDataProcessorState @intJobID, @intJobRunLogID, 0, @varStoredProc, @varLogMsg
@@ -550,7 +651,8 @@ Begin
 			Field8,
 			Field9,
 			Field10,
-			field30)
+			field30,
+			Field48)
 		Select Distinct
 			@intJobID,																											-- mapJobID
 			@intJobRunLogID,																									-- mapJobRunLogID
@@ -582,19 +684,22 @@ Begin
 								Where CS2.ClaimId = C.ClaimId
 									And	CS2.mapJobId = C.mapJobID  
 									And Convert(VarChar, CS2.BeginRowDate,112)<= @srundate
-									And CS2.ClaimStatusTypeCode = 'TERM') Then Replace (Convert(VarChar(10),DateAdd (dd,1,CPay.PaymentPeriodEndDate), 101),'/','')
+									And CS2.BeginRowDate < CS.BeginRowDate
+									And CS2.ClaimStatusTypeCode = 'TERM') Then Replace (Convert(VarChar(10),DateAdd (dd,1,dbo.mapMaxDate (CPDNPP.EndDate,CPay.PaymentPeriodEndDate)), 101),'/','')
 				When Cs4.ClaimID Is Null Then Replace (Convert(VarChar(10),CLI.DisabilityBeginDate, 101),'/','')
-				Else Coalesce (PLP.Field9,
+				Else Coalesce (--PLP.Field9,
 								Replace (Convert(VarChar(10),DateAdd(dd,1,(Select Max (CPD.EndDate)
 															  From DataIOClaimPaymentDetail CPD  
 															  Where	CPD.mapJobID = C.mapJobId
 																And CPD.ClaimId = C.ClaimId
 																And CPD.ComponentCode In ('NPP'))) , 101),'/',''),
+PLP.Field9,
 								Replace (Convert(VarChar(10),CPay.PaymentPeriodBeginDate , 101),'/',''))
 
 			End,																												-- Effective Date of the Action/Action Reason
 			C.ClaimId,
-			Convert (VarChar,CS.EndRowDate, 109)
+			Convert (VarChar,CS.EndRowDate, 109),
+			@varLogMsg
 		From DataIOClaim C
 		Inner Join DataIOClaimStatus CS
 			On	CS.ClaimId = C.ClaimId
@@ -633,11 +738,6 @@ Begin
 					Group By CP2.mapJobID, CP2.ClaimID) CP
 			On	C.ClaimID  = CP.ClaimID
 			And C.mapJobID = CP.mapJobID                                                                                                     
-/*
-		Inner Join DataIOComponentPayee CP2
-			On	C.ClaimID  = CP2.ClaimID
-			And C.mapJobID = CP2.mapJobID                                                                                                     
-*/
 		Left Outer Join DataIOClaimPayment CPay
 			On CPay.mapJobID = C.mapJobID
 			And CPay.ClaimID = C.ClaimId
@@ -689,6 +789,20 @@ Begin
 		Left Join DataIOIndividualPlan IP
 			On IP.mapJobID = C.mapJobID
 			And IP.ClaimID = C.ClaimID
+		Left Join DataIOClaimPaymentDetail CPDNPP
+			On	CPDNPP.mapJobID = C.mapJobID
+			And CPDNPP.ClaimID = C.ClaimId
+			And CPDNPP.ComponentCode = 'NPP'
+			And Convert(VarChar, CPDNPP.BeginRowDate,112)<= @srundate
+			And Convert(VarChar, CPDNPP.EndRowDate,112)>= @srundate
+			And CPDNPP.EndDate = (Select Top 1 CPDNPP2.EndDate
+								  From DataIOClaimPaymentDetail CPDNPP2
+								  Where CPDNPP2.mapJobID = C.mapJobID
+									And CPDNPP2.ClaimID = C.ClaimId
+									And CPDNPP2.ComponentCode = 'NPP'
+									And Convert(VarChar, CPDNPP2.BeginRowDate,112)<= @srundate
+									And Convert(VarChar, CPDNPP2.EndRowDate,112)>= @srundate
+								  Order By CPDNPP2.BeginRowDate Desc)
 		Where C.mapJobID = @intJobID
 			And CS.ClaimStatusTypeCode = 'PAYINP'
 			And C.AdminAreaCode In ('SIS','STD')
@@ -760,7 +874,8 @@ Begin
 			Field7,
 			Field8,
 			Field9,
-			Field10)
+			Field10,
+			Field48)
 		Select Distinct
 			@intJobID,																											-- mapJobID
 			@intJobRunLogID,																									-- mapJobRunLogID
@@ -792,7 +907,8 @@ Begin
 			End,																												-- Action Reason
 			Replace (Convert(VarChar(10), CLI.LastWorkDate, 101),'/',''),														-- Date Last Worked
 			Replace (Convert(VarChar(10), DateAdd (dd,1,CP.EndDate),101),'/',''),
-			C.ClaimId
+			C.ClaimId,
+			@varLogMsg
 		From DataIOClaim C
 		Inner Join DataIOMember ME
 				On C.SubscriberID = ME.SubscriberID
@@ -809,14 +925,14 @@ Begin
 			And CP.ComponentCode = 'NPP'
 			And Convert(VarChar, CP.BeginRowDate,112)<= @srundate
 			And Convert(VarChar, CP.EndRowDate,112)>= @srundate
-			And CP.mapRecordId = (Select Top 1 CP2.mapRecordID
+			And CP.EndDate = (Select Top 1 CP2.EndDate
 								  From DataIOComponentPayee CP2
 								  Where CP2.mapJobID = C.mapJobID
 									And CP2.ClaimID = C.ClaimId
 									And CP2.ComponentCode = 'NPP'
 									And Convert(VarChar, CP2.BeginRowDate,112)<= @srundate
 									And Convert(VarChar, CP2.EndRowDate,112)>= @srundate
-								  Order By CP2.BeginRowDate Desc)
+								  Order By CP2.EndDate Desc)
 		Left Join DataIOComponentPayee CP2
 			On	CP2.mapJobID = C.mapJobID
 			And CP2.ClaimID = C.ClaimId
@@ -837,6 +953,7 @@ Begin
 		Where C.mapJobID = @intJobID
 			And C.AdminAreaCode In ('SIS','STD')
 			And DateAdd (dd,1,CP.EndDate) < CLI.DisabilityCertifyEndDate
+			And C.ClaimId <> 103844068
 
 		Set @varLogMsg = @varLogMsg + ' - ' + Cast (@@RowCount As VarChar(10))
 		Exec sp_dp_LogDataProcessorState @intJobID, @intJobRunLogID, 0, @varStoredProc, @varLogMsg
@@ -867,7 +984,8 @@ Begin
 			Field7,
 			Field8,
 			Field9,
-			Field10)
+			Field10,
+			Field48)
 		Select Distinct
 			@intJobID,																											-- mapJobID
 			@intJobRunLogID,																									-- mapJobRunLogID
@@ -889,7 +1007,8 @@ Begin
 			'STD',																												-- Action Reason
 			Replace (Convert(VarChar(10), CLI.LastWorkDate, 101),'/',''),														-- Date Last Worked
 			Replace (Convert(VarChar(10), CP.BeginDate, 101),'/',''),															-- Effective Date of the Action/Action Reason
-			C.ClaimId
+			C.ClaimId,
+			@varLogMsg
 		From DataIOClaim C
 		Inner Join DataIOClaimStatus CS
 			On	CS.ClaimId = C.ClaimId
@@ -949,10 +1068,14 @@ Begin
 			And L.EventID	 = LPPS.EventID
 			And L.PeriodID = LPPS.PeriodID
 			And L.mapErrorCode Is Null
+		Inner Join DataIOFMLRefLeaveProtectionType LPT
+			On	L.mapJobId = LPT.mapJobId
+			And LPPS.ProtectionTypeID = LPT.ProtectionTypeID
 		Where LPPS.mapJobID = @intJobID
 			And (   LPPS.ProtectionStatusDescription Like '%Approved%'
 				 or LPPS.ProtectionStatusDescription Like '%Pending%')
 			And L.PeriodTypeCode = 'Full'
+			And LPT.LongDescription  <> 'NY State DBL/PFL Combined'
 		Group By
 			LPPS.EventID,
 			LPPS.PeriodID
@@ -994,7 +1117,8 @@ Begin
 			Field7,
 			Field8,
 			Field9,
-			Field10)
+			Field10,
+			Field48)
 		Select Distinct
 			@intJobID,																											-- mapJobID
 			@intJobRunLogID,																									-- mapJobRunLogID
@@ -1016,7 +1140,8 @@ Begin
 			'PLP',
 			Replace (Convert(VarChar(10), Cast (Ev.LastWorkDate As DateTime), 101),'/',''),										-- Date Last Worked
 			Replace (Convert(VarChar(10), Cast (Lv.BeginDate As DateTime), 101),'/',''),											-- Effective Date of the Action/Action Reason
-			Ev.EventId
+			Ev.EventId,
+			@varLogMsg
 		From DataIOFMLEvent Ev
 		Inner Join #TmpLeaveStatus TLS
 			On 	TLS.EventID = Ev.EventID
@@ -1031,7 +1156,7 @@ Begin
 		Inner Join dwMapRecord8 R8
 			On	R8.mapJobId = Ev.mapJobId
 			And R8.TaxpayerIdentifier = Emp.TaxPayerId
-		Left Outer Join DataIOFMLEventSTDClaim STD
+		Left Outer Join #TmpDataIOFMLEventSTDClaim STD
 			On STD.mapJobId = Ev.mapJobId
 			And STD.EventId = Ev.EventID
 		Left Outer Join DataIOClaimStatus CS
@@ -1039,10 +1164,6 @@ Begin
 			And	CS.mapJobId = STD.mapJobID   
 			And Convert(VarChar, CS.BeginRowDate,112)<= @srundate
 			And Convert(VarChar, CS.EndRowDate,112)>= @srundate
-		Left Join DataIOFMLEventProtectionEligibility PE
-			On PE.mapJobID = Ev.mapJobID
-			And PE.EventID = Ev.EventID
-			And PE.EligibilityIndicatorCode	= 'Y'
 		Where Ev.mapJobId = @intJobID 
 			And (   STD.EventID Is Null
 				 or (   CS.ClaimStatusEventCode = 'CL'
@@ -1054,7 +1175,7 @@ Begin
 							And CS2.ClaimStatusEventCode = 'OP'
 							And CS2.ClaimStatusTypeCode = 'DECPEN'
 							And Convert (VarChar,CS2.BeginRowDate,112) = Convert (VarChar,CS.EndRowDate,112))
-			And Not Exists (Select * From DataIOFMLEventSTDClaim STD2
+			And Not Exists (Select * From #TmpDataIOFMLEventSTDClaim STD2
 						Left Outer Join DataIOClaimStatus CS2
 							On	CS2.ClaimId = STD2.ClaimId
 							And	CS2.mapJobId = STD2.mapJobID   
@@ -1094,7 +1215,8 @@ Begin
 			Field7,
 			Field8,
 			Field9,
-			Field10)
+			Field10,
+			Field48)
 		Select Distinct
 			@intJobID,																											-- mapJobID
 			@intJobRunLogID,																									-- mapJobRunLogID
@@ -1126,21 +1248,31 @@ Begin
 			End,																												-- Action Reason
 			Replace (Convert(VarChar(10), Cast (Ev.LastWorkDate As DateTime), 101),'/',''),										-- Date Last Worked
 			Replace (Convert(VarChar(10), Cast (Lv.BeginDate As DateTime), 101),'/',''),										-- Effective Date of the Action/Action Reason
-			Ev.EventId
+			Ev.EventId,
+			@varLogMsg
 		From DataIOFMLEvent Ev
-		Left Outer Join DataIOFMLEventSTDClaim STD
+		Left Outer Join #TmpDataIOFMLEventSTDClaim STD
 			On STD.mapJobId = Ev.mapJobId
 			And STD.EventId = Ev.EventID
 		Left Outer Join DataIOClaimantInfo CLI   
 			On	STD.ClaimID = CLI.ClaimID   
 			And STD.mapJobID = CLI.mapJobID  
-		Left Join #TmpRFL RFL
+		Left Outer Join DataIOFMLRefReasonForLeave RSN
+			On	RSN.ID = Ev.ReasonForLeaveID
+			And	RSN.mapJobID = Ev.mapJobId
+		Left Join #TmpRFLCLS RFL
 			On	RFL.KeyField1 = Ev.EventId
 			And	RFL.Latest = 1
+		Left Join #TmpPLPDates PLP
+			On	PLP.KeyField1 = Ev.EventId
+			And PLP.Latest = 1
+---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------
+--			And RSN.ShortDescription = 'Military'
+
 		Inner Join DataIOFMLLeave Lv
 			On Lv.mapJobID = Ev.mapJobID
 			And LV.EventID = Ev.EventID
-			And Lv.BeginDate >= IsNull (CLI.DisabilityCertifyEndDate,IsNull(RFL.RTWDate,'1900-01-01'))
+			And Lv.BeginDate >= IsNull (dbo.mapMax3Date(Cast (Stuff (stuff(PLP.Field9,3,0,'/'),6,0,'/') As DateTime), CLI.DisabilityCertifyEndDate,RFL.RTWDate),'1900-01-01')
 			And Lv.PeriodID = ( Select Min (Lv2.PeriodId)
 								From DataIOFMLLeave Lv2
 								Inner Join #TmpLeaveStatus TLS2
@@ -1148,19 +1280,39 @@ Begin
 									And	TLS2.PeriodId = Lv2.PeriodId
 								Where Lv2.mapJobID = Ev.mapJobID
 									And LV2.EventID = Ev.EventID
---									And Lv2.BeginDate >= IsNull (dbo.mapMaxDate (CLI.DisabilityCertifyEndDate,Ev.RTWDate),IsNull(RFL.RTWDate,'1900-01-01'))
-									And (	(Lv2.BeginDate >= IsNull (dbo.mapMaxDate (CLI.DisabilityCertifyEndDate,Ev.RTWDate),IsNull(RFL.RTWDate,'1900-01-01')) And Ev.RTWDateTypeCode = 'C')
-										 or	(Lv2.BeginDate >= IsNull (CLI.DisabilityCertifyEndDate,IsNull(RFL.RTWDate,'1900-01-01')) And IsNull (Ev.RTWDateTypeCode,'') <> 'C'))
+									And (   (	RFL.KeyField3 = 'CLS'
+											And Lv2.BeginDate >=IsNull (dbo.mapMax3Date(Cast (Stuff (stuff(PLP.Field9,3,0,'/'),6,0,'/') As DateTime), CLI.DisabilityCertifyEndDate,RFL.RTWDate),'1900-01-01')
+										 or (	IsNull (RFL.KeyField3,'RFL') = 'RFL' 
+											And (	(Lv2.BeginDate >= IsNull (dbo.mapMax3Date (Cast (Stuff (stuff(PLP.Field9,3,0,'/'),6,0,'/') As DateTime),CLI.DisabilityCertifyEndDate,dbo.mapMaxDate(Ev.RTWDate,RFL.RTWDate)),'1900-01-01') And Ev.RTWDateTypeCode = 'C')
+												 or	(Lv2.BeginDate >= IsNull (dbo.mapMax3Date (Cast (Stuff (stuff(PLP.Field9,3,0,'/'),6,0,'/') As DateTime), CLI.DisabilityCertifyEndDate,RFL.RTWDate),'1900-01-01') And IsNull (Ev.RTWDateTypeCode,'') <> 'C')))))
 									And TLS2.LeaveStatus Like '%Approved%')
+/*
+		Inner Join DataIOFMLLeave Lv
+			On Lv.mapJobID = Ev.mapJobID
+			And LV.EventID = Ev.EventID
+			And Lv.BeginDate >= Coalesce(Cast (Stuff (stuff(PLP.Field9,3,0,'/'),6,0,'/') As DateTime),CLI.DisabilityCertifyEndDate,RFL.RTWDate,'1900-01-01')
+			And Lv.PeriodID = ( Select Min (Lv2.PeriodId)
+								From DataIOFMLLeave Lv2
+								Inner Join #TmpLeaveStatus TLS2
+									On 	TLS2.EventID = Lv2.EventID
+									And	TLS2.PeriodId = Lv2.PeriodId
+								Where Lv2.mapJobID = Ev.mapJobID
+									And LV2.EventID = Ev.EventID
+									And (   (	RFL.KeyField3 = 'CLS'
+											And Lv2.BeginDate >= Coalesce(Cast (Stuff (stuff(PLP.Field9,3,0,'/'),6,0,'/') As DateTime),CLI.DisabilityCertifyEndDate,RFL.RTWDate,'1900-01-01')
+										 or (	IsNull (RFL.KeyField3,'RFL') = 'RFL' 
+											And (	(Lv2.BeginDate >= IsNull (dbo.mapMaxDate (CLI.DisabilityCertifyEndDate,Ev.RTWDate),IsNull(RFL.RTWDate,'1900-01-01')) And Ev.RTWDateTypeCode = 'C')
+												 or	(Lv2.BeginDate >= IsNull (CLI.DisabilityCertifyEndDate,IsNull(RFL.RTWDate,'1900-01-01')) And IsNull (Ev.RTWDateTypeCode,'') <> 'C'))))
+												 or Lv2.BeginDate >= Cast (Stuff (stuff(PLP.Field9,3,0,'/'),6,0,'/') As DateTime))
+									And TLS2.LeaveStatus Like '%Approved%')
+*/
+---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------
 		Inner Join #TmpLeaveStatus TLS
 			On 	TLS.EventID = Ev.EventID
 			And	TLS.PeriodId = LV.PeriodId
 		Left Outer Join DataIOFMLRefLeaveClassification CL
 			On	CL.mapJobId = Ev.mapJobId
 			And CL.ClassificationID = Lv.ClassificationID
-		Left Outer Join DataIOFMLRefReasonForLeave RSN
-			On	RSN.ID = Ev.ReasonForLeaveID
-			And	RSN.mapJobID = Ev.mapJobId
 		Inner Join DataIOFMLEmployee Emp
 			On	Ev.mapJobID = Emp.mapJobID
 			And Ev.EmployeePartyID = Emp.PartyId
@@ -1181,13 +1333,23 @@ Begin
 				 or (   CS.ClaimStatusEventCode = 'CL'
 					And CS.ClaimStatusTypeCode <> 'PAYINP'))
 			And (IsNull (CLI.DisabilityCertifyEndDate,'1900-01-01') = (Select Max (IsNull (CLI2.DisabilityCertifyEndDate,'1900-01-01'))
-																		From DataIOFMLEventSTDClaim STD2
+																		From #TmpDataIOFMLEventSTDClaim STD2
 																		Left Outer Join DataIOClaimantInfo CLI2   
 																			On	STD2.ClaimID = CLI2.ClaimID   
 																			And STD2.mapJobID = CLI2.mapJobID  
 																			Where STD2.mapJobId = Ev.mapJobId
 																			And STD2.EventId = Ev.EventID)
  				or STD.EventID Is Null)
+			And Not Exists (Select * From #TmpDataIOFMLEventSTDClaim STD2
+						Left Outer Join DataIOClaimStatus CS2
+							On	CS2.ClaimId = STD2.ClaimId
+							And	CS2.mapJobId = STD2.mapJobID   
+							And Convert(VarChar, CS2.BeginRowDate,112)<= @srundate
+							And Convert(VarChar, CS2.EndRowDate,112)>= @srundate
+						Where 	STD2.mapJobId = Ev.mapJobId
+							And STD2.EventId = Ev.EventID
+							And Not (   CS2.ClaimStatusEventCode = 'CL'
+									And CS2.ClaimStatusTypeCode <> 'PAYINP'))
 
 		Set @varLogMsg = @varLogMsg + ' - ' + Cast (@@RowCount As VarChar(10))
 		Exec sp_dp_LogDataProcessorState @intJobID, @intJobRunLogID, 0, @varStoredProc, @varLogMsg
@@ -1219,7 +1381,8 @@ Begin
 			Field7,
 			Field8,
 			Field9,
-			Field10)
+			Field10,
+			Field48)
 		Select Distinct
 			@intJobID,																											-- mapJobID
 			@intJobRunLogID,																									-- mapJobRunLogID
@@ -1241,7 +1404,8 @@ Begin
 			'RFL',																												-- Action Reason
 			Replace (Convert(VarChar(10), Cast (Ev.LastWorkDate As DateTime), 101),'/',''),										-- Date Last Worked
 			Replace (Convert(VarChar(10), Cast (Ev.RTWDate As DateTime), 101),'/',''),											-- Effective Date of the Action/Action Reason
-			Ev.EventId
+			Ev.EventId,
+			@varLogMsg
 		From DataIOFMLEvent Ev
 		Inner Join DataIOFMLEmployee Emp
 			On	Ev.mapJobID = Emp.mapJobID
@@ -1249,7 +1413,7 @@ Begin
 		Inner Join dwMapRecord8 R8
 			On	R8.mapJobId = Ev.mapJobId
 			And R8.TaxpayerIdentifier = Emp.TaxPayerId
-		Left Outer Join DataIOFMLEventSTDClaim STD
+		Left Outer Join #TmpDataIOFMLEventSTDClaim STD
 			On STD.mapJobId = Ev.mapJobId
 			And STD.EventId = Ev.EventID
 		Where Ev.mapJobId = @intJobID 
@@ -1286,7 +1450,8 @@ Begin
 			Field7,
 			Field8,
 			Field9,
-			Field10)
+			Field10,
+			Field48)
 		Select Distinct
 			@intJobID,																											-- mapJobID
 			@intJobRunLogID,																									-- mapJobRunLogID
@@ -1308,7 +1473,8 @@ Begin
 			'RFL',																												-- Action Reason
 			Replace (Convert(VarChar(10), CLI.LastWorkDate, 101),'/',''),														-- Date Last Worked
 			Replace (Convert(VarChar(10), Cast (Ev.RTWDate As DateTime), 101),'/',''),											-- Effective Date of the Action/Action Reason
-			C.ClaimId
+			C.ClaimId,
+			@varLogMsg
 		From DataIOClaim C
 		Inner Join DataIOClaimStatus CS
 			On	CS.ClaimId = C.ClaimId
@@ -1324,26 +1490,31 @@ Begin
 		Inner Join DataIOClaimantInfo CLI   
 			On	C.ClaimID = CLI.ClaimID   
 			And C.mapJobID = CLI.mapJobID  
-		Inner Join DataIOFmlEventSTDClaim STD
-			On	C.ClaimID = STD.ClaimID   
-			And C.mapJobID = STD.mapJobID  
-			And STD.CreateDate= (Select MAX (CreateDate)
-								From DataIOFmlEventSTDClaim STD2
-								Where	STD.mapJobID = STD2.mapJobID  
-									And STD.ClaimID = STD2.ClaimID)
-		Inner Join DataIOFMLEvent Ev
-			On	C.mapJobID = Ev.mapJobID  
-			And Ev.EventId = STD.EventId
+		Inner Join (Select 
+						STD.ClaimId,
+						Ev.RTWDateTypeCode,
+						Ev.RTWDate,
+						Ev.ClosedReasonCode
+					From #TmpDataIOFMLEventSTDClaim STD
+					Inner Join DataIOFMLEvent Ev
+						On	Ev.mapJobID  = STD.mapJobID
+						And Ev.EventId = STD.EventId
+					Where	STD.mapJobID = @intJobID
+						And	Ev.RTWDateTypeCode = 'C'
+						And Ev.RTWDate Is Not Null
+						And STD.CreateDate = (Select Max (Cast (STD2.CreateDate As DateTime))
+											From #TmpDataIOFMLEventSTDClaim STD2
+											Inner Join DataIOFMLEvent Ev2
+												On	Ev2.mapJobID  = STD2.mapJobID
+												And Ev2.EventId = STD2.EventId
+											Where	STD.mapJobID = STD2.mapJobID  
+												And STD.ClaimID = STD2.ClaimID
+												And	Ev2.RTWDateTypeCode = 'C'
+												And Ev2.RTWDate Is Not Null)) Ev
+			On Ev.ClaimId = C.ClaimId
 		Where C.mapJobID = @intJobID
-			And	Ev.RTWDateTypeCode = 'C'
-			And Ev.RTWDate Is Not Null
 			And C.AdminAreaCode In ('SIS','STD')
-			And (   Ev.ClosedReasonCode <> 'ERROR'
-				 or (Select  Count (*) 
-								From DataIOFmlEventSTDClaim STD2
-								Where	STD.mapJobID = STD2.mapJobID  
-									And STD.ClaimID = STD2.ClaimID
-									And STD.CreateDate = STD2.CreateDate) <= 1)
+
 
 		Set @varLogMsg = @varLogMsg + ' - ' + Cast (@@RowCount As VarChar(10))
 		Exec sp_dp_LogDataProcessorState @intJobID, @intJobRunLogID, 0, @varStoredProc, @varLogMsg
@@ -1374,7 +1545,8 @@ Begin
 			Field7,
 			Field8,
 			Field9,
-			Field10)
+			Field10,
+			Field48)
 		Select Distinct
 			@intJobID,																											-- mapJobID
 			@intJobRunLogID,																									-- mapJobRunLogID
@@ -1396,7 +1568,8 @@ Begin
 			'CLS',																												-- Action Reason
 			Replace (Convert(VarChar(10), CLI.LastWorkDate, 101),'/',''),														-- Date Last Worked
 			IsNull (Replace (Convert(VarChar(10), DateAdd (day,1,C.LastPaymentEndDate), 101),'/',''),PLP.Field9),				-- Effective Date of the Action/Action Reason
-			C.ClaimId
+			C.ClaimId,
+			@varLogMsg
 		From DataIOClaim C
 		Inner Join DataIOClaimStatus CS
 			On	CS.ClaimId = C.ClaimId
@@ -1412,7 +1585,7 @@ Begin
 		Inner Join DataIOClaimantInfo CLI   
 			On	C.ClaimID = CLI.ClaimID   
 			And C.mapJobID = CLI.mapJobID  
-		Left Outer Join DataIOFmlEventSTDClaim STD
+		Left Outer Join #TmpDataIOFMLEventSTDClaim STD
 			On	C.ClaimID = STD.ClaimID   
 			And C.mapJobID = STD.mapJobID  
 		Left Outer Join DataIOFMLEvent Ev
@@ -1460,7 +1633,8 @@ Begin
 			Field7,
 			Field8,
 			Field9,
-			Field10)
+			Field10,
+			Field48)
 		Select Distinct
 			@intJobID,																											-- mapJobID
 			@intJobRunLogID,																									-- mapJobRunLogID
@@ -1482,7 +1656,8 @@ Begin
 			'CLS',																												-- Action Reason
 			Replace (Convert(VarChar(10), Cast (Ev.LastWorkDate As DateTime), 101),'/',''),										-- Date Last Worked
 			Replace (Convert(VarChar(10), DateAdd (day,1,Cast (Lv.EndDate As DateTime)), 101),'/',''),							-- Effective Date of the Action/Action Reason
-			Ev.EventId
+			Ev.EventId,
+			@varLogMsg
 		From DataIOFMLEvent Ev
 		Inner Join #TmpLeaveStatus TLS
 			On 	TLS.EventID = Ev.EventID
@@ -1497,7 +1672,7 @@ Begin
 		Inner Join dwMapRecord8 R8
 			On	R8.mapJobId = Ev.mapJobId
 			And R8.TaxpayerIdentifier = Emp.TaxPayerId
-		Left Outer Join DataIOFMLEventSTDClaim STD
+		Left Outer Join #TmpDataIOFMLEventSTDClaim STD
 			On STD.mapJobId = Ev.mapJobId
 			And STD.EventId = Ev.EventID
 		Left Outer Join DataIOClaimStatus CS
@@ -1509,10 +1684,13 @@ Begin
 			On LTD.EventId = Ev.EventId
 		Where Ev.mapJobId = @intJobID 
 			And	Ev.OpenLeaveIndicatorCode = 'C'
-			And Ev.RTWDate Is Null
+			And (Ev.RTWDate Is Null or Ev.RTWDateTypeCode <> 'C')
 			And TLS.LeaveStatus Like '%Approved%'
-			And STD.EventID Is Null
+			And (   STD.EventID Is Null
+				 or (	 CS.ClaimStatusEventCode = 'CL'
+					 And CS.ClaimStatusTypeCode <> 'PAYINP'))
 			And LTD.EventID Is Null
+
 				 
 		Set @varLogMsg = @varLogMsg + ' - ' + Cast (@@RowCount As VarChar(10))
 		Exec sp_dp_LogDataProcessorState @intJobID, @intJobRunLogID, 0, @varStoredProc, @varLogMsg
@@ -1543,7 +1721,8 @@ Begin
 			Field7,
 			Field8,
 			Field9,
-			Field10)
+			Field10,
+			Field48)
 		Select Distinct
 			@intJobID,																											-- mapJobID
 			@intJobRunLogID,																									-- mapJobRunLogID
@@ -1565,7 +1744,8 @@ Begin
 			'CLS',																												-- Action Reason
 			Replace (Convert(VarChar(10), Cast (Ev.LastWorkDate As DateTime), 101),'/',''),										-- Date Last Worked
 			D.Field9,																											-- Effective Date of the Action/Action Reason
-			Ev.EventId
+			Ev.EventId,
+			@varLogMsg
 		From ArchiveDataIOGenericFMLAHistory D
 		Inner Join DataIOFMLEvent Ev
 			On	Ev.mapJobID = D.mapJobId
@@ -1576,7 +1756,7 @@ Begin
 		Inner Join dwMapRecord8 R8
 			On	R8.mapJobId = Ev.mapJobId
 			And R8.TaxpayerIdentifier = Emp.TaxPayerId
-		Left Outer Join DataIOFMLEventSTDClaim STD
+		Left Outer Join #TmpDataIOFMLEventSTDClaim STD
 			On STD.mapJobId = Ev.mapJobId
 			And STD.EventId = Ev.EventID
 		Left Outer Join DataIOClaimStatus CS
@@ -1638,7 +1818,8 @@ Begin
 			Field8,
 			Field9,
 			Field10,
-			Field51)
+			Field51,
+			Field48)
 		Select Distinct
 			@intJobID,																											-- mapJobID
 			@intJobRunLogID,																									-- mapJobRunLogID
@@ -1661,7 +1842,8 @@ Begin
 			Replace (Convert(VarChar(10), Cast (Ev.LastWorkDate As DateTime), 101),'/',''),										-- Date Last Worked
 			Replace (Convert(VarChar(10), DateAdd (day,1,Cast (Lv.EndDate As DateTime)), 101),'/',''),							-- Effective Date of the Action/Action Reason
 			Ev.EventId,
-			'Reopen'
+			'Reopen',
+			@varLogMsg
 		From DataIOFMLEvent Ev
 		Inner Join #TmpLeaveStatus TLS
 			On 	TLS.EventID = Ev.EventID
@@ -1679,7 +1861,7 @@ Begin
 		Inner Join dwMapRecord8 R8
 			On	R8.mapJobId = Ev.mapJobId
 			And R8.TaxpayerIdentifier = Emp.TaxPayerId
-		Left Outer Join DataIOFMLEventSTDClaim STD
+		Left Outer Join #TmpDataIOFMLEventSTDClaim STD
 			On STD.mapJobId = Ev.mapJobId
 			And STD.EventId = Ev.EventID
 		Left Outer Join DataIOClaimStatus CS
@@ -1687,11 +1869,19 @@ Begin
 			And	CS.mapJobId = STD.mapJobID   
 			And Convert(VarChar, CS.BeginRowDate,112)<= @srundate
 			And Convert(VarChar, CS.EndRowDate,112)>= @srundate
+		Left Join DataIOGenericFMLA D
+			On D.mapJobID = Ev.mapJobId
+			And D.mapRecordType = 'DT'
+			And D.mapDirectionFlag = 0
+			And D.KeyField1 = Ev.EventId
+			And D.KeyField2 = 'LOA'
+			And D.KeyField3 = 'CLS'
 		Where Ev.mapJobId = @intJobID 
-		--	And	Ev.OpenLeaveIndicatorCode = 'C'
+			And	Ev.OpenLeaveIndicatorCode = 'C'
 			And Lv.EndDate > RFL.RTWDate
 			And TLS.LeaveStatus Like '%Approved%'
 			And STD.EventID Is Null
+			And D.Keyfield1 Is Null
 
 		Set @varLogMsg = @varLogMsg + ' - ' + Cast (@@RowCount As VarChar(10))
 		Exec sp_dp_LogDataProcessorState @intJobID, @intJobRunLogID, 0, @varStoredProc, @varLogMsg
@@ -1722,7 +1912,8 @@ Begin
 			Field7,
 			Field8,
 			Field9,
-			Field10)
+			Field10,
+			Field48)
 		Select Distinct
 			@intJobID,																											-- mapJobID
 			@intJobRunLogID,																									-- mapJobRunLogID
@@ -1743,9 +1934,9 @@ Begin
 			'LOA',																												-- Action
 			'LTD',																												-- Action Reason
 			Replace (Convert(VarChar(10), CLI.LastWorkDate, 101),'/',''),														-- Date Last Worked
---			IsNull (PLP.Field9,Replace (Convert (VarChar(10),IsNull (DateAdd (Day,1,LTD.UserEliminationPeriodEndDate),DateAdd (Day,1, LTD.PlanEliminationPeriodEndDate)),101),'/','')),	-- Effective Date of the Action/Action Reason
 			Replace (Convert (VarChar(10),IsNull (DateAdd (Day,1,LTD.UserEliminationPeriodEndDate),DateAdd (Day,1, LTD.PlanEliminationPeriodEndDate)),101),'/',''),	-- Effective Date of the Action/Action Reason
-			C.ClaimId
+			C.ClaimId,
+			@varLogMsg
 		From DataIOClaim C
 		Inner Join DataIOClaimStatus CS
 			On	CS.ClaimId = C.ClaimId
@@ -1816,7 +2007,8 @@ Begin
 			Field7,
 			Field8,
 			Field9,
-			Field10)
+			Field10,
+			Field48)
 		Select Distinct
 			@intJobID,																											-- mapJobID
 			@intJobRunLogID,																									-- mapJobRunLogID
@@ -1838,7 +2030,8 @@ Begin
 			'LTD',																												-- Action Reason
 			Replace (Convert(VarChar(10), CLI.LastWorkDate, 101),'/',''),														-- Date Last Worked
 			Replace (Convert(VarChar(10), CP.BeginDate, 101),'/',''),															-- Effective Date of the Action/Action Reason
-			C.ClaimId
+			C.ClaimId,
+			@varLogMsg
 		From DataIOClaim C
 		Inner Join DataIOClaimStatus CS
 			On	CS.ClaimId = C.ClaimId
@@ -1869,7 +2062,7 @@ Begin
 				And CP2.DeleteDate Is Null
 				Order By CP2.BeginDate Desc)  
 		Where C.mapJobID = @intJobID
-			And CS.ClaimStatusTypeCode = 'PAYINP'
+			And CS.ClaimStatusTypeCode In ('PAYINP','ADVPAY')
 			And C.AdminAreaCode In ('LTD','SIL')
 
 		Set @varLogMsg = @varLogMsg + ' - ' + Cast (@@RowCount As VarChar(10))
@@ -1901,7 +2094,8 @@ Begin
 			Field7,
 			Field8,
 			Field9,
-			Field10)
+			Field10,
+			Field48)
 		Select Distinct
 			@intJobID,																											-- mapJobID
 			@intJobRunLogID,																									-- mapJobRunLogID
@@ -1923,7 +2117,8 @@ Begin
 			'CLS',																												-- Action Reason
 			Replace (Convert(VarChar(10), CLI.LastWorkDate, 101),'/',''),														-- Date Last Worked
 			IsNull (Replace (Convert(VarChar(10), DateAdd (day,1,C.LastPaymentEndDate), 101),'/',''),PLP.Field9),				-- Effective Date of the Action/Action Reason
-			C.ClaimId
+			C.ClaimId,
+			@varLogMsg
 		From DataIOClaim C
 		Inner Join DataIOClaimStatus CS
 			On	CS.ClaimId = C.ClaimId
@@ -1986,7 +2181,8 @@ Begin
 			Field7,
 			Field8,
 			Field9,
-			Field10)
+			Field10,
+			Field48)
 		Select Distinct
 			@intJobID,																											-- mapJobID
 			@intJobRunLogID,																									-- mapJobRunLogID
@@ -2008,7 +2204,8 @@ Begin
 			'RFL',																												-- Action Reason
 			Replace (Convert(VarChar(10), CLI.LastWorkDate, 101),'/',''),														-- Date Last Worked
 			Replace (Convert(VarChar(10), Cast (Ev.RTWDate As DateTime), 101),'/',''),											-- Effective Date of the Action/Action Reason
-			C.ClaimId
+			C.ClaimId,
+			@varLogMsg
 		From DataIOClaim C
 		Inner Join DataIOClaimStatus CS
 			On	CS.ClaimId = C.ClaimId
@@ -2117,7 +2314,8 @@ Begin
 			Field7,
 			Field8,
 			Field9,
-			Field10)
+			Field10,
+			Field48)
 		Select Distinct
 			@intJobID,																											-- mapJobID
 			@intJobRunLogID,																									-- mapJobRunLogID
@@ -2139,7 +2337,8 @@ Begin
 			'FML',
 			Replace (Convert(VarChar(10), Cast (Ev.LastWorkDate As DateTime), 101),'/',''),										-- Date Last Worked
 			Replace (Convert(VarChar(10), Cast (TLS.BeginDate As DateTime), 101),'/',''),											-- Effective Date of the Action/Action Reason
-			Ev.EventId
+			Ev.EventId,
+			@varLogMsg
 		From DataIOFMLEvent Ev
 		Inner Join #TmpIntPeriods TLS
 			On 	TLS.EventID = Ev.EventID
@@ -2149,7 +2348,7 @@ Begin
 		Inner Join dwMapRecord8 R8
 			On	R8.mapJobId = Ev.mapJobId
 			And R8.TaxpayerIdentifier = Emp.TaxPayerId
-		Left Outer Join DataIOFMLEventSTDClaim STD
+		Left Outer Join #TmpDataIOFMLEventSTDClaim STD
 			On STD.mapJobId = Ev.mapJobId
 			And STD.EventId = Ev.EventID
 		Left Outer Join DataIOClaimStatus CS
@@ -2157,10 +2356,6 @@ Begin
 			And	CS.mapJobId = STD.mapJobID   
 			And Convert(VarChar, CS.BeginRowDate,112)<= @srundate
 			And Convert(VarChar, CS.EndRowDate,112)>= @srundate
-		Left Join DataIOFMLEventProtectionEligibility PE
-			On PE.mapJobID = Ev.mapJobID
-			And PE.EventID = Ev.EventID
-			And PE.EligibilityIndicatorCode	= 'Y'
 		Where Ev.mapJobId = @intJobID 
 			And (   STD.EventID Is Null
 				 or (   CS.ClaimStatusEventCode = 'CL'
@@ -2171,7 +2366,7 @@ Begin
 							And CS2.ClaimStatusEventCode = 'OP'
 							And CS2.ClaimStatusTypeCode = 'DECPEN'
 							And Convert (VarChar,CS2.BeginRowDate,112) = Convert (VarChar,CS.EndRowDate,112))
-			And Not Exists (Select * From DataIOFMLEventSTDClaim STD2
+			And Not Exists (Select * From #TmpDataIOFMLEventSTDClaim STD2
 						Left Outer Join DataIOClaimStatus CS2
 							On	CS2.ClaimId = STD2.ClaimId
 							And	CS2.mapJobId = STD2.mapJobID   
@@ -2185,6 +2380,100 @@ Begin
 		Set @varLogMsg = @varLogMsg + ' - ' + Cast (@@RowCount As VarChar(10))
 		Exec sp_dp_LogDataProcessorState @intJobID, @intJobRunLogID, 0, @varStoredProc, @varLogMsg
 
+/*
+		/******************************************************************
+		 Detail Record Mapping - Closed MUERR RFL
+		*******************************************************************/
+		Set @varLogMsg = 'Detail Record Mapping - Closed MUERR RFL'
+
+		Insert Into DataIOGenericFMLA (
+			mapJobID,
+			mapJobRunLogID,
+			mapDirectionFlag,
+			mapSystemID,
+			mapClientID,
+			mapRecordType,
+			mapActionCode,
+			mapErrorCode,
+			KeyField1,
+			KeyField2,
+			KeyField3,
+			Field1,
+			Field2,
+			Field3,
+			Field4,
+			Field5,
+			Field6,
+			Field7,
+			Field8,
+			Field9,
+			Field10)
+		Select Distinct
+			@intJobID,																											-- mapJobID
+			@intJobRunLogID,																									-- mapJobRunLogID
+			0,																													-- mapDirectionFlag
+			@intSystemID,																										-- mapSystemID
+			@intClientID,																										-- mapClientID
+			'DT',																												-- mapRecordType
+			NULL,																												-- mapActionCode
+			NULL,																												-- mapErrorCode
+			C.ClaimId,																											-- KeyField1
+			'RFL',																												-- KeyField2
+			'RFL',																												-- KeyField3
+			'D',																												-- Record Type
+			R8.OrganizationGroupIdentifier,																						-- EEID
+			Me.NameLast,																										-- Last name
+			Me.NameFirst,																										-- First Name
+			'A',																												-- Employee Status 
+			'RFL',																												-- Action
+			'RFL',																												-- Action Reason
+			Replace (Convert(VarChar(10), CLI.LastWorkDate, 101),'/',''),														-- Date Last Worked
+			H.Field9,																											-- Effective Date of the Action/Action Reason
+			C.ClaimId
+		From DataIOClaim C
+		Inner Join ArchiveDataIOGenericFMLAHistory H
+			On	H.mapJobId = @intJobID
+			And	H.KeyField1 = Cast (C.ClaimId As Varchar)
+			And H.KeyField2 In ('LOA','NPP','PLA')
+			And H.mapRecordType = 'DT'
+			And H.mapDirectionFlag = 0
+			And H.mapErrorCode Is Null
+			And H.mapActionCode In ('N','C')
+			And H.Field49 = (Select Max (H2.Field49)
+							From ArchiveDataIOGenericFMLAHistory H2
+									Where	H2.mapJobId = @intJobID
+										And	H2.KeyField1 = C.ClaimId
+										And H2.mapRecordType = 'DT'
+										And H2.mapDirectionFlag = 0
+										And H2.KeyField2 In ('LOA','NPP','PLA'))
+		Inner Join DataIOClaimStatus CS
+			On	CS.ClaimId = C.ClaimId
+			And	CS.mapJobId = @intJobID
+			And Convert(VarChar, CS.BeginRowDate,112)<= @srundate
+			And Convert(VarChar, CS.EndRowDate,112)>= @srundate
+			And CS.ClaimStatusTypeCode = 'MUERR'
+		Inner Join DataIOMember ME
+				On C.SubscriberID = ME.SubscriberID
+				And C.mapJobID = @intJobID
+		Inner Join dwMapRecord8 R8
+			On	R8.mapJobId = @intJobID
+			And R8.TaxpayerIdentifier = Replace (ME.SSN,'-','')
+		Inner Join DataIOClaimantInfo CLI   
+			On	C.ClaimID = CLI.ClaimID   
+			And C.mapJobID = @intJobID
+		Left Join DataIOGenericFMLA D
+			On	D.mapJobId = @intJobID
+			And	D.KeyField1 = C.ClaimId
+			And D.KeyField3 In ('RFL','CLS')
+			And D.mapRecordType = 'DT'
+			And D.mapDirectionFlag = 0
+		Where C.mapJobID = @intJobID
+			And C.AdminAreaCode In ('SIS','STD')
+			And D.KeyField1 Is Null
+
+		Set @varLogMsg = @varLogMsg + ' - ' + Cast (@@RowCount As VarChar(10))
+		Exec sp_dp_LogDataProcessorState @intJobID, @intJobRunLogID, 0, @varStoredProc, @varLogMsg
+*/
 	End Try
 
 	Begin Catch

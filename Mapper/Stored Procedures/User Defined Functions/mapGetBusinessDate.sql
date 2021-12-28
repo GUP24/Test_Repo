@@ -6,7 +6,7 @@
 --drop FUNCTION [stage].[mapGetBusinessDate] 
 --EXEC	dba.UDFStageToDBO 
 
-CREATE FUNCTION [stage].[mapGetBusinessDate] (@option smallint,@format int)  
+CREATE FUNCTION [dbo].[mapGetBusinessDate] (@option smallint,@format int)  
 
 /******************************************************************
 Purpose :   This Proc will return a Business Date based on the option provided. 

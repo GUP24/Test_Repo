@@ -32,17 +32,17 @@ SELECT
 	,JPC.ssisPackageConfigFile as PackageConfigFile
 	,DPC.ssisPackageConfigFile as DefaultConfigFile
 	,IsNull(JR.Value,'0') as UseSSIS64Bit
-	
+
 FROM mapJobSSISPackageConfig JPC	
 
 	LEFT JOIN mapJobSSISPackageconfig DPC
 		ON JPC.ssisPackageName = DPC.ssisPackageName
-		AND DPC.mapJobID = -1	
-		
+		AND DPC.mapJobID = -1		
+
 	LEFT JOIN mapJobsRegistry JR
 		ON JPC.mapJobID = JR.mapJobsID
-		And JR.KeyValue = 'Use_SSIS_64Bit'	
-		
+		And JR.KeyValue = 'Use_SSIS_64Bit'
+
 WHERE JPC.mapJobID = @intJobID	
 	AND JPC.ProcessOrder = @intProcessOrder
 

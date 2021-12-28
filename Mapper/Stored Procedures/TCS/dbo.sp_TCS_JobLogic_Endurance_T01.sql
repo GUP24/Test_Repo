@@ -551,10 +551,8 @@ As
 	  Error Handler                                                                      
 	*******************************************************************/                               
 	ERRORHANDLER:                    
-	  --Get the SP Name from the SysObjects Table                  
-	 SELECT @varSPName = Name                  
-	 FROM SysObjects                  
-	 WHERE ID = @@PROCID                  
+	  --Get the SP name                  
+	 SELECT @varSPName = object_name(@@procid)                  
            
 	 -- Store the Error Message in the var                  
 	 SELECT @varMessage =                   
@@ -573,7 +571,8 @@ As
 	RaisError (@varMessage, 16, 1)
 
 	RETURN
-	Go
 
-Exec dba.stagetodbo
-Go
+
+go
+dba.stagetodbo
+go

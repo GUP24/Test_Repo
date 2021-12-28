@@ -1,4 +1,4 @@
-create procedure stage.sp_TCSSetEmailBodySubject
+create procedure [dbo].[sp_TCSSetEmailBodySubject]
 (
  @intClientID as int,
  @intJobID as int

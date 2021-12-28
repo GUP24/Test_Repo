@@ -1,4 +1,4 @@
-Create Procedure [stage].[sp_update_mapJobsFTP_for_OSU] (@intEmployersID As int, @intJobsID As int)
+Create Procedure [dbo].[sp_update_mapJobsFTP_for_OSU] (@intEmployersID As int, @intJobsID As int)
 
 As
 
@@ -59,3 +59,6 @@ Where	mapJobsID = @intJobsID
 
 End
 
+go
+dba.stagetodbo
+go

@@ -1,12 +1,4 @@
-SET QUOTED_IDENTIFIER  OFF    SET ANSI_NULLS  ON 
-GO
-
-/****** Object:  Stored Procedure dbo.sp_ec_CoverageLevelCheck    Script Date: 4/5/2002 10:25:39 AM ******/
-if exists (select * from sysobjects where id = object_id(N'[dbo].[sp_ec_CoverageLevelCheck]') and OBJECTPROPERTY(id, N'IsProcedure') = 1)
-drop procedure [dbo].[sp_ec_CoverageLevelCheck]
-GO
-
-CREATE PROCEDURE [dbo].[sp_ec_CoverageLevelCheck]
+CREATE PROCEDURE  stage.eeMapper.[sp_ec_CoverageLevelCheck]
 	@intEmployersID 				int,
 	@intJobsID 						int,
 	@varTableEC						varchar(255),
@@ -465,7 +457,7 @@ ERRORHANDLER:
 	RETURN
 
 
-GO	
-SET QUOTED_IDENTIFIER  OFF    SET ANSI_NULLS  ON 
-GO
 
+go
+dba.stagetodbo
+go

@@ -1,4 +1,4 @@
-Create Procedure stage.sp_JobLogic_Job_SyncTableRecordCount (
+Create Procedure [dbo].[sp_JobLogic_Job_SyncTableRecordCount] (
 	@intmapJobId int,
 	@TableName VarChar (255))
 
@@ -57,3 +57,6 @@ History :
 
 End
 
+go
+dba.stagetodbo
+go

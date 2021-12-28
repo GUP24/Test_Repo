@@ -24,6 +24,12 @@ As Begin
 
 	History : 2/26/2021 modified allowing elimination of other records based on values entered
 				into the Job Data Config table.
+			  4/26/2021 added logic to retain both the employement termination date and 
+				original hire date when they are present on a demo record and another demo is
+				not NULL
+			  9/23/2021 updated removal of duplicate records to use mapRecordType rather than mapRecordID
+				a new BusnessRule was added to update the records in DataIOTCS* to store mapRecordID on 
+				the direction 1 records in mapRecordType
 			
 	Notes :
 
@@ -308,11 +314,13 @@ As Begin
 		Where A.mapClientID = @intClientID
 			And A.mapJobID = @intJobID
 			And A.mapDirectionFlag = 0
-			And Exists (Select B.mapRecordID from DataIOTCSHeader B
+			---And Exists (Select B.mapRecordID from DataIOTCSHeader B
+			And Exists (Select B.mapRecordType from DataIOTCSHeader B
 							Where B.mapClientID = @intClientID
 								And B.mapJobID = @intJobID
 								And B.mapDirectionFlag = 0
-								And B.mapRecordID < A.mapRecordID
+								---And B.mapRecordID < A.mapRecordID
+								And B.mapRecordType < A.mapRecordType
 								And B.mapErrorCode is NULL
 								And B.CustomerNumber = A.CustomerNumber)
 			And A.mapErrorCode is NULL
@@ -367,6 +375,52 @@ As Begin
 	Exec sp_dp_LogDataProcessorState @intJobID, @intJobRunLogID, 0, @varStoredProc, @varLogMsg
 
 	/******************************************************************
+    Retain EmploymentTerminationDate		added 4/26/2021 by Jay
+	*******************************************************************/
+    SET @varLogMsg = 'Retain Employment Term Date'
+
+	Update A
+		Set A.EmploymentTerminationDate = (Select TOP(1) B.EmploymentTerminationDate from DataIOTCSDemo B
+							Where B.mapClientID = @intClientID
+								And B.mapJobID = @intJobID
+								And B.mapDirectionFlag = 0
+								And B.mapErrorCode is NULL
+								And B.CustomerNumber = A.CustomerNumber
+								And B.EmployeeID = A.EmployeeID
+								And B.EmploymentTerminationDate is NOT NULL)
+		From DataIOTCSDemo A
+		Where A.mapClientID = @intClientID
+			And A.mapJobID = @intJobID
+			And A.mapDirectionFlag = 0
+			And A.EmploymentTerminationDate is NULL
+
+	Set @varLogMsg = @varLogMsg + ' - ' + Cast (@@RowCount As VarChar)
+	Exec sp_dp_LogDataProcessorState @intJobID, @intJobRunLogID, 0, @varStoredProc, @varLogMsg
+
+	/******************************************************************
+    Retain OriginalHireDate					added 4/26/2021 by Jay
+	*******************************************************************/
+    SET @varLogMsg = 'Retain Original Hire Date'
+
+	Update A
+		Set A.OriginalHireDate = (Select TOP(1) B.OriginalHireDate from DataIOTCSDemo B
+							Where B.mapClientID = @intClientID
+								And B.mapJobID = @intJobID
+								And B.mapDirectionFlag = 0
+								And B.mapErrorCode is NULL
+								And B.CustomerNumber = A.CustomerNumber
+								And B.EmployeeID = A.EmployeeID
+								And B.OriginalHireDate is NOT NULL)
+		From DataIOTCSDemo A
+		Where A.mapClientID = @intClientID
+			And A.mapJobID = @intJobID
+			And A.mapDirectionFlag = 0
+			And A.EmploymentTerminationDate is NULL
+
+	Set @varLogMsg = @varLogMsg + ' - ' + Cast (@@RowCount As VarChar)
+	Exec sp_dp_LogDataProcessorState @intJobID, @intJobRunLogID, 0, @varStoredProc, @varLogMsg
+
+	/******************************************************************
     Error Out duplicate Demo records
     *******************************************************************/
     SET @varLogMsg = 'Error Out duplicate Demo records'
@@ -377,11 +431,13 @@ As Begin
 		Where A.mapClientID = @intClientID
 			And A.mapJobID = @intJobID
 			And A.mapDirectionFlag = 0
-			And Exists (Select B.mapRecordID from DataIOTCSDemo B
+			---And Exists (Select B.mapRecordID from DataIOTCSDemo B
+			And Exists (Select B.mapRecordType from DataIOTCSDemo B
 							Where B.mapClientID = @intClientID
 								And B.mapJobID = @intJobID
 								And B.mapDirectionFlag = 0
-								And B.mapRecordID < A.mapRecordID
+								---And B.mapRecordID < A.mapRecordID
+								And B.mapRecordType < A.mapRecordType
 								And B.mapErrorCode is NULL
 								And B.CustomerNumber = A.CustomerNumber
 								And B.EmployeeID = A.EmployeeID)
@@ -402,11 +458,13 @@ As Begin
 			Where A.mapClientID = @intClientID
 				And A.mapJobID = @intJobID
 				And A.mapDirectionFlag = 0
-				And Exists (Select B.mapRecordID from DataIOTCSCoverage B
+				---And Exists (Select B.mapRecordID from DataIOTCSCoverage B
+				And Exists (Select B.mapRecordType from DataIOTCSCoverage B
 								Where B.mapClientID = @intClientID
 									And B.mapJobID = @intJobID
 									And B.mapDirectionFlag = 0
-									And B.mapRecordID < A.mapRecordID
+									---And B.mapRecordID < A.mapRecordID
+									And B.mapRecordType < A.mapRecordType
 									And B.mapErrorCode is NULL
 									And B.CustomerNumber = A.CustomerNumber
 									And B.EmployeeID = A.EmployeeID
@@ -428,11 +486,13 @@ As Begin
 			Where A.mapClientID = @intClientID
 				And A.mapJobID = @intJobID
 				And A.mapDirectionFlag = 0
-				And Exists (Select B.mapRecordID from DataIOTCSDeduction B
+				---And Exists (Select B.mapRecordID from DataIOTCSDeduction B
+				And Exists (Select B.mapRecordType from DataIOTCSDeduction B
 								Where B.mapClientID = @intClientID
 									And B.mapJobID = @intJobID
 									And B.mapDirectionFlag = 0
-									And B.mapRecordID < A.mapRecordID
+									---And B.mapRecordID < A.mapRecordID
+									And B.mapRecordType < A.mapRecordType
 									And B.mapErrorCode is NULL
 									And B.CustomerNumber = A.CustomerNumber
 									And B.EmployeeID = A.EmployeeID)									
@@ -453,11 +513,13 @@ As Begin
 			Where A.mapClientID = @intClientID
 				And A.mapJobID = @intJobID
 				And A.mapDirectionFlag = 0
-				And Exists (Select B.mapRecordID from DataIOTCSFMLA1 B
+				---And Exists (Select B.mapRecordID from DataIOTCSFMLA1 B
+				And Exists (Select B.mapRecordType from DataIOTCSFMLA1 B
 								Where B.mapClientID = @intClientID
 									And B.mapJobID = @intJobID
 									And B.mapDirectionFlag = 0
-									And B.mapRecordID < A.mapRecordID
+									---And B.mapRecordID < A.mapRecordID
+									And B.mapRecordType < A.mapRecordType
 									And B.mapErrorCode is NULL
 									And B.CustomerNumber = A.CustomerNumber
 									And B.EmployeeID = A.EmployeeID)									
@@ -478,11 +540,13 @@ As Begin
 			Where A.mapClientID = @intClientID
 				And A.mapJobID = @intJobID
 				And A.mapDirectionFlag = 0
-				And Exists (Select B.mapRecordID from DataIOTCSFMLA2 B
+				---And Exists (Select B.mapRecordID from DataIOTCSFMLA2 B
+				And Exists (Select B.mapRecordType from DataIOTCSFMLA2 B
 								Where B.mapClientID = @intClientID
 									And B.mapJobID = @intJobID
 									And B.mapDirectionFlag = 0
-									And B.mapRecordID < A.mapRecordID
+									---And B.mapRecordID < A.mapRecordID
+									And B.mapRecordType < A.mapRecordType
 									And B.mapErrorCode is NULL
 									And B.CustomerNumber = A.CustomerNumber
 									And B.EmployeeID = A.EmployeeID)									
@@ -502,11 +566,13 @@ As Begin
 		Where A.mapClientID = @intClientID
 			And A.mapJobID = @intJobID
 			And A.mapDirectionFlag = 0
-			And Exists (Select B.mapRecordID from DataIOTCSTrailer B
+			---And Exists (Select B.mapRecordID from DataIOTCSTrailer B
+			And Exists (Select B.mapRecordType from DataIOTCSTrailer B
 							Where B.mapClientID = @intClientID
 								And B.mapJobID = @intJobID
 								And B.mapDirectionFlag = 0
-								And B.mapRecordID < A.mapRecordID
+								---And B.mapRecordID < A.mapRecordID
+								And B.mapRecordType < A.mapRecordType
 								And B.mapErrorCode is NULL
 								And B.CustomerNumber = A.CustomerNumber)
 			And A.mapErrorCode is NULL

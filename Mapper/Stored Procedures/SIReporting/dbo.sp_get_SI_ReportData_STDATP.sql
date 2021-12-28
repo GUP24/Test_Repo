@@ -92,7 +92,7 @@ create table #Notes
 (
 	ReportID int ,
 	RunDate date ,
-	ClaimID int ,
+	ClaimID VarChar (64),
 	NoteCode nvarchar(2) ,
 	NoteDescription nvarchar(45)
 )
@@ -111,7 +111,8 @@ FROM mapSiReportConfig RC
 		on CS.ClaimID = N.ClaimID
 			and CS.RunDate = N.RunDate
 			and CS.ReportID = N.ReportID
-where N.NoteCode != '07'
+--where N.NoteCode != '07'
+where (isnull(N.NoteCode,'-1') != '07' or IsNull (CS.SourceSystem,'') = 'FNEOS')
 and RC.mapSiReportConfigID = @intSiReportConfigID
 	AND CS.TakeoverIndicator IN (SELECT * FROM Split(@varTakeovers,','))
 
@@ -132,7 +133,7 @@ FROM mapSiReportConfig RC
 			and CD.PrimaryDiagnosisTypeID = CDD.DiagnosisTypeID
 WHERE RC.mapSiReportConfigID = @intSiReportConfigID
 	AND CS.TakeoverIndicator IN (SELECT * FROM Split(@varTakeovers,','))
-
+	And IsNull (CS.SourceSystem,'') <> 'FNEOS'
 
 
 /*************************************************************************

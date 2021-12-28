@@ -1,4 +1,4 @@
-CREATE procedure stage.sp_ResetJobRunPrefs		@mapJobsID int
+CREATE procedure [Stage].sp_ResetJobRunPrefs		@mapJobsID int
 
 as
 
@@ -41,7 +41,6 @@ else
 		where	mj.mapJobsID=@mapJobsID
 	End
 END
-
-go
-dba.stagetodbo
-go
+GO
+EXEC dba.StageToDBO
+GO

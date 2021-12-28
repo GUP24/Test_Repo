@@ -1,4 +1,4 @@
-Create Procedure stage.sp_TCS_JobLogic_CardinalHealth_T01 (      
+Create Procedure [dbo].[sp_TCS_JobLogic_CardinalHealth_T01] (      
  @intClientID as int,      
  @intJobID as int,      
  @intSystemID as int,      
@@ -169,6 +169,7 @@ As Begin
  WHERE DEMO.mapJobID = @intJobID      
   AND DEMO.mapDirectionFlag = 0      
   AND Substring(DEMO.EmployeeID, 6, 1) = ' '      
+  And Len (DEMO.EmployeeID) > 6
           
  Set @varLogMsg = @varLogMsg + ' - ' + Cast (@@RowCount As VarChar)      
  Exec sp_dp_LogDataProcessorState @intJobID, @intJobRunLogID, 0, @varStoredProc, @varLogMsg      
@@ -203,6 +204,7 @@ As Begin
  WHERE COV.mapJobID = @intJobID      
   AND COV.mapDirectionFlag = 0      
   AND Substring(COV.EmployeeID, 6, 1) = ' '      
+  And Len (COV.EmployeeID) > 6
           
  Set @varLogMsg = @varLogMsg + ' - ' + Cast (@@RowCount As VarChar)      
  Exec sp_dp_LogDataProcessorState @intJobID, @intJobRunLogID, 0, @varStoredProc, @varLogMsg      
@@ -220,6 +222,7 @@ As Begin
  WHERE FMLA1.mapJobID = @intJobID      
   AND FMLA1.mapDirectionFlag = 0      
   AND Substring(FMLA1.EmployeeID, 6, 1) = ' '      
+  And Len (FMLA1.EmployeeID) > 6
          
  Set @varLogMsg = @varLogMsg + ' - ' + Cast (@@RowCount As VarChar)      
  Exec sp_dp_LogDataProcessorState @intJobID, @intJobRunLogID, 0, @varStoredProc, @varLogMsg      
@@ -237,6 +240,7 @@ As Begin
  WHERE FMLA2.mapJobID = @intJobID      
   AND FMLA2.mapDirectionFlag = 0      
   AND Substring(FMLA2.EmployeeID, 6, 1) = ' '      
+  And Len (FMLA2.EmployeeID) > 6
          
  Set @varLogMsg = @varLogMsg + ' - ' + Cast (@@RowCount As VarChar)      
  Exec sp_dp_LogDataProcessorState @intJobID, @intJobRunLogID, 0, @varStoredProc, @varLogMsg      

@@ -1,4 +1,4 @@
-CREATE PROCEDURE stage.sp_JobLogic_BAFF_Demo_Load_Tomasello_DBA_CMC	
+CREATE PROCEDURE [Stage].[sp_JobLogic_BAFF_Demo_Load_Tomasello_DBA_CMC]	
 	(
 		@intEmployersID  	as int,   
 		@intJobsID    		as int,  
@@ -246,10 +246,10 @@ RETURN
 
 ERRORHANDLER:
 	--Get the SP Name
-SELECT @varSPName = OBJECT_NAME(@@PROCID)
-
-
-
+	Select @varSPName = OBJECT_NAME(@@PROCID)
+	
+	
+	
 	-- Store the Error Message in the var
 	SELECT @varMessage = 
 		CASE @intError
@@ -268,7 +268,3 @@ SELECT @varSPName = OBJECT_NAME(@@PROCID)
 	RAISERROR(@varMessage, 16, 1)
 
 	RETURN
-
-go
-dba.stagetodbo
-go

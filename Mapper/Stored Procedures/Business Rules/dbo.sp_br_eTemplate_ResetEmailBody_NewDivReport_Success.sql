@@ -1,4 +1,4 @@
-Create Procedure stage.sp_br_eTemplate_ResetEmailBody_NewDivReport_Success
+Create Procedure [stage].[sp_br_eTemplate_ResetEmailBody_NewDivReport_Success]
 (
 	@intJobsID 	 as int,
 	@emailBodyID as int
@@ -13,7 +13,7 @@ Inputs  :   @intJobsID					=	Mapper Job ID
 					
 Returns :   None
 
-Authors	:	SÃ©amus Cunningham		08/27/2019
+Authors	:	Séamus Cunningham		08/27/2019
 
 History:	
 
@@ -63,9 +63,9 @@ Set @varLogMsg = 'Update Email Body to the base template'
 			<p> This is to inform you that your file has been processed successfully, </br>  and is attached. </p> 
 			</strong>
 			
-			<!â€“â€“FileDropLocationâ€“â€“>
+			<!––FileDropLocation––>
 			
-			<!â€“â€“MaxDivisionNumberâ€“â€“>
+			<!––MaxDivisionNumber––>
 			
 			</td></tr>
 		</table>
@@ -117,7 +117,6 @@ SELECT @varSPName = OBJECT_NAME(@@PROCID)
  
 End Catch 
 End
-
-go
-dba.stagetodbo
-go
+Go
+DBA.StagetoDBO
+GO

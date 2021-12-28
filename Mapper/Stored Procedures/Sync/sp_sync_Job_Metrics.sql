@@ -1,4 +1,4 @@
-CREATE PROCEDURE stage.sp_sync_Job_Metrics
+CREATE PROCEDURE [dbo].[sp_sync_Job_Metrics]
 
 AS
 

@@ -1,4 +1,4 @@
-CREATE PROCEDURE stage.sp_Sync_InsertUpdate_carcarGLTC
+CREATE PROCEDURE [dbo].[sp_Sync_InsertUpdate_carcarGLTC]
 								(
 	@RecordID				int,
 	@mapJobsID				int,

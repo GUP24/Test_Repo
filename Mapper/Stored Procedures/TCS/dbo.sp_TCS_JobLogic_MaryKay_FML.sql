@@ -289,6 +289,95 @@ Exec sp_dp_LogDataProcessorState @intJobID, @intJobRunLogID, 0, @varStoredProc, 
  
  
 /****************************************************************** 
+ Detail Record Mapping - Build Denied Leave List 
+*******************************************************************/ 
+Set @varLogMsg = 'Detail Record Mapping - Build Approved Leave List' 
+ 
+Select Distinct 
+ LPPS.EventID, 
+ LPPS.PeriodID, 
+ Min(L.PeriodTypeCode) as PeriodTypeCode, 
+ SubString (Max (Right ('0000' + Cast (LPPS.PeriodID As VarChar(3)),4) 
+ + case
+	when STDC.LeaveStatus is not null
+		then case STDC.LeaveStatus
+			  When 'Approved' Then '6'+STDC.LeaveStatus 
+			  When 'APPROVED-NON COUNT' Then '5Approved' 
+			  When 'Pending' Then '4'+STDC.LeaveStatus
+			  When 'Cancelled' Then '3'+STDC.LeaveStatus 
+			  When 'Denied' Then '2'+STDC.LeaveStatus 
+			  When 'Cancelled-Error' Then '1Cancelled' 
+			end
+	else Case LPPS.ProtectionStatusDescription 
+			  When 'Approved' Then '6'+LPPS.ProtectionStatusDescription 
+			  When 'APPROVED-NON COUNT' Then '5Approved' 
+			  When 'Pending' Then '4'+LPPS.ProtectionStatusDescription 
+			  When 'Cancelled' Then '3'+LPPS.ProtectionStatusDescription 
+			  When 'Denied' Then '2'+LPPS.ProtectionStatusDescription 
+			  When 'Cancelled-Error' Then '1Cancelled' 
+			End
+ end),6,25) As LeaveStatus, 
+--SubString (Max (Right ('0000' + Cast (LPPS.PeriodID As VarChar(3)),4) + Case LPPS.ProtectionStatusDescription 
+--  When 'Approved' Then '6'+LPPS.ProtectionStatusDescription 
+--  When 'APPROVED-NON COUNT' Then '5Approved' 
+-- When 'Pending' Then '4'+LPPS.ProtectionStatusDescription 
+--  When 'Cancelled' Then '3'+LPPS.ProtectionStatusDescription 
+--  When 'Denied' Then '2'+LPPS.ProtectionStatusDescription 
+--  When 'Cancelled-Error' Then '1Cancelled' 
+--  Else '4Pending' 
+-- End),6,25) As LeaveStatus, 
+ L.BeginDate, 
+ L.EndDate, 
+ 0 As CurrentLeave, 
+ 0 As EarliestLeave, 
+ 0 As EarliestReduced 
+Into #TmpLeaveStatusDen
+From DataIOFMLLeaveProtectionStatus LPPS 
+ Inner Join DataIOFMLLeave L 
+  On L.mapJobId = LPPS.mapJobId 
+  And L.EventID  = LPPS.EventID 
+  And L.PeriodID = LPPS.PeriodID 
+  And L.mapErrorCode Is Null 
+ inner join DataIOFMLEvent Ev
+	ON L.mapJobID = Ev.mapJobID                                                                   
+	AND L.EventID = Ev.EventID  
+ Left Join #STDClaim STDC 
+	on STDC.mapJobID =  L.mapJobID 
+	And L.EventID  = STDC.EventID
+	And L.PeriodID = STDC.PeriodID
+
+Left Join #TmpLTDClaims LTD
+	On LTD.EventID = Ev.EventID
+     And ABS (DateDiff (day,LTD.LastWorkDate,Ev.LastWorkDate)) < 7
+Where LPPS.mapJobID = @intJobID 
+	And L.PeriodTypeCode in ('Full','RED') 
+Group By 
+ LPPS.EventID, 
+ LPPS.PeriodID, 
+ L.BeginDate, 
+ L.EndDate 
+ 
+ 
+Update #TmpLeaveStatusDen 
+Set CurrentLeave = 1 
+From #TmpLeaveStatusDen T 
+Where T.EndDate = (Select max (T2.EndDate) From #TmpLeaveStatusDen T2 Where T2.EventID = T.EventID) 
+ 
+Update #TmpLeaveStatusDen                        Set EarliestLeave = 1 
+From #TmpLeaveStatusDen T 
+Where T.EndDate = (Select min (T2.EndDate) From #TmpLeaveStatusDen T2 Where T2.EventID = T.EventID) 
+ 
+Update #TmpLeaveStatusDen 
+Set EarliestReduced = 1 
+From #TmpLeaveStatusDen T 
+Where T.PeriodID = (Select min (T2.PeriodId) From #TmpLeaveStatus T2 Where T2.EventID = T.EventID AND T2.PeriodTypeCode = 'RED') 
+ 
+Set @varLogMsg = @varLogMsg + ' - ' + Cast (@@RowCount As VarChar(10)) 
+Exec sp_dp_LogDataProcessorState @intJobID, @intJobRunLogID, 0, @varStoredProc, @varLogMsg 
+ 
+ 
+ 
+/****************************************************************** 
  Detail Record Mapping - Build Full Leave List 
 *******************************************************************/ 
 Set @varLogMsg = 'Detail Record Mapping - Build Full Leave List' 
@@ -1434,7 +1523,8 @@ WHERE Emp.mapJobID = @intJobID
 								AND LPT.ProtectionTypeID = LPPS.ProtectionTypeID
 							 Where LPPS.mapJobID = 4671 
 								and lpps.protectionstatusdescription = 'approved'
-								AND LPT.LongDescription IN ('Mary Kay Parental Leave 12 week')) 
+								/*AND LPT.LongDescription IN ('Mary Kay Parental Leave 12 week')) */
+								AND LPT.ShortDescription IN ('Mary Kay Parental 12')) 
  
   AND (Rfl.ShortDescription Like 'NEWBORN%MOTHER')
 AND Not Exists (Select * From DataIOGenericFMLA FD2 
@@ -1548,7 +1638,8 @@ WHERE Emp.mapJobID = @intJobID
  AND CTLS.LeaveStatus = 'Approved' 
  AND CTLS.PeriodTypeCode = 'FULL' 
  --AND LPT.ShortDescription IN ('FMLA') 
- AND LPT.LongDescription IN ('Mary Kay Parental Leave 12 week') 
+ /*AND LPT.LongDescription IN ('Mary Kay Parental Leave 12 week') */
+ AND LPT.ShortDescription IN ('Mary Kay Parental 12') 
  AND (Rfl.ShortDescription Like 'NEWBORN%MOTHER')
  AND Rfl.LongDescription not like ('%STD%') 
  AND Not Exists (Select * From DataIOGenericFMLA FD2 
@@ -1728,7 +1819,7 @@ SELECT DISTINCT
  0,                              -- mapDirectionFlag 
  @intSystemID,                   -- mapSystemID 
  @intClientID,             -- mapClientID 
- 'D',                            -- mapRecordType 
+ 'D', -- mapRecordType 
  NULL,                           -- mapActionCode 
  NULL,							 -- mapErrorCode 
  CAST(Ev.EventID as Varchar) + Cast(LV.PeriodID AS Varchar),           -- KeyField1 
@@ -1788,7 +1879,8 @@ WHERE Emp.mapJobID = @intJobID
  AND ISNULL(Emp.TaxPayerID,'') != '' 
  AND CTLS.LeaveStatus = 'Approved' 
  AND CTLS.PeriodTypeCode = 'FULL' 
- AND LPT.LongDescription like ('%Mary Kay Parental Leave%') 
+ /*AND LPT.LongDescription like ('%Mary Kay Parental Leave%') */
+ AND LPT.ShortDescription like ('%Mary Kay Parental%') 
  AND Not Exists (Select * From DataIOGenericFMLA FD2 
  Where FD2.mapJobID = Ev.mapJobID 
  AND FD2.KeyField1 = CAST(Ev.EventID as Varchar) + Cast(LV.PeriodID AS Varchar) 
@@ -2203,7 +2295,7 @@ Left Outer Join DataIOFMLRefLeaveProtectionType LPT
  On LPT.mapJobID = LPPS.mapJobId 
  And LPT.ProtectionTypeID = LPPS.ProtectionTypeID 
 Inner Join DataIOFMLRefLeaveClassification CL 
-   On CL.mapJobId = Ev.mapJobId 
+On CL.mapJobId = Ev.mapJobId 
    And CL.ClassificationID = Lv.ClassificationID 
 WHERE Emp.mapJobID = @intJobID 
  AND ISNULL(Emp.TaxPayerID,'') != '' 
@@ -2451,10 +2543,9 @@ Select
 	cast(Field2 as int) as EventID,
 	Max(Field5) as Last_Effective_Date
 into #LED 
-From ArchiveDataIOGenericFMLAHistory 
+From ArchiveDataIOGenericFMLAHistory h
 	where mapJobId = @intJobID
-		and mapArchiveIsCurrent = 1 
-		and mapErrorCode is NULL
+		And H.mapArchiveIsCurrent = 1
 Group by 	
    Field2
 
@@ -2584,6 +2675,146 @@ WHERE Emp.mapJobID = @intJobID
     AND ETLS.LeaveStatus in ('Approved')) 
  
 Drop table #LED
+
+Set @varLogMsg = @varLogMsg + ' - ' + Cast (@@RowCount As VarChar(10)) 
+Exec sp_dp_LogDataProcessorState   @intJobID, @intJobRunLogID, 0, @varStoredProc, @varLogMsg 
+ 
+/****************************************************************** 
+  FML Details Record Mapping  LOA DEN   #16b
+ 
+Notes: If a leave event is closed without a confirmed RTW being coded and has had approved period(s), 
+we would send LOA –DEN code combination with a date that is equivalent to the end date of the last approved period + 1 
+ 
+*******************************************************************/ 
+/******************************************************************************
+Rule  16: LOA – DEN code
+The effective date should be the last effective date that was previously sent.
+******************************************************************************/
+Set @varLogMsg = 'FML Details Record Mapping - LOA DEN Leave Event Closed' 
+
+Select
+	cast(Field2 as int) as EventID,
+	Max(Field5) as Last_Effective_Date
+Into #LEDDen
+From ArchiveDataIOGenericFMLAHistory H
+Where	mapJobId = @intJobID
+	And mapJobRunLogID = (Select Max (H2.mapJobRunLogID)
+							From ArchiveDataIOGenericFMLAHistory H2
+							where mapJobId = @intJobID
+							And H2.KeyField1 = H.KeyField1
+							and H2.mapErrorCode is NULL
+							AND H2.mapActionCode in ('N','C'))
+	And Not Exists (Select *
+							From ArchiveDataIOGenericFMLAHistory H2
+							where mapJobId = @intJobID
+							And H2.Field2 = H.Field2
+							And Not (	H2.KeyField2 = 'LOA'
+									And H2.KeyField3 = 'PEN')
+							and H2.mapErrorCode is NULL
+							AND H2.mapActionCode in ('N','C'))
+
+	And H.KeyField2 = 'LOA'
+	And H.KeyField3 = 'PEN'
+Group by
+	Field2
+
+INSERT INTO DataIOGenericFMLA ( 
+	mapJobID, 
+	mapJobRunLogID, 
+	mapDirectionFlag, 
+	mapSystemID, 
+	mapClientID, 
+	mapRecordType, 
+	mapActionCode, 
+	mapErrorCode, 
+	KeyField1, 
+	KeyField2, 
+	KeyField3, 
+	Field1,								-- Employee Number (TCS) (Field1) 
+	Field2,								-- Leave Event Number    (Field2) 
+	Field3,                                -- Employee First Name   (Field3) 
+	Field4,                                -- Employee Last Name    (Field4) 
+	Field5,                                -- Effective Date   (Field5) 
+	Field6,								-- File Action  (Field6) 
+	Field7,                                -- File Action Reason    (Field7) 
+	Field8,                                -- Return to work date  (Field8) 
+	Field9,								-- Return to work status  (Field9) 
+	Field25,                               -- End Date     
+	Field50) 
+SELECT DISTINCT
+	@intJobID,																									-- mapJobID
+	@intJobRunLogID,																							-- mapJobRunLogID
+	0,																											-- mapDirectionFlag
+	@intSystemID,																								-- mapSystemID
+	@intClientID,																								-- mapClientID
+	'D',																										-- mapRecordType
+	NULL,																										-- mapActionCode
+	NULL,																										-- mapErrorCode
+	CAST(Ev.EventID as Varchar) + Cast(LV.PeriodID AS Varchar),													-- KeyField1
+	'LOA',																										-- KeyField2
+	'DEN',																										-- KeyField3
+	RTRIM(Emp.EmployeeID),																						-- Employee Number (Field1)
+	RIGHT('00000000' + RTRIM(Ev.EventID), 10),																	-- EventID (Field2)
+	Emp.FirstName,																								-- First Name (Field3)
+	Emp.LastName,																								-- Last Name (Field4)
+	CASE
+		When ISNULL(EV.LastWorkDate,'')<> '' Then Convert(VARCHAR(8),CAST(EV.LastWorkDate AS DATETIME),112)
+		Else Convert(VARCHAR(8),Cast (CFLS.BeginDate As Date),112)
+	End,																										-- Effective Date (Field5
+	'LOA',																										-- File Action (Field6)
+	'DEN',																										-- File Reason (Field7)
+	Case
+		When Ev.RTWDateTypeCode in ('C','V') Then CONVERT(VARCHAR(8),CAST(Ev.RTWDate AS DATETIME),112) 
+	END,																										-- Return To Work Date (Field8)
+	CASE
+		WHEN Ev.RTWDateTypeCode in ('C') THEN 'Confirmed'
+		WHEN Ev.RTWDateTypeCode in ('V') THEN 'Verified'
+	END,																										-- Return To Work Status (Field9)
+	CONVERT(VARCHAR(8),CAST(Lv.EndDate AS DATETIME),112),														-- End Date (Field10)
+	Lv.PeriodTypeCode																							-- Period Type Code (Field50)
+FROM DataIOFMLEvent Ev
+INNER JOIN DataIOFMLEmployee Emp
+	On Emp.mapJobID = Ev.mapJobID
+	And Emp.PartyID = Ev.EmployeePartyID
+LEFT JOIN DataIOFMLRefReasonForLeave Rfl
+	ON Rfl.ID = Ev.ReasonForLeaveID
+	AND Rfl.mapJobID = @intJobID
+INNER JOIN #TmpLeaveStatusDen CTLS
+	on CTLS.EventID = Ev.EventID
+	AND CTLS.LeaveStatus in ('Denied', 'Approved')
+	AND CTLS.PeriodID = (SELECT MAX(CTLS2.PeriodID)
+						FROM #TmpLeaveStatusDen CTLS2
+						Where CTLS2.EventID = Ev.EventID
+						AND CTLS2.LeaveStatus in ('Denied', 'Approved'))
+INNER JOIN DataIOFMLLeave LV
+	ON LV.mapJobID = Emp.mapJobID
+	AND LV.EventID = Ev.EventID
+	AND LV.PeriodID = CTLS.PeriodID
+left JOIN #LEDDen LEDDen
+	on LEDDen.EventID Like CAST(Ev.EventID as Varchar) + '%'
+Left JOIN #TmpLeaveClassification ETLS
+	on ETLS.EventID = Ev.EventID
+	And ETLS.ClassificationID = Lv.ClassificationID
+INNER JOIN #TmpFullLeave CFLS
+	on CFLS.EventID = Ev.EventID
+	AND CFLS.LeaveStatus in ('Denied', 'Approved')
+	AND CFLS.CurrentLeave = 1
+WHERE	Emp.mapJobID = @intJobID
+	AND ISNULL(Emp.TaxPayerID,'') != ''
+	AND Ev.OpenLeaveIndicatorCode = 'C'
+	AND Ev.RTWDateTypeCode = 'C'
+	AND EV.RTWDate Is Not Null
+	AND Not Exists (Select *
+					From #TmpLeaveStatus ETLS
+					Where ETLS.EventID = LV.EventID
+					AND ETLS.LeaveStatus in ('Approved'))
+	And LEDDen.EventId Is Not Null
+	And Not Exists (Select *
+					From DataIOGeneric D
+					Where D.mapJobId = @intJobID
+					And D.KeyField1 = CAST(Ev.EventID as Varchar) + Cast(LV.PeriodID AS Varchar)
+					And D.KeyField2 = 'LOA'
+					And D.KeyField3 = 'DEN')
 
 Set @varLogMsg = @varLogMsg + ' - ' + Cast (@@RowCount As VarChar(10)) 
 Exec sp_dp_LogDataProcessorState   @intJobID, @intJobRunLogID, 0, @varStoredProc, @varLogMsg 
@@ -2850,7 +3081,7 @@ SELECT DISTINCT
  @intJobID,                         -- mapJobID 
  @intJobRunLogID,                   -- mapJobRunLogID 
  0,									-- mapDirectionFlag 
- @intSystemID,                      -- mapSystemID 
+ @intSystemID,             -- mapSystemID 
  @intClientID,                      -- mapClientID 
  'D',                               -- mapRecordType 
  NULL,                              -- mapActionCode 
@@ -3314,13 +3545,6 @@ Exec sp_dp_LogDataProcessorState   @intJobID, @intJobRunLogID, 0, @varStoredProc
 END Try 
 /********************************************************************************************** 
 **********************************************************************************************/ 
-
-
-
-
-
-
-
  
 Begin Catch 
  
@@ -3349,7 +3573,6 @@ SELECT @varSPName = OBJECT_NAME(@@PROCID)
  
 End Catch 
 End 
-
 go
 dba.stagetodbo
 go

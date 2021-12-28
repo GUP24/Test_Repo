@@ -355,8 +355,6 @@ BEGIN
   RETURN            
 END            
             
-EXEC sp_dp_LogDataProcessorState   @intJobID, @intJobRunLogID, 0, @varStoredProc, @varLogMsg            
-  
 If @historicFile = 1 
 Begin
 
@@ -375,6 +373,9 @@ Begin
 	Drop table #StartDates
 
 End           
+
+Set @varLogMsg = @varLogMsg + ' - ' + Convert (VarChar,@dtPayStart,112) + ' - ' + Convert (VarChar,@dtPayEnd,112)
+EXEC sp_dp_LogDataProcessorState   @intJobID, @intJobRunLogID, 0, @varStoredProc, @varLogMsg            
 
 IF @@ERROR != 0            
  BEGIN            
@@ -591,6 +592,7 @@ FROM DataIOClaim C
 		AND C.mapJobID = CCS.mapJobID
 WHERE C.mapJobID = @intJobID
 	AND CCS.LoginUserName IS NOT NULL
+	and C.ClaimReceiveDate >= @ClaimReceivedStartDate 
 
 
 

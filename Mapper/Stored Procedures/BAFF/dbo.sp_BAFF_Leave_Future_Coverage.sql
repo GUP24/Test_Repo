@@ -1,4 +1,4 @@
-create procedure stage.sp_BAFF_Leave_Future_Coverage
+CREATE PROCEDURE Stage.sp_BAFF_Leave_Future_Coverage
 								(
 								@intEmployersID as int, 
 								@intJobsID 	as int
@@ -142,8 +142,8 @@ RETURN
 ERRORHANDLER:
 	--Get the SP Name
 	SELECT @varSPName = OBJECT_NAME(@@PROCID)
-
-
+	
+	
 
 	-- Store the Error Message in the var
 	SELECT @varMessage = 
@@ -166,7 +166,6 @@ ERRORHANDLER:
 	RAISERROR(@varMessage, 16, 1)
 
 	RETURN
-
-go
-dba.stagetodbo
-go
+GO
+DBA.StagetoDBO
+GO

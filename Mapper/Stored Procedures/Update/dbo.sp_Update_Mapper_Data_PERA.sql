@@ -344,13 +344,32 @@ AND		P.[CampusPersonsID]	IS NOT NULL
 AND		P.[eePersonStatusID]	=	14
 
 
-/******************************************************************
-		Richard W Collins		06/02/2005	Version 2005.08
+--/******************************************************************
+--		Richard W Collins		06/02/2005	Version 2005.08
 				
-		If a member’s PersonStatusId changes to 3 (Retirement) then 
-		do not update the HireDate and AdjustedHireDate by the interface		
+--		If a member’s PersonStatusId changes to 3 (Retirement) then 
+--		do not update the HireDate and AdjustedHireDate by the interface		
 		
-*******************************************************************/
+--*******************************************************************/
+
+--UPDATE	P
+--SET		[HireDate] 						= 	CP.[HireDate],
+--		[AdjustedHireDate] 				= 	CP.[AdjustedHireDate]
+--FROM	Persons50 AS P
+--		INNER JOIN PersonsCampus AS CP	ON 	CP.[mapJobsID] 			= 	P.[mapJobsID]
+--										AND	CP.[EmployersID] 		= 	P.[EmployersID]
+--										AND	CP.[PersonsID] 			= 	ISNULL(P.[CampusPersonsID], 0)
+--WHERE	P.[mapJobsID] = @intJobsID
+--AND		P.[CampusPersonsID]	IS NOT NULL
+--AND		P.[eePersonStatusID]	=	3
+
+
+--IF @@ERROR != 0 
+--	BEGIN
+--		SET @intError = 7
+
+--		GOTO ERRORHANDLER
+--	END	
 
 UPDATE	P
 SET		[HireDate] 						= 	CP.[HireDate],
@@ -361,7 +380,7 @@ FROM	Persons50 AS P
 										AND	CP.[PersonsID] 			= 	ISNULL(P.[CampusPersonsID], 0)
 WHERE	P.[mapJobsID] = @intJobsID
 AND		P.[CampusPersonsID]	IS NOT NULL
-AND		P.[eePersonStatusID]	=	3
+and		(P.eePersonStatusID != 14 or CP.eePersonStatusID != 1)
 
 
 IF @@ERROR != 0 

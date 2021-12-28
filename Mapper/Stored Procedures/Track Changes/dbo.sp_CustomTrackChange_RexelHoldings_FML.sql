@@ -333,8 +333,8 @@ As Begin
 
 	Begin Catch
 
-		--Get the SP name
-		Select @varSPName = object_name(@@procid)
+		--Get the SP Name from the SysObjects Table
+		Select @varSPName = Name From SysObjects Where ID = @@PROCID
 
 		-- Store the Error Message in the var
 		Select @varMessage = 'Error Number is:' + + Cast(ERROR_NUMBER() as varchar) + ';Error Message is: ' + ERROR_MESSAGE() + ';Error At Line:' + Cast(ERROR_LINE() as varchar)
@@ -351,8 +351,8 @@ As Begin
 
 	End Catch
 End
+Go
 
+Exec dba.StageToDBO
+Go
 
-go
-dba.stagetodbo
-go

@@ -1,4 +1,4 @@
-CREATE PROCEDURE stage.sp_clear_mapJobSSISPackageError
+CREATE PROCEDURE [STAGE].[sp_clear_mapJobSSISPackageError]
 (
 	@intJobID int,
 	@intLoadLogID int
@@ -41,7 +41,6 @@ BEGIN CATCH
 	RAISERROR(@varMessage, 16, 1)
 
 END CATCH;
-
-go
-dba.stagetodbo
-go
+GO
+EXEC dba.StageToDBO
+GO

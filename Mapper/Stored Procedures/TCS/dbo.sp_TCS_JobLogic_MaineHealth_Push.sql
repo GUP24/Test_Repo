@@ -1757,6 +1757,17 @@ from #ClaimsWithAmountsWithDisabilityApproveThru
 if @UpdateJobDataConfig = 1
 begin
 
+	delete
+	from mapper_config..mapJobDataConfig
+	where mapJobID = @intJobID
+		and mapJobDataConfigDetailID = @JobDataConfigDetailID
+		and exists (select *
+					from #ClaimsWithAmountsWithDisabilityApproveThru
+							Join #tmpEmpID EID    
+								on EID.EmployeeTaxPayerID = REPLACE(SSN,'-','')   
+									and isnull(EID.WorkWeekScheduledHourQuantity,0) != 0              
+					where #ClaimsWithAmountsWithDisabilityApproveThru.ClaimID = Field1
+					)
 
 	insert into mapper_config..mapJobDataConfig (mapJobDataConfigDetailID, mapClientID, mapJobID, ActiveConfiguration,Field1,Field2)
 	select distinct @JobDataConfigDetailID,

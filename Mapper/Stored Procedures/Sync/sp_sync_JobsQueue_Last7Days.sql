@@ -1,4 +1,4 @@
-CREATE PROCEDURE stage.sp_sync_JobsQueue_Last7Days
+CREATE PROCEDURE [dbo].[sp_sync_JobsQueue_Last7Days]
 				(
 				@intJobsID 	as int
 				)

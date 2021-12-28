@@ -83,6 +83,7 @@ IF ( (ISNULL(@intClearEmailRequests,0) != 0) AND (ISNULL(@intJobStatus,0) = 99) 
  END   
  
 END
+
 go
 dba.stagetodbo
 go

@@ -1,4 +1,4 @@
-CREATE PROCEDURE stage.sp_sync_FileCreator
+CREATE PROCEDURE [dbo].[sp_sync_FileCreator]
 								(
 								@intJobsID 	as int
 								)

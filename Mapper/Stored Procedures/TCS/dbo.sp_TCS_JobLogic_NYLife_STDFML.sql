@@ -48,7 +48,7 @@ As Begin
 	Set @debug = 0
 	*/
 
-	SELECT @sp_name = OBJECT_NAME(@@PROCID)
+	Select @sp_name = Name From SysObjects Where ID = @@PROCID
 
 	Begin Try
 
@@ -70,8 +70,10 @@ As Begin
 
 		Set @reg_value = Null
 
-		Set @reporting_period_End = DateAdd(Day,-1,@run_Date)
-
+		Set @reporting_period_End = Case When Datename (dw,@Run_Date) = 'Saturday'
+										Then DateAdd(Day,-1,@run_Date)
+										Else @run_Date
+									End
 		Set @log_message = @log_message + ' - ' + Cast(@run_Date As VarChar)
 		Exec sp_dp_LogDataProcessorState @map_job_id, @map_queue_id, 0, @sp_name, @log_Message
 
@@ -88,24 +90,6 @@ As Begin
 		Set @archive_queue_id = IsNull(@reg_value,-1)
 
 		Set @log_message = @log_message + Cast(@archive_queue_id As VarChar)
-		Exec sp_dp_LogDataProcessorState @map_job_id, @map_queue_id, 0, @sp_name, @log_Message
-
-		/******************************************************************
-		Create TCS Demo List
-		*******************************************************************/
-		Set @log_message = 'Create TCS Demo List'
-
-		Select
-			H.EmployeeTaxpayerID,
-			H.EmployeeID
-		Into #TmpTCSEmployees
-		From ArchiveDataIOTCSDemoHistory H
-		Inner join mapEmployers E
-			On	e.mapEmployersId = H.mapClientId
-		Where	H.mapClientID = (Select mapEmployersId From mapJobs mj Where mj.mapJobsID = @map_job_id)
-			And H.mapDataChangeDate = (Select Max (mapDataChangeDate) From ArchiveDataIOTCSDemoHistory H2 Where H2.mapJobID = H.mapJobId And H2.EmployeeTaxpayerID = h.EmployeeTaxpayerID)
-
-		Set @log_message = @log_message + ' - ' + Cast(@@RowCount As VarChar)
 		Exec sp_dp_LogDataProcessorState @map_job_id, @map_queue_id, 0, @sp_name, @log_Message
 
 		/******************************************************************
@@ -148,8 +132,6 @@ As Begin
 		Inner Join #TmpClaimStatus T3
 			On	T3.ClaimID = T1.ClaimID
 			And T3.SortOrder = 1
---			And T3.ClaimStatusTypeCode = 'PAYINP'
---			And T3.ClaimStatusTypeCode In ('PAYINP','TERM')
 		Inner Join transf_cra_stdfml_claim CL
 			On	CL.mapJobId = @map_job_id
 			And CL.ClaimId = T1.ClaimId
@@ -186,23 +168,9 @@ As Begin
 		Exec sp_dp_LogDataProcessorState @map_job_id, @map_queue_id, 0, @sp_name, @log_Message
 
 		/******************************************************************
-		Create Leave Classifiaction List
+		Create Leave Classification List
 		*******************************************************************/
-		Set @log_message = 'Create Leave Classifiaction List'
-/*
-		Select
-			LV.EventId,
-			'Paid/Corporate' As LongDescription,
-			Min (LV.BeginDate) As PaidBeginDate
-		Into #TmpClassification
-		From transf_cra_stdfml_leave LV
-		Inner Join transf_cra_stdfml_leave_class CL
-			On CL.mapJobID = LV.mapJobID
-			And CL.ClassificationID = LV.ClassificationID
-		Where	Lv.mapJobID = @map_job_id
-			And CL.LongDescription Like '%Paid/Corporate%'
-		Group By Lv.EventID
-*/
+		Set @log_message = 'Create Leave Classification List'
 
 		Select
 			LV.EventId,
@@ -214,9 +182,17 @@ As Begin
 		Inner Join transf_cra_stdfml_leave_class CL
 			On CL.mapJobID = LV.mapJobID
 			And CL.ClassificationID = LV.ClassificationID
+/*
+		Inner Join transf_cra_stdfml_protection_status LPS
+			On	LPS.mapJobId = Lv.mapJobId
+			And	LPS.EventID = LV.EventID
+			And	LPS.PeriodID = LV.PeriodID
+*/
 		Where	Lv.mapJobID = @map_job_id
 			And CL.LongDescription Like '%Paid/Corporate%'
 			And LV.CurrentStatus = 'Approved'
+--			And (CL.LongDescription Like '%Paid/Corporate%'
+--			or LPS.ProtectionTypeId = 858)
 		Group By Lv.EventID
 
 		Update T
@@ -320,7 +296,7 @@ As Begin
 		Insert Into #STDClaims
 		Select Distinct
 			ME.MemberID,
-			Coalesce (TCSDemo.EmployeeID, TCSInd.EmployeeID, ICI.EmployeeID),
+			Coalesce (TCSInd.EmployeeID, ICI.EmployeeID),
 			ME.NameFirst,
 			ME.NameLast,
 			CL.ClaimID,
@@ -340,7 +316,7 @@ As Begin
 			STDClaim.EventID,
 			CL.IsApproved,
 			CL.OCICurrentStatus,
-			CL.DisabilityCertifyEndDate,
+			IsNull (CL.DisabilityCertifyEndDate,ClaimReceiveDate),
 			RC.BeginRowDate
 		From transf_cra_stdfml_claim CL
 		Inner Join transf_cra_stdfml_member ME
@@ -355,8 +331,6 @@ As Begin
 		Left Join basInsuredClaimInfo ICI
 			On	ICI.mapJobID = CL.mapJobID
 			And ICI.ClaimID = CL.ClaimID
-		Left Outer Join #TmpTCSEmployees TCSDemo
-			On	Replace(ME.SSN,'-','') = TCSDemo.EmployeeTaxPayerID
 		Left Join #TmpReopenClaims RC
 			On	RC.ClaimID = CL.ClaimId
 		Left Join transf_cra_stdfml_event EV
@@ -366,7 +340,7 @@ As Begin
 			On	CD.mapJobID = CL.mapJobId
 			And CD.SourceClaimID = CL.ClaimId
 		Where	CL.mapJobID = @map_job_id
-			And Replace(ME.SSN,'-','') <> Coalesce (TCSDemo.EmployeeID, TCSInd.EmployeeID, ICI.EmployeeID)
+			And Replace(ME.SSN,'-','') <> Coalesce (TCSInd.EmployeeID, ICI.EmployeeID)
 
 		Set @log_message = @log_message + ' - ' + Cast(@@RowCount As VarChar)
 		Exec sp_dp_LogDataProcessorState @map_job_id, @map_queue_id, 0, @sp_name, @log_Message
@@ -459,7 +433,7 @@ As Begin
 
 		Insert Into #FMLEvents
 		Select Distinct
-			Coalesce (TCSDemo.EmployeeID, TCSInd.EmployeeID, ICI.EmployeeID),
+			Coalesce (TCSInd.EmployeeID, ICI.EmployeeID, EM.EmployeeID),
 			EM.LastName,
 			EM.FirstName,
 			LV.EventID,
@@ -530,12 +504,18 @@ As Begin
 		Left Join basInsuredClaimInfo ICI
 			On	ICI.mapJobID = LV.mapJobID
 			And ICI.ClaimID = CL.ClaimID
-		Left Outer Join #TmpTCSEmployees TCSDemo
-			On	Replace(EM.TaxPayerID,'-','') = TCSDemo.EmployeeTaxPayerID
+		Left Join transf_cra_stdfml_protection_status LPS
+			On	LPS.mapJobId = Lv.mapJobId
+			And	LPS.EventID = Lv.EventID
+			And	LPS.PeriodID = LV.PeriodID
+		Left Join DataIOFMLRefLeaveProtectionType LPT
+			On	LPT.mapJobId = Lv.mapJobId
+			And LPT.ProtectionTypeId = LPS.ProtectionTypeId
 		Where	LV.mapJobID=@map_job_id
 			And LV.PeriodTypeCode = 'FULL'
-			And Replace(EM.TaxPayerID,'-','') <> Coalesce (TCSDemo.EmployeeID, TCSInd.EmployeeID, ICI.EmployeeID)
-
+			And Replace(EM.TaxPayerID,'-','') <> Coalesce (TCSInd.EmployeeID, ICI.EmployeeID, EM.EmployeeID)
+			And IsNull (LPT.LongDescription,'') <> 'NY State DBL/PFL Combined'
+			And LPS.ProtectionTypeid <>  1008
 		Set @log_message = @log_message + ' - ' + Cast(@@RowCount As VarChar)
 
 		Update F
@@ -654,7 +634,6 @@ As Begin
 		Where	CL.OCICurrentStatus <> 'Closed'
 			And CL.IsApproved=1
 			And CL.PayGroup='001'
---			And CL.MaternityClaim=0
 			And IsNull (Comp.ComponentCode,'') <> 'RBB'
 
 
@@ -724,7 +703,6 @@ As Begin
 		Where	CL.OCICurrentStatus = 'Closed'
 			And FML.CurrentStatus = 'Approved'
 			And FML.ConfirmedRTWDate Is Null
---			And CL.MaternityClaim=0
 
 		Set @log_message = @log_message + ' - ' + Cast(@@RowCount As VarChar)
 		Exec sp_dp_LogDataProcessorState @map_job_id, @map_queue_id, 0, @sp_name, @log_Message
@@ -794,7 +772,7 @@ As Begin
 		Where	CL.DisabilityBeginDate > '12/31/2012'
 			And CMP.AdviceToPayServiceBenefitPercent = '1.00'
 			And CL.IsApproved=1
-			And CMP.BeginDate <= CL.ApprovedThroughDate
+			And Case When CMP.EndDate >= CL.ReopenDate And CMP.BeginDate <= CL.ReopenDate Then IsNull (CL.ReopenDate,CMP.BeginDate) Else CMP.BeginDate End <= CL.ApprovedThroughDate
 			And CL.MaternityClaim = 0
 
 		Set @log_message = @log_message + ' - ' + Cast(@@RowCount As VarChar)
@@ -832,7 +810,7 @@ As Begin
 		Where	CL.DisabilityBeginDate > '12/31/2012'
 			And CMP.AdviceToPayServiceBenefitPercent = '1.00'
 			And CL.IsApproved=1
-			And CMP.BeginDate <= CL.ApprovedThroughDate
+			And Case When CMP.EndDate >= CL.ReopenDate And CMP.BeginDate <= CL.ReopenDate Then IsNull (CL.ReopenDate,CMP.BeginDate) Else CMP.BeginDate End <= CL.ApprovedThroughDate
 			And CL.MaternityClaim = 1
 
 		Set @log_message = @log_message + ' - ' + Cast(@@RowCount As VarChar)
@@ -874,7 +852,7 @@ As Begin
 		Where	CL.DisabilityBeginDate > '12/31/2012'
 			And CMP.AdviceToPayServiceBenefitPercent = '0.75'
 			And CL.IsApproved=1
-			And CMP.BeginDate <= CL.ApprovedThroughDate
+			And Case When CMP.EndDate >= CL.ReopenDate And CMP.BeginDate <= CL.ReopenDate Then IsNull (CL.ReopenDate,CMP.BeginDate) Else CMP.BeginDate End <= CL.ApprovedThroughDate
 			And IsNull (Comp.ComponentCode,'') <> 'RBB'
 
 		Set @log_message = @log_message + ' - ' + Cast(@@RowCount As VarChar)
@@ -897,7 +875,7 @@ As Begin
 			FML.EventID,
 			'ZG',
 			Case When (FML.ClassificationEventStartDate <'01/01/2013') Then '01' Else RSN.ZGCode End,
-			Case When ReasonForLeaveDescription In ('NEWBORN/MOTHER','NEWBORN/PATERNITY') Then CL.PaidBeginDate
+			Case When ReasonForLeaveDescription In ('NEWBORN/MOTHER','NEWBORN/PATERNITY','Newborn Mother','Newborn Paternity') Then CL.PaidBeginDate
 				Else FML.ClassificationEventStartDate
 			End,
 			FML.EmployeeID ,
@@ -909,10 +887,8 @@ As Begin
 			And RSN.ZGCode Is NOT Null
 		Left Join #TmpClassification CL
 			On CL.EventID = FML.EventID
-		Where	/*FML.ClassificationEventStartDate <= @reporting_period_End
-			And */FML.CurrentStatus = 'Approved'
-			And (ReasonForLeaveDescription Not In ('NEWBORN/MOTHER','NEWBORN/PATERNITY') or CL.LongDescription Like '%Paid/Corporate%')
---			And (ReasonForLeaveDescription <> 'NEWBORN/MOTHER' or CL.LongDescription Like '%Paid/Corporate%')
+		Where	FML.CurrentStatus = 'Approved'
+			And (ReasonForLeaveDescription Not In ('NEWBORN/MOTHER','NEWBORN/PATERNITY','Newborn Mother','Newborn Paternity') or CL.LongDescription Like '%Paid/Corporate%')
 
 		Set @log_message = @log_message + ' - ' + Cast(@@RowCount As VarChar)
 		Exec sp_dp_LogDataProcessorState @map_job_id, @map_queue_id, 0, @sp_name, @log_Message
@@ -934,7 +910,7 @@ As Begin
 			FML.EventID,
 			'ZI',
 			RSN.ZICode,
-			Case When ReasonForLeaveDescription In ('NEWBORN/MOTHER','NEWBORN/PATERNITY') And TC.LongDescription Like '%Paid/Corporate%' Then
+			Case When ReasonForLeaveDescription In ('NEWBORN/MOTHER','NEWBORN/PATERNITY','Newborn Mother','Newborn Paternity') And TC.LongDescription Like '%Paid/Corporate%' Then
 				TC.PaidEndDate
 			Else
 				FML.EventStartDate
@@ -952,11 +928,11 @@ As Begin
 		Where	DateDiff (dd,FML.EventStartDate,FML.EventEndDate) > 4
 			And FML.CurrentStatus = 'Approved'
 			And FML.STDClaimID Is Null
-			And (	 FML.ReasonForLeaveDescription='NEWBORN/MOTHER'
-				 or (FML.ReasonForLeaveDescription NOT IN ('NEWBORN/PATERNITY') And FML.EventStartDate <=@reporting_period_End))
+			And (	 FML.ReasonForLeaveDescription Like 'NEWBORN%MOTHER'
+				 or (FML.ReasonForLeaveDescription Not Like 'NEWBORN%PATERNITY' And FML.EventStartDate <=@reporting_period_End))
 			And RSN.ZICode Is Not Null
 			And (FML.ConfirmedRTWDate Is Null
-				 or Case When ReasonForLeaveDescription In ('NEWBORN/MOTHER','NEWBORN/PATERNITY') And TC.LongDescription Like '%Paid/Corporate%' Then
+				 or Case When ReasonForLeaveDescription In ('NEWBORN/MOTHER','NEWBORN/PATERNITY','Newborn Mother','Newborn Paternity') And TC.LongDescription Like '%Paid/Corporate%' Then
 						TC.PaidEndDate
 					Else
 						FML.EventStartDate
@@ -993,9 +969,8 @@ As Begin
 			On	CL.ClaimId = FML.STDClaimID
 		Where	FML.ConfirmedRTWDate Is Not Null
 			And FML.STDClaimID Is Null
-			And FML.ReasonForLeaveDescription <> 'NEWBORN/PATERNITY'
+			And FML.ReasonForLeaveDescription Not Like 'NEWBORN%PATERNITY'
 			And FML.CurrentStatus = 'Approved'
---			And FML.ReasonForLeaveID Not In (16,33)
 
 		Set @log_message = @log_message + ' - ' + Cast(@@RowCount As VarChar)
 		Exec sp_dp_LogDataProcessorState @map_job_id, @map_queue_id, 0, @sp_name, @log_Message
@@ -1074,8 +1049,6 @@ As Begin
 			On	CL.ClaimId=Comp.ClaimID And Comp.ComponentCode='RBB'
 		Where	ACT.ActionOrder=1
 			And ACT.ActionType='ZG'
---			And (	(CL.MaternityClaim=0 And FML.ConfirmedRTWDate Is Not Null)
---				 or (Comp.ClaimID Is Not Null And FML.EventID Is Not Null And CL.MaternityClaim=0 And FML.RTWDate Is Not Null))
 			And (	(FML.ConfirmedRTWDate Is Not Null)
 				 or (Comp.ClaimID Is Not Null And FML.EventID Is Not Null And FML.RTWDate Is Not Null))
 
@@ -1104,7 +1077,6 @@ As Begin
 			FML.FirstName,
 			FML.LastName
 		From #FMLEvents FML
---		Inner Join (Select ClaimOrEventID, ActionType,BeginDate, ROW_NUMBER() Over (Partition By ClaimOrEventID Order By BeginDate Desc) As "ActionOrder" From #Actions) ACT
 		Inner Join (Select ClaimOrEventID, ActionType,BeginDate, ROW_NUMBER() Over (Partition By ClaimOrEventID Order By BeginDate Desc) As "ActionOrder" From #Actions Where ActionType <> 'ZJ') ACT
 			On	ACT.ClaimOrEventID = FML.EventID
 		Inner Join CARNYLifeReasonCodes RSN
@@ -1112,11 +1084,6 @@ As Begin
 			And RSN.ZHCode Is NOT Null
 		Where	ACT.ActionOrder=1
 			And ACT.ActionType='ZG'
-/*
-			And (	(FML.ConfirmedRTWDate Is Not Null and FML.ReasonForLeaveDescription Not In ('NEWBORN/PATERNITY'))
-				 or (FML.ConfirmedRTWDate Is Null And FML.ReasonForLeaveDescription In ('NEWBORN/PATERNITY'))
-				 or (FML.ConfirmedRTWDate Is Not Null And FML.ReasonForLeaveDescription In ('NEWBORN/PATERNITY') And DateDiff (dd,FML.ConfirmedRTWDate,FML.EventStartDate) < 7))
-*/
 			And FML.ConfirmedRTWDate Is Not Null
 			And FML.CurrentStatus = 'Approved'
 

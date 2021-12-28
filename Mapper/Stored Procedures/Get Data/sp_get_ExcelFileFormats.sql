@@ -1,4 +1,4 @@
-Create Procedure stage.sp_get_ExcelFileFormats      
+Create Procedure [dbo].[sp_get_ExcelFileFormats]      
  (      
  @iEmpID int,    
  @iJobID int    
@@ -41,3 +41,7 @@ Where FC.mapJobsId = @iJobID
   
 RETURN    
 END 
+
+go
+dba.stagetodbo
+go

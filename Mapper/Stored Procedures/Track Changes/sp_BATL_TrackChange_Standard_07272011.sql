@@ -1,4 +1,4 @@
-CREATE PROCEDURE stage.sp_BATL_TrackChange_Standard_07272011    
+CREATE PROCEDURE [dbo].[sp_BATL_TrackChange_Standard_07272011]    
         (      
           @intClientID   as int,       
           @intJobID    as int,   

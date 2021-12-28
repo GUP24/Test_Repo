@@ -1,16 +1,4 @@
-/****** Object:  Stored Procedure dbo.sp_update_mapJobsFTP_GetFileName_Bombardier    Script Date: 2002-06-06 3:46:49 PM ******/
-if exists (select * from sysobjects where id = object_id(N'[dbo].[sp_update_mapJobsFTP_GetFileName_Bombardier]') and OBJECTPROPERTY(id, N'IsProcedure') = 1)
-drop procedure [dbo].[sp_update_mapJobsFTP_GetFileName_Bombardier]
-GO
-
-SET QUOTED_IDENTIFIER  ON    SET ANSI_NULLS  ON 
-GO
-
-/****** Object:  Stored Procedure dbo.sp_update_mapJobsFTP_GetFileName_Bombardier    Script Date: 2002-06-06 3:46:49 PM ******/
-
-
-/****** Object:  Stored Procedure dbo.sp_update_mapJobsFTP_GetFileName_Bombardier    Script Date: 4/18/2002 5:07:00 PM ******/
-CREATE procedure [dbo].[sp_update_mapJobsFTP_GetFileName_Bombardier] (	@intEmployersID AS int, 
+CREATE procedure  stage.eeMapper.[sp_update_mapJobsFTP_GetFileName_Bombardier] (	@intEmployersID AS int, 
 																		@intJobsID 		AS int)
 
 as
@@ -104,8 +92,7 @@ END
 
 
 
-GO
 
-SET QUOTED_IDENTIFIER  OFF    SET ANSI_NULLS  ON 
-GO
-
+go
+dba.stagetodbo
+go

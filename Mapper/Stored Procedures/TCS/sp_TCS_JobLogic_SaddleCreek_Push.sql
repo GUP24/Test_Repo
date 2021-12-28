@@ -297,6 +297,13 @@ Notes :
 			On	RL.mapJobID = Ev.mapJobID
 			and RL.Id = Ev.ReasonForLeaveId
 		Where	Ev.mapJobId = @intJobID
+			And IA.ReportDate = (Select Max (ReportDate) From DataIOFMLLeaveIntermittentAbsence IA2
+									Where IA2.mapJobId = IA.mapJobId
+										And IA2.EventId = IA.EventId
+										And IA2.PeriodId = IA.PeriodId
+										And IA2.BeginDate = IA.BeginDate
+										And IA2.EndDate = IA.EndDate
+										And IA2.HoursAbsentQuantity = IA.HoursAbsentQuantity)
 			And Cast (IA.EndDate As DateTime) >= @PeriodBeginDate
 			And Cast (IA.BeginDate As DateTime) <= @PeriodEndDate
 

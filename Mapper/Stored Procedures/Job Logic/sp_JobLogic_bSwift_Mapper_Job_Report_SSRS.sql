@@ -1,5 +1,5 @@
       
-CREATE PROCEDURE stage.sp_JobLogic_bSwift_Mapper_Job_Report_SSRS      
+CREATE PROCEDURE [dbo].[sp_JobLogic_bSwift_Mapper_Job_Report_SSRS]      
       
     
       
@@ -40,3 +40,6 @@ WHERE MJ.JobName NOT LIKE '%test%' AND MJ.JobName NOT LIKE '%X01%' AND MJQ.Sched
       
 END     
 
+go
+dba.stagetodbo
+go

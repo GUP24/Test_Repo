@@ -1,4 +1,4 @@
-create procedure stage.sp_DataIO_Format_Member_Aramark
+create procedure [dbo].[sp_DataIO_Format_Member_Aramark]
        (  
         @intClientID       int,  
         @intJobID          int 

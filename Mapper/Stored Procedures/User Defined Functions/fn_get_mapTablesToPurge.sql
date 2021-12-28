@@ -1,5 +1,5 @@
 
-CREATE FUNCTION stage.fn_get_mapTablesToPurge
+CREATE FUNCTION [dbo].[fn_get_mapTablesToPurge]
 (
 	-- Add the parameters for the function here
 	@intJobID int	 

@@ -1,4 +1,4 @@
-CREATE PROCEDURE stage.sp_DataIO_Move_DWVB_to_DataIO_All  
+CREATE PROCEDURE [dbo].[sp_DataIO_Move_DWVB_to_DataIO_All]  
        (  
         @intClientID  int,  
         @intJobID    int,  

@@ -231,7 +231,7 @@ END
 EXEC sp_ec_terminationdate 					@intJobsID, @vcTableName, 'TerminationDate'
 -- EXEC sp_ec_rehiredate 						@intJobsID, @vcTableName, 'AdjustedHireDate'
 EXEC sp_ec_retirementdate 					@intJobsID, @vcTableName, 'RetirementDate'
-EXEC sp_ec_leaveofabsencedate 				@intJobsID, @vcTableName, 'LeaveOfAbsenceDate'
+--EXEC sp_ec_leaveofabsencedate 				@intJobsID, @vcTableName, 'LeaveOfAbsenceDate'
 EXEC sp_ec_deathdate 						@intJobsID, @vcTableName, 'DeathDate'
 
 -- phone check
@@ -241,16 +241,16 @@ EXEC sp_ec_phone 							@intJobsID, @vcTableName, 'CellularPhone'
 EXEC sp_ec_phone 							@intJobsID, @vcTableName, 'Fax'
 
 -- Illogical Date Condition
-EXEC sp_ec_IllogicalDateCondition_DOB_HireDate			@intJobsID, @vcTableName, 'DateOfBirth', 		'HireDate'
-EXEC sp_ec_IllogicalDateCondition_HireDate_ClassDate	@intJobsID, @vcTableName, 'HireDate', 			'ClassDate'
-EXEC sp_ec_IllogicalDateCondition_HireDate_TermDate		@intJobsID, @vcTableName, 'HireDate', 			'TerminationDate'
-EXEC sp_ec_IllogicalDateCondition_HireDate_RetireDate	@intJobsID, @vcTableName, 'HireDate', 			'RetirementDate'
-EXEC sp_ec_IllogicalDateCondition_HireDate_LOADate		@intJobsID, @vcTableName, 'HireDate', 			'LeaveOfAbsenceDate'
-EXEC sp_ec_IllogicalDateCondition_HireDate_DeathDate	@intJobsID, @vcTableName, 'HireDate', 			'DeathDate'
-EXEC sp_ec_IllogicalDateCondition_LOADate_TermDate		@intJobsID, @vcTableName, 'LeaveOfAbsenceDate', 'TerminationDate'
-EXEC sp_ec_IllogicalDateCondition_LOADate_DeathDate		@intJobsID, @vcTableName, 'LeaveOfAbsenceDate', 'DeathDate'
-EXEC sp_ec_IllogicalDateCondition_LOADate_RetireDate 	@intJobsID, @vcTableName, 'LeaveOfAbsenceDate', 'RetirementDate'
-EXEC sp_ec_IllogicalDateCondition_LOADate_LOARetDate 	@intJobsID, @vcTableName, 'LeaveOfAbsenceDate', 'LeaveOfAbsenceReturnDate'
+--EXEC sp_ec_IllogicalDateCondition_DOB_HireDate			@intJobsID, @vcTableName, 'DateOfBirth', 		'HireDate'
+--EXEC sp_ec_IllogicalDateCondition_HireDate_ClassDate	@intJobsID, @vcTableName, 'HireDate', 			'ClassDate'
+--EXEC sp_ec_IllogicalDateCondition_HireDate_TermDate		@intJobsID, @vcTableName, 'HireDate', 			'TerminationDate'
+--EXEC sp_ec_IllogicalDateCondition_HireDate_RetireDate	@intJobsID, @vcTableName, 'HireDate', 			'RetirementDate'
+--EXEC sp_ec_IllogicalDateCondition_HireDate_LOADate		@intJobsID, @vcTableName, 'HireDate', 			'LeaveOfAbsenceDate'
+--EXEC sp_ec_IllogicalDateCondition_HireDate_DeathDate	@intJobsID, @vcTableName, 'HireDate', 			'DeathDate'
+--EXEC sp_ec_IllogicalDateCondition_LOADate_TermDate		@intJobsID, @vcTableName, 'LeaveOfAbsenceDate', 'TerminationDate'
+--EXEC sp_ec_IllogicalDateCondition_LOADate_DeathDate		@intJobsID, @vcTableName, 'LeaveOfAbsenceDate', 'DeathDate'
+--EXEC sp_ec_IllogicalDateCondition_LOADate_RetireDate 	@intJobsID, @vcTableName, 'LeaveOfAbsenceDate', 'RetirementDate'
+--EXEC sp_ec_IllogicalDateCondition_LOADate_LOARetDate 	@intJobsID, @vcTableName, 'LeaveOfAbsenceDate', 'LeaveOfAbsenceReturnDate'
 EXEC sp_ec_IllogicalDateCondition_RetireDate_DeathDate 	@intJobsID, @vcTableName, 'RetirementDate',	 	'DeathDate'
 
 -- Status change
@@ -275,7 +275,7 @@ ELSE
 
 
 -- Leave of Absence Status without LOA Date 
-EXEC sp_ec_LOA_LOADate 						@intJobsID, @vcTableName
+--EXEC sp_ec_LOA_LOADate 						@intJobsID, @vcTableName
 
 -- Salary Records missing TD #1543
 EXEC sp_ec_SalaryMissing					@intJobsID, @vcTableName

@@ -1,12 +1,4 @@
-SET QUOTED_IDENTIFIER  ON    SET ANSI_NULLS  ON 
-GO
-
-/****** Object:  Stored Procedure dbo.sp_ec_isdate    Script Date: 4/5/2002 10:25:40 AM ******/
-if exists (select * from sysobjects where id = object_id(N'[dbo].[sp_ec_isdate]') and OBJECTPROPERTY(id, N'IsProcedure') = 1)
-drop procedure [dbo].[sp_ec_isdate]
-GO
-
-CREATE PROCEDURE [dbo].[sp_ec_isdate]
+CREATE PROCEDURE  stage.eeMapper.[sp_ec_isdate]
 	@iJobID 			int,
 	@vcTableName 		VARCHAR(30),
     @vcColName 			VARCHAR(50),
@@ -151,8 +143,7 @@ ERRORHANDLER:
 	RETURN
 
 
-GO
 
-SET QUOTED_IDENTIFIER  OFF    SET ANSI_NULLS  ON 
-GO
-
+go
+dba.stagetodbo
+go

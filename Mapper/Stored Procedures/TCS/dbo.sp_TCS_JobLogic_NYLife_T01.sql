@@ -21,7 +21,7 @@ Returns :   None
               
 Authors : Jay Buckley 05/20/2013   QC# 143394          
               
-History:              
+History:  Gopala 04/08/2019	#TASK0333063	Added Coverage delete logic for Cust <> NYL
              
 Notes:              
              
@@ -162,8 +162,9 @@ Set Cov.EmployeeID = Demo.EmployeeID,
  cov.CustomerNumber = demo.CustomerNumber        
 FROM DataIOTCSCoverage Cov          
  inner join DATAIOTCSDemo demo          
-  on (demo.EmployeeTaxpayerID = cov.EmployeeID        
-   AND demo.mapDirectionFlag = 0)          
+  on	demo.mapJobId = cov.mapJobId
+   And demo.EmployeeTaxpayerID = cov.EmployeeID        
+   AND demo.mapDirectionFlag = 0
 WHERE cov.mapClientID = @intClientID        
  AND cov.mapJobID = @intJobID      
     AND cov.mapDirectionFlag = 0        
@@ -177,6 +178,27 @@ IF @@ERROR != 0
  END         
         
 /******************************************************************              
+  Delete Coverage records that are not 330948994
+*******************************************************************/               
+SET @varLogMsg = 'Delete Coverage records that are not 330948994'               
+          
+Delete        
+from DataIOTCSCoverage    
+WHERE mapJobID = @intJobID       
+ and mapClientID = @intClientID
+ and CustomerNumber <> 330948994      
+ and mapDirectionFlag = 0      
+       
+EXEC sp_dp_LogDataProcessorState   @intJobID, @intJobRunLogID, 0, @varSPName, @varLogMsg        
+      
+IF @@ERROR != 0         
+ BEGIN        
+  SET  @intError = 1        
+  GOTO  ERRORHANDLER        
+ END        
+        
+        
+/******************************************************************              
   Upodate EEID and Customer Number on FMLA1      
 *******************************************************************/      
 SET @varLogMsg = 'Update EEID on FMLA1'               
@@ -186,8 +208,9 @@ Set FML1.EmployeeID = Demo.EmployeeID,
  FML1.CustomerNumber = Demo.CustomerNumber         
 FROM DataIOTCSFMLA1 FML1          
  inner join DATAIOTCSDemo demo          
-  on (FML1.EmployeeID = demo.EmployeeTaxpayerID        
-   AND demo.mapDirectionFlag = 0)         
+  on FML1.mapJobID = demo.mapJobID
+   And FML1.EmployeeID = demo.EmployeeTaxpayerID        
+   AND demo.mapDirectionFlag = 0     
 WHERE FML1.mapClientID = @intClientID        
  AND FML1.mapJobID = @intJobID      
     AND FML1.mapDirectionFlag = 0         
@@ -210,8 +233,9 @@ Set FML2.EmployeeID = Demo.EmployeeID,
  FML2.CustomerNumber = Demo.CustomerNumber         
 FROM DataIOTCSFMLA2 FML2          
  inner join DATAIOTCSDemo demo          
-  on (FML2.EmployeeID = demo.EmployeeTaxpayerID        
-   AND demo.mapDirectionFlag = 0)         
+  on FML2.mapJobID = demo.mapJobID
+   And FML2.EmployeeID = demo.EmployeeTaxpayerID        
+   AND demo.mapDirectionFlag = 0
 WHERE FML2.mapClientID = @intClientID        
  AND FML2.mapJobID = @intJobID      
     AND FML2.mapDirectionFlag = 0         

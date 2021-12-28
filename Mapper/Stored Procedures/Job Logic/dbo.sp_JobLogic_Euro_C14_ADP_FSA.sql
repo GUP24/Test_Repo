@@ -1,12 +1,12 @@
-CREATE PROCEDURE stage.sp_JobLogic_Euro_C14_ADP_FSA
-	( 
-		@intEmployersID  	as int, 
-		@intJobsID    		as int, 
-		@intLogLoadID  		as int, 
-		@intTestMode  		as int, 
-		@intAuditMode  		as int, 
-		@intTrackChanges	as int 
-	) 
+CREATE PROCEDURE [Stage].[sp_JobLogic_Euro_C14_ADP_FSA]
+	(  
+		@intEmployersID  	as int,   
+		@intJobsID    		as int,  
+		@intLogLoadID  		as int,  
+		@intTestMode  		as int,  
+		@intAuditMode  		as int,  
+		@intTrackChanges	as int  
+	)  
 
 AS
 
@@ -354,7 +354,6 @@ WHERE	DO.[mapJobsID] = @intJobsID
 AND		ISNULL(DO.[HireDate], '') = ISNULL(DO.[Re-HireDate], '')
 
 
-
 IF @@ERROR != 0 
 	BEGIN
 		SET		@intError = 10
@@ -597,7 +596,7 @@ IF @intTrackChanges = 1
 								END,                                                 -- [PayrollCycle]
 								ADOEI.[EmployeePIN],                                                  -- [EmployeePIN]
 								ADOEI.[ProductBAFFCode],                                              -- [ProductBAFFCode]
-								ADOEI.[OptionBAFFCode],                                  -- [OptionBAFFCode]
+								ADOEI.[OptionBAFFCode],                                               -- [OptionBAFFCode]
 								ADOEI.[CoverageLevelBAFFCode],                                        -- [CoverageLevelBAFFCode]
 								ADOEI.[AdditionalInformation],                                        -- [AdditionalInformation]
 								ADOEI.[CampusProductsID],                                             -- [CampusProductsID]
@@ -744,7 +743,7 @@ IF @intTrackChanges = 1
 								ADOEO.[DependentsMapperID],                                           -- [DependentsMapperID]
 								ADOEO.[MapperID],                                                     -- [MapperID]
 								ADOEO.[RecordType],                                                   -- [RecordType]
-								ADOEO.[SocialSecurity],         -- [SocialSecurity]
+								ADOEO.[SocialSecurity],                                               -- [SocialSecurity]
 								ADOEO.[EmployeeId],                                                   -- [EmployeeId]
 								ADOEO.[OrgCode1],                                                     -- [OrgCode1]
 								ADOEO.[OrgCode2],                                                     -- [OrgCode2]
@@ -1294,7 +1293,7 @@ INSERT	INTO DataOutActivisionC09ADPFSABF
 				CAST(@iTotARecord AS varchar),                                             -- [NumberofARecords]
 				'0',                                             -- [NumberofCRecords]
 				'0',                                             -- [NumberofPRecords]
-				'0',         -- [NumberofDRecords]
+				'0',                                             -- [NumberofDRecords]
 				'0',                                         -- [TotalvalueofCRecords]
 				'0',                                         -- [TotalValueofPRecords]
 				'0',                                             -- [NumberofLRecords]
@@ -1349,9 +1348,9 @@ RETURN
 
 ERRORHANDLER:
 	--Get the SP Name
-SELECT @varSPName = OBJECT_NAME(@@PROCID)
-
-
+	Select @varSPName = OBJECT_NAME(@@PROCID)
+	
+	
 
 	-- Store the Error Message in the var
 	SELECT @varMessage = 
@@ -1372,7 +1371,3 @@ SELECT @varSPName = OBJECT_NAME(@@PROCID)
 	RAISERROR(@varMessage, 16, 1)
 
 	RETURN
-
-go
-dba.stagetodbo
-go

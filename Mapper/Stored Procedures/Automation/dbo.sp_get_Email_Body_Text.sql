@@ -283,7 +283,7 @@ ELSE
    BEGIN  
     DECLARE @vcText    varchar(2000)  
     DECLARE @ieeEmailTypesID int  
-    DECLARE @vcContent   varchar(8000)  
+    DECLARE @vcContent   varchar(max)  
     DECLARE @iActive   int  
   
   

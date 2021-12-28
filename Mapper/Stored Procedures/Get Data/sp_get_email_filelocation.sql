@@ -1,4 +1,4 @@
-CREATE PROCEDURE stage.sp_get_email_filelocation
+CREATE PROCEDURE [dbo].[sp_get_email_filelocation]
 	(
 		@intmapJobsId as int
 	)

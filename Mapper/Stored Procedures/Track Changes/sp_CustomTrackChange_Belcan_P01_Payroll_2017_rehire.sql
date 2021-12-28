@@ -1,4 +1,4 @@
-CREATE PROCEDURE [stage].[sp_CustomTrackChange_Belcan_P01_Payroll_2017_rehire]                                                                                                                        
+CREATE PROCEDURE [dbo].[sp_CustomTrackChange_Belcan_P01_Payroll_2017_rehire]                                                                                                                        
       (                                                                                                                        
        @intClientID    as int,                                                                                                                        
        @intJobID      as int,                                                                                                                        
@@ -551,3 +551,6 @@ END TRY
  
 
 
+go
+dba.stagetodbo
+go

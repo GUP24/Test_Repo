@@ -1,12 +1,12 @@
-CREATE PROCEDURE stage.sp_JobLogic_NISD_S02_Pending_EOI
-	( 
-		@intEmployersID  	as int, 
-		@intJobsID    		as int, 
-		@intLogLoadID  		as int, 
-		@intTestMode  		as int, 
-		@intAuditMode  		as int, 
-		@intTrackChanges	as int 
-	) 
+CREATE PROCEDURE [Stage].[sp_JobLogic_NISD_S02_Pending_EOI]
+	(  
+		@intEmployersID  	as int,   
+		@intJobsID    		as int,  
+		@intLogLoadID  		as int,  
+		@intTestMode  		as int,  
+		@intAuditMode  		as int,  
+		@intTrackChanges	as int  
+	)  
 
 AS
 
@@ -24,7 +24,7 @@ Returns :   None
 
 Authors	:	Thuy Bui			08/31/2006
 
-History:	Thuy Bui			09/26/2005		Nuchada Prypriroonrojn <nprypiroonrojn>, 9/26/2005: 
+History:	Thuy Bui			09/26/2005		Nuchada Prypriroonrojn <nprypiroonrojn>, 9/26/2005:  
 												Please make the following changes:
 													1) field # 23 Salary Mode default to "1"
 													2) Salary and Volume fields must be the whole dolloar amount - remove the last two digits. i.e. volume = $12,345.05, then send 12345.
@@ -821,9 +821,9 @@ RETURN
 
 ERRORHANDLER:
 	--Get the SP Name
-SELECT @varSPName = OBJECT_NAME(@@PROCID)
-
-
+	Select @varSPName = OBJECT_NAME(@@PROCID)
+	
+	
 
 	-- Store the Error Message in the var
 	SELECT @varMessage = 
@@ -844,7 +844,3 @@ SELECT @varSPName = OBJECT_NAME(@@PROCID)
 	RAISERROR(@varMessage, 16, 1)
 
 	RETURN
-
-go
-dba.stagetodbo
-go

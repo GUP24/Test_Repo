@@ -1,4 +1,4 @@
-create procedure stage.sp_CustomJobLogic_GBOPHB_S21
+create procedure [dbo].[sp_CustomJobLogic_GBOPHB_S21]
       (
        @intClientID    as int,
        @intJobID      as int,

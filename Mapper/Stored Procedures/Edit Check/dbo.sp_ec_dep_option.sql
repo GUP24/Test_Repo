@@ -1,4 +1,4 @@
-CREATE PROCEDURE  stage.sp_ec_dep_option
+CREATE PROCEDURE stage.sp_ec_dep_option
 	@intEmpID 		int,
 	@intJobsID 		int,
 	@varTableName 	VARCHAR(50),

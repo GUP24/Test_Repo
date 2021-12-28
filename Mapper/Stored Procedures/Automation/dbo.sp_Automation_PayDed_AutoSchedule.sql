@@ -1,4 +1,4 @@
-CREATE PROCEDURE stage.sp_Automation_PayDed_AutoSchedule
+CREATE PROCEDURE [STAGE].[sp_Automation_PayDed_AutoSchedule]
 	(
 		@intJobID int,
 		@intClientID int
@@ -130,7 +130,6 @@ BEGIN CATCH
 	RAISERROR(@varMessage, 16, 1)
 
 END CATCH
-
-go
-dba.stagetodbo
-go
+GO
+EXEC DBA.StageToDBO
+GO

@@ -109,4 +109,5 @@ ERRORHANDLER:
 
 	RETURN
 GO
-
+Exec DBA.StagetoDBO
+GO

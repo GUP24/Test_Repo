@@ -1,4 +1,4 @@
-Create Procedure [stage].[sp_FC_get_FileCreator_Paramaters_MSKCC]
+Create Procedure stage.sp_FC_get_FileCreator_Paramaters_MSKCC
 (
 	@intJobsID int,
 	@BurstSP VarChar (max)
@@ -38,12 +38,12 @@ Begin
 		And mapRecordType = 'DT'
 		And mapDirectionFlag = 0
 		And mapErrorCode Is Null
-		And D.Field50 Is Not Null
 	Where	mapJobsID = @intJobsID
 		And	MFC.mapFileCreatorStandardID IS NULL
 		And	MFC.mapFileFormatsID IS NOT NULL
 		And	ISNULL(MFC.[ActiveFileCreatorStep],0) = 1
 		And MFC.BurstSP = @BurstSP
+		And dbo.mapValidEmail (D.Field50) = 1
 
 	Union All
 
@@ -74,12 +74,12 @@ Begin
 		And mapRecordType = 'DT'
 		And mapDirectionFlag = 0
 		And mapErrorCode Is Null
-		And D.Field51 Is Not Null
 	Where	mapJobsID = @intJobsID
 		And	MFC.mapFileCreatorStandardID IS NULL
 		And	MFC.mapFileFormatsID IS NOT NULL
 		And	ISNULL(MFC.[ActiveFileCreatorStep],0) = 1
 		And MFC.BurstSP = @BurstSP
+		And dbo.mapValidEmail (D.Field51) = 1
 
 	Union All
 
@@ -111,24 +111,25 @@ Begin
 		And mapRecordType = 'DT'
 		And mapDirectionFlag = 0
 		And mapErrorCode Is Null
-		And D.Field52 Is Not Null
 	Where	mapJobsID = @intJobsID
 		And	MFC.mapFileCreatorStandardID IS NULL
 		And	MFC.mapFileFormatsID IS NOT NULL
 		And	ISNULL(MFC.[ActiveFileCreatorStep],0) = 1
 		And MFC.BurstSP = @BurstSP
+		And dbo.mapValidEmail (D.Field52) = 1
 
 	Union All
 
 	Select Distinct
 		MFC.FileDirectory,
-		ISNULL(MFC.FileNamePrefix,'') + ISNULL(MFC.FileName,'') + '_Nursing_' + ISNULL(MFC.FileNameSuffix,'') as FileName,
+		ISNULL(MFC.FileNamePrefix,'') + ISNULL(MFC.FileName,'') + '_Nursing' + ISNULL(MFC.FileNameSuffix,'') as FileName,
 		MFC.ParentFileFormatsID,
 		MFC.mapFileFormatsID,
 		Cast ('10' + Cast (MFC.mapFileCreatorID As VarChar) As Int),
 		MT.TableName,
 		MFC.UseSQL,
-		Replace (MFC.SQLStatement,'/*BurstCriteria*/',' and Field54 In (''Nurse Anesthetist Job Group'',''Nursing'',''Nursing Support Job Group'') Order By Field4, Field1, Field2, Field3, Field5, Cast (Field18 As DateTime), Field14'),
+--		Replace (MFC.SQLStatement,'/*BurstCriteria*/',' And (Field54 In (''Nursing'',''Nursing Support Job Group'',''Nurse Anesthetist Job Group'') or Field53 = ''Nurse Practitioner'' or Field51	= ''mccormi1@mskcc.org'') Order By Field4, Field1, Field2, Field3, Field5, Cast (Field18 As DateTime), Field14'),
+		Replace (MFC.SQLStatement,'/*BurstCriteria*/','And Field55 = ''Y'''),
 		MFC.ProcessOrder,
 		0 as UseStandard,
 		MFC.SortFile,
@@ -151,7 +152,7 @@ Begin
 		And	MFC.mapFileCreatorStandardID IS NULL
 		And	MFC.mapFileFormatsID IS NOT NULL
 		And	ISNULL(MFC.[ActiveFileCreatorStep],0) = 1
-		And D.Field54 In ('Nursing')
+		And Field55 = 'Y'
 		And MFC.BurstSP = @BurstSP
 
 End

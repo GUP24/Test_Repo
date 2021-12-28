@@ -2,7 +2,7 @@
 --drop FUNCTION [stage].[mapGetBusinessDate] 
 --EXEC	dba.UDFStageToDBO 
 
-CREATE FUNCTION [STAGE].[mapGetCPReportingPeriodStart] (@intClientID int,@intJobID int)  
+CREATE FUNCTION [dbo].[mapGetCPReportingPeriodStart] (@intClientID int,@intJobID int)  
 
 /******************************************************************
 Purpose :   This Proc will return the Reporting Period Start Date based on the job Id provided. 
@@ -63,6 +63,7 @@ SET @ReportingDateStart=GetDate()
 
 RETURN @ReportingDateStart
 END
+
 go
 dba.stagetodbo
 go

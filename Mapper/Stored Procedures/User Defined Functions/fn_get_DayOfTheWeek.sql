@@ -1,6 +1,6 @@
 
 
-CREATE FUNCTION Stage.fn_get_DayOfTheWeek
+CREATE FUNCTION [dbo].[fn_get_DayOfTheWeek]
 (
 	-- Add the parameters for the function here
 	@intSQLDOTW int,  -- SQL Server Value for Day of the Week 1 = SUN thru 7 = SAT

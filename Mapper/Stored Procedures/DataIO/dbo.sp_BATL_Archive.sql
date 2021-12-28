@@ -1,4 +1,4 @@
-CREATE PROCEDURE [stage].[sp_BATL_Archive]
+CREATE PROCEDURE stage.sp_BATL_Archive
       (
        @intClientID     int,
        @intJobID      int,
@@ -1452,8 +1452,7 @@ END TRY
 
    END CATCH;
 
-GO
 
-EXEC DBA.StageToDBO
-
-GO
+go
+dba.stagetodbo
+go

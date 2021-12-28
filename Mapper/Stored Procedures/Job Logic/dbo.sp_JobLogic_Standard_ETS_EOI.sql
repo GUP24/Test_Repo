@@ -24,7 +24,9 @@ History : J Gannaway  07/28/2014 QC#193958
     
 		  P Killalea  09/15/2014 QC#
 	Modified the reporting period to be FinalActionDate rather than CreateDate per QC# 196472
-    
+	
+	Jay Buckley	8/3/2018 TASK0246651 add ProdGroup of 11 for product of ASO STD to show as STD T)
+	    
 Notes:    
     
 *******************************************************************/    
@@ -178,7 +180,8 @@ BEGIN
    WHEN (PRODGRP.ProductGroup=4)  THEN 'D'    
    WHEN (PRODGRP.ProductGroup=6) THEN 'S'    
    WHEN (PRODGRP.ProductGroup=1)  THEN 'L'    
-   WHEN (PRODGRP.ProductGroup=2)   THEN 'T'    
+   WHEN (PRODGRP.ProductGroup=2)   THEN 'T'
+   WHEN (PRODGRP.ProductGroup=11)	THEN 'T'	--- Jay Buckley 10/17/2018 TASK0246651
    ELSE CAST(PRODGRP.ProductGroup AS VARCHAR)    
   END,    
   RIGHT('00000000' + ISNULL(EOIPROD.TotalVolumeAmount,'00000000'),8),    
@@ -249,7 +252,8 @@ BEGIN
    WHEN (PRODGRP.ProductGroup=4)  THEN 'D'    
    WHEN (PRODGRP.ProductGroup=6) THEN 'S'    
    WHEN (PRODGRP.ProductGroup=1)  THEN 'L'    
-   WHEN (PRODGRP.ProductGroup=2)   THEN 'T'    
+   WHEN (PRODGRP.ProductGroup=2)   THEN 'T'
+   WHEN (PRODGRP.ProductGroup=11)	THEN 'T'	--- Jay Buckley 10/17/2018 TASK0246651
    ELSE CAST(PRODGRP.ProductGroup AS VARCHAR)    
   END,    
   RIGHT('00000000' + ISNULL(EOIPROD.TotalVolumeAmount,'00000000'),8),    
@@ -318,4 +322,8 @@ BEGIN CATCH
  EXEC sp_dp_LogDataProcessorState @intJobID, @intJobRunLogID, 0, 'Error', @varMessage, 0 ,0    
     
  RAISERROR(@varMessage, 16, 1)    
-END CATCH;
+END CATCH
+Go
+
+Exec dba.stagetodbo
+Go

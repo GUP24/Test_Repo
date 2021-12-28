@@ -14,7 +14,7 @@ Returns : None
 
 Authors : Sean Macklin 13-Jan-2014
 
-History :
+History : Gopala	6-July-2018	Added Divisions for GCI and GACC
 
 Notes :
 
@@ -95,7 +95,7 @@ Select Distinct
 	End
 From carMillikenVBBillingReport D
 Where D.mapJobID = @intJobID
-	And Division Not In ('3001','3201','E0195289')
+	And Division  NOT In ('3001','3201','E0195289','E0741645')
 
 Set @varLogMsg = @varLogMsg + ' ' + Cast (@@RowCount As VarChar)
 Exec sp_dp_LogDataProcessorState @intJobID, @intJobRunLogID, 0, @varSPName, @varLogMsg
@@ -108,7 +108,7 @@ Set @varLogMsg = 'Purge Current File'
 Delete
 From carMillikenVBBillingReport
 Where mapJobID = @intJobID
-	And Division Not In ('3001','3201','E0195289')
+	And Division  NOT In ('3001','3201','E0195289','E0741645')
 
 Set @varLogMsg = @varLogMsg + ' ' + Cast (@@RowCount As VarChar)
 Exec sp_dp_LogDataProcessorState @intJobID, @intJobRunLogID, 0, @varSPName, @varLogMsg
@@ -136,3 +136,9 @@ RaisError(@varMessage, 16, 1)
 End Catch
 
 End
+
+GO
+
+EXEC DBA.StageToDBO
+
+GO

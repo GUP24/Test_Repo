@@ -1,4 +1,4 @@
-CREATE PROCEDURE stage.sp_JobLogic_NISD_C20_834_SafeGuard_Vision
+CREATE PROCEDURE [dbo].[sp_JobLogic_NISD_C20_834_SafeGuard_Vision]
         (  
         @intEmployersID  as int,   
         @intJobsID    as int,  

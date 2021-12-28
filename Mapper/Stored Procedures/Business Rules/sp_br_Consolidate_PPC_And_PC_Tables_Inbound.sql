@@ -1,4 +1,4 @@
-create procedure stage.sp_br_Consolidate_PPC_And_PC_Tables_Inbound
+create procedure [dbo].[sp_br_Consolidate_PPC_And_PC_Tables_Inbound]
 	(
 		@intEmployersID as int, 
 		@intJobsID 		as int

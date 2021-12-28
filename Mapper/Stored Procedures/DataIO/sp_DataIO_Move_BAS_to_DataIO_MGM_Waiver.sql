@@ -1,4 +1,4 @@
-create procedure stage.sp_DataIO_Move_BAS_to_DataIO_MGM_Waiver (                    
+create procedure [dbo].[sp_DataIO_Move_BAS_to_DataIO_MGM_Waiver] (                    
  @intClientID  int,                    
  @intJobID   int,                    
  @intSystemID  int,                    

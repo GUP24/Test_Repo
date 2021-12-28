@@ -1,4 +1,4 @@
-create procedure stage.sp_PrintVarCharMax  
+CREATE PROCEDURE stage.sp_PrintVarCharMax  
 (  
  @text varchar(MAX)  
 )  
@@ -45,7 +45,6 @@ BEGIN
   
 END  
 
+GO
 
-go
-dba.stagetodbo
-go
+EXEC	dba.StageToDBO

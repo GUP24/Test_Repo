@@ -379,23 +379,20 @@ Begin
 				When Prot.LongDescription = 'MSK Parental Leave for Research Scholars and Research Fellows Only' And Lv.PeriodTypeCode <> 'FULL' Then 'MSK Parental Intermittent Leave (RS/RF)'
 				When Prot.LongDescription = 'MSK RS/RF Parental Leave for Research Scholars and Research Fellows Only' And Lv.PeriodTypeCode = 'FULL' Then 'MSK Parental Continuous Leave (RS/RF)'
 				When Prot.LongDescription = 'MSK RS/RF Parental Leave for Research Scholars and Research Fellows Only' And Lv.PeriodTypeCode <> 'FULL' Then 'MSK Parental Intermittent Leave (RS/RF)'
-------------------
---				When Prot.LongDescription = 'GME Paid Parental Leave' And Lv.PeriodTypeCode = 'FULL' Then 'GME Parental Continuous Leave (RS/RF)'
---				When Prot.LongDescription = 'GME Paid Parental Leave' And Lv.PeriodTypeCode <> 'FULL' Then 'GME Parental Intermittent Leave (RS/RF)'
 				When Prot.LongDescription = 'MSK Graduate Medical Education' And Lv.PeriodTypeCode = 'FULL' Then 'GME Paid Parental Continuous Leave'
 				When Prot.LongDescription = 'MSK Graduate Medical Education' And Lv.PeriodTypeCode <> 'FULL' Then 'GME Paid Parental Intermittent Leave'
 				When Prot.LongDescription Like 'MSK Paid Parental%' And Lv.PeriodTypeCode = 'FULL' Then 'MSK Paid Parental Continuous Leave'
 				When Prot.LongDescription Like 'MSK Paid Parental%' And Lv.PeriodTypeCode <> 'FULL' Then 'MSK Paid Parental Intermittent Leave'
------------------------
 				When Prot.LongDescription Like '%FML%' And Lv.PeriodTypeCode = 'FULL' Then 'FMLA Continuous Leave'
 				When Prot.LongDescription Like '%FML%' And Lv.PeriodTypeCode <> 'FULL' Then 'FMLA Intermittent Certified Period'
 				When Prot.LongDescription = 'STD' And IA.PolicyId = '00211600' Then 'STD (NJ)'
 				When Prot.LongDescription = 'STD' And IA.PolicyId In ('00211599','00425598') And IP.EligibilityGroupLabelCode In ('015', '016', '017', '018') Then 'STD (Non NY/Non NJ)'
 				When Prot.LongDescription = 'STD' And IA.PolicyId In ('00211599','00425598') Then 'STD (NY)'
 				When Prot.LongDescription = 'STD' And IA.PolicyId = '00224597' Then 'STD (SI)'
-				When Prot.LongDescription = 'NJ Family Leave Act' Then 'NJ Family Leave'
+				When Prot.LongDescription = 'NJ Family Leave Act' Then	Case When Lv.PeriodTypeCode = 'INT' Then 'NJ Family Intermittent Leave' Else 'NJ Family Leave' End
 				When Prot.LongDescription = 'NY Paid Family Leave' Then	Case When Lv.PeriodTypeCode = 'INT' Then 'NY Paid Family Intermittent Leave' Else 'NY Paid Family Leave' End
 				When Prot.LongDescription = 'NY Family Leave' Then	Case When Lv.PeriodTypeCode = 'INT' Then 'NY Family Intermittent Leave' Else 'NY Family Leave' End
+				When Lv.PeriodTypeCode = 'INT' Then 'Other Protected Intermittent Leave'
 				Else 'Other Protected Leave'
 			 End,																																--Leave of Absence Type
 			Case

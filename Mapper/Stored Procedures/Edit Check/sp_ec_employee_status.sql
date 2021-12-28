@@ -1,4 +1,5 @@
-create procedure stage.sp_ec_employee_status
+
+create procedure [dbo].[sp_ec_employee_status]
 	@intJobsId 			int,
 	@varTableName 		varchar(255),
 	@varErrorType 		char(1) = Null,

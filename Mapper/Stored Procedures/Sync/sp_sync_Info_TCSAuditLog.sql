@@ -1,4 +1,4 @@
-CREATE PROCEDURE stage.sp_sync_Info_TCSAuditLog                        
+CREATE PROCEDURE [dbo].[sp_sync_Info_TCSAuditLog]                        
                           
                         
                         

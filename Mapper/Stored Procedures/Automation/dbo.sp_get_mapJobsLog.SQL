@@ -1,4 +1,4 @@
-CREATE procedure stage.sp_get_mapJobsLog		@mapJobsID	int,
+CREATE procedure [Stage].sp_get_mapJobsLog		@mapJobsID	int,
 							@RunDate	varchar(20) = Null
 
 as
@@ -31,7 +31,6 @@ Else
 	ORDER BY	RunID, ProcessOrder
 	End
 END
-
-go
-dba.stagetodbo
-go
+GO
+EXEC dba.StageToDBO
+GO

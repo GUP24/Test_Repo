@@ -1,4 +1,4 @@
-CREATE PROCEDURE stage.sp_DataIO_Archive
+CREATE PROCEDURE [dbo].[sp_DataIO_Archive]
 						(
 							@intClientID 				int,
 							@intJobID 					int,
@@ -574,6 +574,7 @@ ERRORHANDLER:
 	RAISERROR(@varMessage, 16, 1)
 
 	RETURN
+
 
 
 

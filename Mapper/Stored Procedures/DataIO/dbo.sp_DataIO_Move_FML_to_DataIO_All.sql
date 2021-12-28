@@ -1,4 +1,4 @@
-create procedure stage.sp_DataIO_Move_FML_to_DataIO_All
+Create Procedure stage.sp_DataIO_Move_FML_to_DataIO_All
        (
         @intClientID  int,
         @intJobID    int,
@@ -111,6 +111,7 @@ END
 
 SET @vcRegValue = NULL
 
+Set @varLogMsg = @varLogMsg + ' - ' + Cast (@dteRunDate As VarChar(11))
 EXEC sp_dp_LogDataProcessorState @intJobID, @intJobRunLogID, 0, @varSPName, @varLogMsg
 
 
@@ -133,6 +134,7 @@ EXEC sp_mapGetDBRegValue @intClientID,
 
 SET  @intJobRunLogID = @vcRegValue
 
+Set @varLogMsg = @varLogMsg + ' - ' + Cast (@intJobRunLogID As VarChar(11))
 EXEC sp_dp_LogDataProcessorState @intJobID, @intJobRunLogID, 0, @varSPName, @varLogMsg
 
 
@@ -175,10 +177,16 @@ EXEC sp_dp_LogDataProcessorState @intJobID, @intJobRunLogID, 0, @varSPName, @var
 	   ,[LeaveApproverName]
 	   ,[LeaveInitiatorName]
 	   ,[IntakeCompleteTimestamp]
+		,[ShortLeaveDescription]
+		,[LeaveDescription]
 	   ,[CreateUserID]
 	   ,[UpdateUserID]
 	   ,[CreateDate]
 	   ,[UpdateDate]
+	   ,[RTWType]
+	   ,[ActualDeliveryDate]
+	   ,[ActualPlacementDate]
+	   ,[CompleteClosedReasonCode]
 
 	)
 	SELECT
@@ -212,10 +220,16 @@ EXEC sp_dp_LogDataProcessorState @intJobID, @intJobRunLogID, 0, @varSPName, @var
 	 ,EV.[LeaveApproverName]
 	 ,EV.[LeaveInitiatorName]
 	 ,EV.[IntakeCompleteTimestamp]
+	 ,EV.[ShortLeaveDescription]
+	 ,EV.[LeaveDescription]
 	 ,EV.[CreateUserID]
 	 ,EV.[UpdateUserID]
 	 ,EV.[CreateDate]
 	 ,EV.[UpdateDate]
+	 ,EV.[RTWType]
+	 ,EV.[ActualDeliveryDate]
+	 ,EV.[ActualPlacementDate]
+	 ,EV.[CompleteClosedReasonCode]
 	FROM
 	 [FMLEvent] EV
 	WHERE
@@ -224,6 +238,7 @@ EXEC sp_dp_LogDataProcessorState @intJobID, @intJobRunLogID, 0, @varSPName, @var
 	 EV.mapJobRunDate=@dteRunDate
 
 
+	Set @varLogMsg = @varLogMsg + ' - ' + Cast (@@RowCount As VarChar(10))
 	EXEC sp_dp_LogDataProcessorState @intJobID, @intJobRunLogID, 0, @varSPName, @varLogMsg, 1, -1, @@ERROR
 
 /*************************************************************************
@@ -271,6 +286,7 @@ EXEC sp_dp_LogDataProcessorState @intJobID, @intJobRunLogID, 0, @varSPName, @var
 	AND
 	 EVSTD.mapJobRunDate=@dteRunDate
 
+	Set @varLogMsg = @varLogMsg + ' - ' + Cast (@@RowCount As VarChar(10))
 	EXEC sp_dp_LogDataProcessorState @intJobID, @intJobRunLogID, 0, @varSPName, @varLogMsg, 1, -1, @@ERROR
 
 	/* lsh 3/2/16 - QC 205126 - Moved this insert into DataIOFMLLeaveProtectionStatus earlier in the process
@@ -342,7 +358,7 @@ EXEC sp_dp_LogDataProcessorState @intJobID, @intJobRunLogID, 0, @varSPName, @var
 	AND
 	 EPPS.mapJobRunDate=@dteRunDate
 
-
+	Set @varLogMsg = @varLogMsg + ' - ' + Cast (@@RowCount As VarChar(10))
 	EXEC sp_dp_LogDataProcessorState @intJobID, @intJobRunLogID, 0, @varSPName, @varLogMsg, 1, -1, @@ERROR
 
 
@@ -367,8 +383,8 @@ SET  @varLogMsg = ' Calculate the latest Protection Status '
  		INNER JOIN FMLOCIRefLeaveStatus REF ON REF.[FMLLeaveProtectionStatusID] = LPS.ProtectionStatusID
  	WHERE LPS.mapJobID    = @intJobID
 
+	Set @varLogMsg = @varLogMsg + ' - ' + Cast (@@RowCount As VarChar(10))
 	create index ix_Latest on #Latest (EventID, Period)
-
 
   EXEC sp_dp_LogDataProcessorState @intJobID, @intJobRunLogID, 0, @varSPName, @varLogMsg, 1, -1, @@ERROR
 
@@ -403,6 +419,7 @@ SET  @varLogMsg = ' Calculate the latest Protection Status '
 	 ,[EndDate]
 	 ,[RequestDate]
 	 ,[PeriodTypeCode]
+	 ,[PeriodType]
 	 ,[CancelledIndicatorCode]
 	 ,[HoursPerWeekScheduledOffQuantity]
 	 ,[CreateDate]
@@ -427,6 +444,7 @@ SET  @varLogMsg = ' Calculate the latest Protection Status '
 	 ,EP.[EndDate]
 	 ,EP.[RequestDate]
 	 ,EP.[PeriodTypeCode]
+	 ,EP.[PeriodType]
 	 ,EP.[CancelledIndicatorCode]
 	 ,EP.[HoursPerWeekScheduledOffQuantity]
 	 ,EP.[CreateDate]
@@ -443,6 +461,7 @@ SET  @varLogMsg = ' Calculate the latest Protection Status '
 	AND
 	 EP.mapJobRunDate=@dteRunDate
 
+	Set @varLogMsg = @varLogMsg + ' - ' + Cast (@@RowCount As VarChar(10))
 	EXEC sp_dp_LogDataProcessorState @intJobID, @intJobRunLogID, 0, @varSPName, @varLogMsg, 1, -1, @@ERROR
 
 /*************************************************************************
@@ -495,6 +514,7 @@ SET  @varLogMsg = ' Calculate the latest Protection Status '
 	AND
 	 EPE.mapJobRunDate=@dteRunDate
 
+	Set @varLogMsg = @varLogMsg + ' - ' + Cast (@@RowCount As VarChar(10))
 	EXEC sp_dp_LogDataProcessorState @intJobID, @intJobRunLogID, 0, @varSPName, @varLogMsg, 1, -1, @@ERROR
 
 /*************************************************************************
@@ -565,6 +585,7 @@ SET  @varLogMsg = ' Calculate the latest Protection Status '
 
 
 
+	Set @varLogMsg = @varLogMsg + ' - ' + Cast (@@RowCount As VarChar(10))
 	EXEC sp_dp_LogDataProcessorState @intJobID, @intJobRunLogID, 0, @varSPName, @varLogMsg, 1, -1, @@ERROR
 
 	/* lsh 3/2/16 - QC 205126 - Moved this insert statement earlier in the process and so it is not needed here.  */
@@ -635,6 +656,7 @@ SET  @varLogMsg = ' Calculate the latest Protection Status '
 	--AND
 	-- EPPS.mapJobRunDate=@dteRunDate
 
+	--Set @varLogMsg = @varLogMsg + ' - ' + Cast (@@RowCount As VarChar(10))
 	--EXEC sp_dp_LogDataProcessorState @intJobID, @intJobRunLogID, 0, @varSPName, @varLogMsg, 1, -1, @@ERROR
 
 /*************************************************************************
@@ -690,6 +712,7 @@ SET  @varLogMsg = ' Calculate the latest Protection Status '
 	 EPIM.mapJobRunDate=@dteRunDate
 
 
+	Set @varLogMsg = @varLogMsg + ' - ' + Cast (@@RowCount As VarChar(10))
 	EXEC sp_dp_LogDataProcessorState @intJobID, @intJobRunLogID, 0, @varSPName, @varLogMsg, 1, -1, @@ERROR
 
 /*************************************************************************
@@ -738,6 +761,7 @@ SET  @varLogMsg = ' Calculate the latest Protection Status '
 	 AND
 	 REFPS.mapJobRunDate=@dteRunDate
 
+	Set @varLogMsg = @varLogMsg + ' - ' + Cast (@@RowCount As VarChar(10))
 	EXEC sp_dp_LogDataProcessorState @intJobID, @intJobRunLogID, 0, @varSPName, @varLogMsg, 1, -1, @@ERROR
 
 
@@ -798,6 +822,7 @@ SET  @varLogMsg = ' Calculate the latest Protection Status '
 
 
 
+	Set @varLogMsg = @varLogMsg + ' - ' + Cast (@@RowCount As VarChar(10))
 	EXEC sp_dp_LogDataProcessorState @intJobID, @intJobRunLogID, 0, @varSPName, @varLogMsg, 1, -1, @@ERROR
 
 /*************************************************************************
@@ -847,6 +872,7 @@ SET  @varLogMsg = ' Calculate the latest Protection Status '
 	 REFRLD.mapJobRunDate=@dteRunDate
 
 
+	Set @varLogMsg = @varLogMsg + ' - ' + Cast (@@RowCount As VarChar(10))
 	EXEC sp_dp_LogDataProcessorState @intJobID, @intJobRunLogID, 0, @varSPName, @varLogMsg, 1, -1, @@ERROR
 
 
@@ -916,6 +942,7 @@ SET  @varLogMsg = ' Calculate the latest Protection Status '
 	 REFCLS.mapJobRunDate=@dteRunDate
 
 
+	Set @varLogMsg = @varLogMsg + ' - ' + Cast (@@RowCount As VarChar(10))
 	EXEC sp_dp_LogDataProcessorState @intJobID, @intJobRunLogID, 0, @varSPName, @varLogMsg, 1, -1, @@ERROR
 
 
@@ -1009,6 +1036,7 @@ SET  @varLogMsg = ' Calculate the latest Protection Status '
 
 
 
+	Set @varLogMsg = @varLogMsg + ' - ' + Cast (@@RowCount As VarChar(10))
 	EXEC sp_dp_LogDataProcessorState @intJobID, @intJobRunLogID, 0, @varSPName, @varLogMsg, 1, -1, @@ERROR
 
 
@@ -1072,6 +1100,7 @@ SET  @varLogMsg = ' Calculate the latest Protection Status '
 
 
 
+	Set @varLogMsg = @varLogMsg + ' - ' + Cast (@@RowCount As VarChar(10))
 	EXEC sp_dp_LogDataProcessorState @intJobID, @intJobRunLogID, 0, @varSPName, @varLogMsg, 1, -1, @@ERROR
 
 
@@ -1149,6 +1178,7 @@ SET  @varLogMsg = ' Calculate the latest Protection Status '
 
 
 
+	Set @varLogMsg = @varLogMsg + ' - ' + Cast (@@RowCount As VarChar(10))
 	EXEC sp_dp_LogDataProcessorState @intJobID, @intJobRunLogID, 0, @varSPName, @varLogMsg, 1, -1, @@ERROR
 
 
@@ -1201,7 +1231,6 @@ SET  @varLogMsg = ' Calculate the latest Protection Status '
 	And Convert(VarChar,RG.mapJobRunDate,112) = @dteRunDate
 
 	Set @varLogMsg = @varLogMsg + ' - ' + Cast (@@RowCount As VarChar(10))
-
 	Exec sp_dp_LogDataProcessorState @intJobID, @intJobRunLogID, 0, @varSPName, @varLogMsg, 1, -1, @@ERROR
 	
 	
@@ -1272,8 +1301,60 @@ SET  @varLogMsg = ' Calculate the latest Protection Status '
 	And Convert(VarChar,PT.mapJobRunDate,112) = @dteRunDate
 
 	Set @varLogMsg = @varLogMsg + ' - ' + Cast (@@RowCount As VarChar(10))
-
 	Exec sp_dp_LogDataProcessorState @intJobID, @intJobRunLogID, 0, @varSPName, @varLogMsg, 1, -1, @@ERROR
+
+	/*************************************************************************
+	Move FML data into the DataIOFMLLeaveTreatmentDetails table
+	*************************************************************************/
+	Set @varLogMsg = 'Move FML data into the DataIOFMLLeaveTreatmentDetails table'
+
+	Insert Into DataIOFMLLeaveTreatmentDetails (
+		mapJobID,
+		mapJobRunLogID,
+		mapDirectionFlag,
+		mapSystemID,
+		mapClientID,
+		mapRecordType,
+		mapActionCode,
+		mapErrorCode,
+		EmployerPartyID,
+		EventID,
+		PeriodId,
+		LeaveCertificationID,
+		LeaveDocumentationID,
+		ReceivedDate,
+		LeaveCertificationBeginDate,
+		LeaveCertificationEndDate,
+		CertificationPeriodTypeCode,
+		EpisodeSchedule,
+		TreatmentSchedule)
+	Select Distinct
+		@intJobID,
+		@intJobRunLogID,
+		@intDirectionFlag,
+		@intSystemID,
+		@intClientID,
+		NULL,
+		NULL,
+		NULL,
+		EmployerPartyID,
+		EventID,
+		PeriodId,
+		LeaveCertificationID,
+		LeaveDocumentationID,
+		ReceivedDate,
+		LeaveCertificationBeginDate,
+		LeaveCertificationEndDate,
+		CertificationPeriodTypeCode,
+		EpisodeSchedule,
+		TreatmentSchedule
+	From FMLLeaveTreatmentDetails TD
+	Where	TD.mapJobID = @intJobID
+		And Convert(VarChar,TD.mapJobRunDate,112) = @dteRunDate
+
+	Set @varLogMsg = @varLogMsg + ' - ' + Cast (@@RowCount As VarChar(10))
+	Exec sp_dp_LogDataProcessorState @intJobID, @intJobRunLogID, 0, @varSPName, @varLogMsg, 1, -1, @@ERROR
+
 
 	/* lsh 3/2/16 - QC 205126 - Removed this update, since it is now being updated on the initial insert
 	statement into this table.  */

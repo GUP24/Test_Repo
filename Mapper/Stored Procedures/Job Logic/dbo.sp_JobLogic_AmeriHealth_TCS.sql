@@ -24,7 +24,7 @@ Inputs : ClientID
  
 Returns : None 
  
-Authors : SÃ©amus Cunningham 2019-08-16 
+Authors : Séamus Cunningham 2019-08-16 
  
 History : 
  
@@ -172,7 +172,6 @@ SELECT @varSPName = OBJECT_NAME(@@PROCID)
  
 End Catch 
 End
-
-go
-dba.stagetodbo
-go
+GO
+DBA.stagetoDBO 
+GO

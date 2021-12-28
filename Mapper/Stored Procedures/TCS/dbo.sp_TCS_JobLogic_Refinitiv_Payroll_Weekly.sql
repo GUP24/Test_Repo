@@ -84,7 +84,7 @@ Begin
 End                        
 Else                        
 Begin                        
- Set @runDate = Convert (VarChar(10),Cast (@vcRegValue As DateTime),126)         
+ Set @runDate = Convert (VarChar(10),Cast (@vcRegValue As DateTime),126)                        
 End                        
                         
 Set @vcRegValue = NULL                        
@@ -324,8 +324,8 @@ else 0
    On C.SubscriberID = IA.SubscriberID                      
    And C.ClaimID = IA.ClaimID                      
    And C.mapJobID = IA.mapJobID      
-		--and IA.PayGroupID != '001'		
-		--and IA.DivisionID = '0010'  
+		and IA.PayGroupID != '001'		
+		and IA.DivisionID = '0010'  
   Inner Join DataIOClaimantInfo CLI      
    On CLI.SubscriberID = C.SubscriberID      
    And CLI.ClaimID = C.ClaimID      
@@ -912,8 +912,7 @@ Fetch Next from ClaimIDCur into @ClaimID, @ClaimPaymentID, @Per, @OriginalPerIde
 				and #tmpCLD.IdentityID = @OriginalIdentityID
 
 				update #Dates
-				set NonPayableDaysInIndexWeek = NonPayableDaysInIndexWeek + (DATEDIFF(dd, NonPayableBeginDate, NonPayableEndDate) + 1) -(DATEDIFF(wk, NonPayableBeginDate, NonPayableEndDate) * 2) -(CASE WHEN DATENAME(dw, NonPayableBeginDate) = 'Sunday' THEN 1 ELSE 0 
-END) -(CASE WHEN DATENAME(dw, NonPayableEndDate) = 'Saturday' THEN 1 ELSE 0 END)
+				set NonPayableDaysInIndexWeek = NonPayableDaysInIndexWeek + (DATEDIFF(dd, NonPayableBeginDate, NonPayableEndDate) + 1) -(DATEDIFF(wk, NonPayableBeginDate, NonPayableEndDate) * 2) -(CASE WHEN DATENAME(dw, NonPayableBeginDate) = 'Sunday' THEN 1 ELSE 0 END) -(CASE WHEN DATENAME(dw, NonPayableEndDate) = 'Saturday' THEN 1 ELSE 0 END)
 				where NonPayableBeginDate is not null
 				and Claimid = @ClaimID
 
@@ -1082,7 +1081,7 @@ where WeekNumber = 2
 	AllocatedGrossWeeklyBenefit decimal(15,2)
   )
 
- insert into #ClaimsWithAmounts
+  insert into #ClaimsWithAmounts
   select CLD.ClaimID,
 	CLD.ClaimPaymentID,
 	CLD.WeekNumber,
@@ -1681,7 +1680,7 @@ Insert Into DataIOGenericBAS (
  Field11,
  Field12)                        
       
-Select Distinct                
+Select Distinct                      
  @intJobID,              -- mapJobID                      
  @intJobRunLogID,            -- mapJobRunLogID          
  0,                -- mapDirectionFlag                      
@@ -1877,7 +1876,7 @@ ErrorHandler:
  Return                        
                         
 End   
+ 
+ go
 
-go
-dba.stagetodbo
-go
+ dba.stagetodbo

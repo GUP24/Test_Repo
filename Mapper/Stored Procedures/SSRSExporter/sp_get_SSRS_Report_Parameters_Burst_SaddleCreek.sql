@@ -71,7 +71,7 @@ History :
 	From @ResSet
 
 End
+GO
 
-go
-dba.stagetodbo
-go
+Exec DBA.StageToDBO
+Go

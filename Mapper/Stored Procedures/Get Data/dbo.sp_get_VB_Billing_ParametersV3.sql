@@ -124,10 +124,10 @@ WHERE mapJobID = @intJobID
 SELECT	@TDWhereClause = ISNULL(@TDWhereClause + ',','') + '''' + GroupID + ''''
 FROM (Select Distinct GroupId From mapJobVBGroupProduct Where mapJobID = @intJobID And Active = 1) D
 
-SET @TDWhereClauseChange = 'WHERE SORCE_GROUP_ID IN (' + @TDWhereClause + ') ' + 'AND CHNGE_TYPE_CD IN ''' + @VBViewFrequencyCode + ''''
+SET @TDWhereClauseChange = 'WHERE SORCE_GROUP_ID IN (' + IsNull (@TDWhereClause,'') + ') ' + 'AND CHNGE_TYPE_CD IN ''' + @VBViewFrequencyCode + ''''
 
 IF (@VBFilterNoTakes = '1')    
- SET @TDWhereClause = 'WHERE PC.SORCE_GROUP_ID IN (' + @TDWhereClause + ') And'    
+ SET @TDWhereClause = 'WHERE PC.SORCE_GROUP_ID IN (' + IsNull (@TDWhereClause,'') + ') And'    
       + ' PC.PREM_COLCT_CD=''LIST'' AND'    
       + ' PC.POLCY_STAT_GROUP_CD IN (''I'',''P'') AND'    
       + ' PC.POLCY_STAT_CD IN (''prmpy'',''pend'') AND'    
@@ -136,7 +136,7 @@ IF (@VBFilterNoTakes = '1')
       + ' OR (PC.ORGNL_POLCY_ISSUE_DT<=ADD_MONTHS((SEL MAX(calendar_date) FROM sys_calendar.CALENDAR WHERE EXTRACT(YEAR FROM(DATE))=year_of_calendar AND EXTRACT(MONTH FROM(DATE))=month_of_year),1)'    
       + ' AND PC.ASGN_SORCE_SYST_CD=''clone''))'    
 Else  
- SET @TDWhereClause = 'WHERE SORCE_GROUP_ID IN (' + @TDWhereClause + ')'  
+ SET @TDWhereClause = 'WHERE SORCE_GROUP_ID IN (' + IsNull (@TDWhereClause,'') + ')'  
 
 EXEC sp_dp_LogDataProcessorState @intJobID, @intJobRunLogID, 0, @varSPName, @TDWhereClause
 EXEC sp_dp_LogDataProcessorState @intJobID, @intJobRunLogID, 0, @varSPName, @TDWhereClauseChange
@@ -233,10 +233,10 @@ END
 RETURN  
   
 ERRORHANDLER:  
- 	--Get the SP Name
-SELECT @varSPName = OBJECT_NAME(@@PROCID)
-
-
+ 	--Get the SP Name from the SysObjects Table
+	SELECT	@varSPName = Name
+	FROM	SysObjects
+	WHERE	ID = @@PROCID
 
 	-- Store the Error Message in the var
 	SELECT @varMessage = 
@@ -257,7 +257,10 @@ SELECT @varSPName = OBJECT_NAME(@@PROCID)
 	RAISERROR(@varMessage, 16, 1)
 
 	RETURN
+	
+GO
 
-go
-dba.stagetodbo
-go
+
+EXEC	dba.StageToDBO
+
+GO

@@ -1,12 +1,4 @@
-SET QUOTED_IDENTIFIER  OFF    SET ANSI_NULLS  ON 
-GO
-
-/****** Object:  Stored Procedure dbo.sp_ec_InBound_Check_PersonStatus_NEW    Script Date: 4/5/2002 10:25:40 AM ******/
-if exists (select * from sysobjects where id = object_id(N'[dbo].[sp_ec_InBound_Check_PersonStatus_NEW]') and OBJECTPROPERTY(id, N'IsProcedure') = 1)
-drop procedure [dbo].[sp_ec_InBound_Check_PersonStatus_NEW]
-GO
-
-CREATE PROCEDURE [dbo].[sp_ec_InBound_Check_PersonStatus_NEW] 
+CREATE PROCEDURE stage.[sp_ec_InBound_Check_PersonStatus_NEW] 
 	(
 		@intEmployersID 			int,
 		@intJobsID 					int
@@ -57,208 +49,208 @@ SET	@varTableName = 'BAFFInEmployees'
 DECLARE	@RetVal						int
 
 
-/****************************************
-		OLD STATUS = Active
-		PersonStatus_Active_Term
-****************************************/
---Get the MapErrorCode Info
-EXEC @intReturn = sp_map_GetMapErrorCodeInfo 	'PersonStatus_Active_Term',
-												@intMapErrorCodesID			OUTPUT,
-												@chrErrorTypeDefault		OUTPUT,
-												@intInternalReviewDefault	OUTPUT,
-												@intExternalReviewDefault	OUTPUT
+--/****************************************
+--		OLD STATUS = Active
+--		PersonStatus_Active_Term
+--****************************************/
+----Get the MapErrorCode Info
+--EXEC @intReturn = sp_map_GetMapErrorCodeInfo 	'PersonStatus_Active_Term',
+--												@intMapErrorCodesID			OUTPUT,
+--												@chrErrorTypeDefault		OUTPUT,
+--												@intInternalReviewDefault	OUTPUT,
+--												@intExternalReviewDefault	OUTPUT
 
 
-INSERT INTO mapErrors
-	(
-		mapJobsID,
-		mapErrorCodesID,
-		RecordID,
-		ColumnName,
-		TableName,
-		CampusData,
-		ErrorType,
-		InternalReview,
-		ExternalReview
-	)
-SELECT
-		@intJobsID,
-		@intMapErrorCodesID,
-		E.[RecordID],
-		'TerminationDate',
-		@varTableName,
-		NULL,
-		@chrErrorTypeDefault,
-		@intInternalReviewDefault,
-		@intExternalReviewDefault
-FROM	Persons50 AS PM
-		INNER JOIN PersonsCampus AS PC	ON	PC.[mapJobsID]			=	PM.[mapJobsID]
-										AND	PC.[PersonsID]			=	ISNULL(PM.[CampusPersonsID], 0)
-										AND	PC.[eePersonStatusID]	=	14
-										AND	PM.[eePersonStatusID]	IN 	(1, 6, 5, 13, 15, 16)
-										AND	(
-												PM.[TerminationDate]	IS	NULL	OR
-												(
-													PM.[TerminationDate]	IS	NOT NULL	AND
-													CAST(PM.[TerminationDate] AS datetime)	< CAST(PM.[HireDate] AS datetime)
-												)
-											)
-		INNER JOIN BAFFInEmployees AS E	ON	E.[mapJobsID]			=	PM.[mapJobsID]
-										AND	E.[SSN]					=	PM.[SSN]
-WHERE	PM.[mapJobsID]	=	@intJobsID
+--INSERT INTO mapErrors
+--	(
+--		mapJobsID,
+--		mapErrorCodesID,
+--		RecordID,
+--		ColumnName,
+--		TableName,
+--		CampusData,
+--		ErrorType,
+--		InternalReview,
+--		ExternalReview
+--	)
+--SELECT
+--		@intJobsID,
+--		@intMapErrorCodesID,
+--		E.[RecordID],
+--		'TerminationDate',
+--		@varTableName,
+--		NULL,
+--		@chrErrorTypeDefault,
+--		@intInternalReviewDefault,
+--		@intExternalReviewDefault
+--FROM	Persons50 AS PM
+--		INNER JOIN PersonsCampus AS PC	ON	PC.[mapJobsID]			=	PM.[mapJobsID]
+--										AND	PC.[PersonsID]			=	ISNULL(PM.[CampusPersonsID], 0)
+--										AND	PC.[eePersonStatusID]	=	14
+--										AND	PM.[eePersonStatusID]	IN 	(1, 6, 5, 13, 15, 16)
+--										AND	(
+--												PM.[TerminationDate]	IS	NULL	OR
+--												(
+--													PM.[TerminationDate]	IS	NOT NULL	AND
+--													CAST(PM.[TerminationDate] AS datetime)	< CAST(PM.[HireDate] AS datetime)
+--												)
+--											)
+--		INNER JOIN BAFFInEmployees AS E	ON	E.[mapJobsID]			=	PM.[mapJobsID]
+--										AND	E.[SSN]					=	PM.[SSN]
+--WHERE	PM.[mapJobsID]	=	@intJobsID
 
 
-/****************************************
-		OLD STATUS = Active
-		PersonStatus_Active_Retire
-****************************************/
---Get the MapErrorCode Info
-EXEC @intReturn = sp_map_GetMapErrorCodeInfo 	'PersonStatus_Active_Retire',
-												@intMapErrorCodesID			OUTPUT,
-												@chrErrorTypeDefault		OUTPUT,
-												@intInternalReviewDefault	OUTPUT,
-												@intExternalReviewDefault	OUTPUT
+--/****************************************
+--		OLD STATUS = Active
+--		PersonStatus_Active_Retire
+--****************************************/
+----Get the MapErrorCode Info
+--EXEC @intReturn = sp_map_GetMapErrorCodeInfo 	'PersonStatus_Active_Retire',
+--												@intMapErrorCodesID			OUTPUT,
+--												@chrErrorTypeDefault		OUTPUT,
+--												@intInternalReviewDefault	OUTPUT,
+--												@intExternalReviewDefault	OUTPUT
 
 
-INSERT INTO mapErrors
-	(
-		mapJobsID,
-		mapErrorCodesID,
-		RecordID,
-		ColumnName,
-		TableName,
-		CampusData,
-		ErrorType,
-		InternalReview,
-		ExternalReview
-	)
-SELECT
-		@intJobsID,
-		@intMapErrorCodesID,
-		E.[RecordID],
-		'RetirementDate',
-		@varTableName,
-		NULL,
-		@chrErrorTypeDefault,
-		@intInternalReviewDefault,
-		@intExternalReviewDefault
-FROM	Persons50 AS PM
-		INNER JOIN PersonsCampus AS PC	ON	PC.[mapJobsID]			=	PM.[mapJobsID]
-										AND	PC.[PersonsID]			=	ISNULL(PM.[CampusPersonsID], 0)
-										AND	PC.[eePersonStatusID]	=	14
-										AND	PM.[eePersonStatusID]	IN 	(3, 9)
-										AND	(
-												PM.[RetirementDate]	IS	NULL	OR
-												(
-													PM.[RetirementDate]	IS	NOT NULL	AND
-													CAST(PM.[RetirementDate] AS datetime)	< CAST(PM.[HireDate] AS datetime)
-												)
-											)
-		INNER JOIN BAFFInEmployees AS E	ON	E.[mapJobsID]			=	PM.[mapJobsID]
-										AND	E.[SSN]					=	PM.[SSN]
-WHERE	PM.[mapJobsID]	=	@intJobsID
+--INSERT INTO mapErrors
+--	(
+--		mapJobsID,
+--		mapErrorCodesID,
+--		RecordID,
+--		ColumnName,
+--		TableName,
+--		CampusData,
+--		ErrorType,
+--		InternalReview,
+--		ExternalReview
+--	)
+--SELECT
+--		@intJobsID,
+--		@intMapErrorCodesID,
+--		E.[RecordID],
+--		'RetirementDate',
+--		@varTableName,
+--		NULL,
+--		@chrErrorTypeDefault,
+--		@intInternalReviewDefault,
+--		@intExternalReviewDefault
+--FROM	Persons50 AS PM
+--		INNER JOIN PersonsCampus AS PC	ON	PC.[mapJobsID]			=	PM.[mapJobsID]
+--										AND	PC.[PersonsID]			=	ISNULL(PM.[CampusPersonsID], 0)
+--										AND	PC.[eePersonStatusID]	=	14
+--										AND	PM.[eePersonStatusID]	IN 	(3, 9)
+--										AND	(
+--												PM.[RetirementDate]	IS	NULL	OR
+--												(
+--													PM.[RetirementDate]	IS	NOT NULL	AND
+--													CAST(PM.[RetirementDate] AS datetime)	< CAST(PM.[HireDate] AS datetime)
+--												)
+--											)
+--		INNER JOIN BAFFInEmployees AS E	ON	E.[mapJobsID]			=	PM.[mapJobsID]
+--										AND	E.[SSN]					=	PM.[SSN]
+--WHERE	PM.[mapJobsID]	=	@intJobsID
 
 
-/****************************************
-		OLD STATUS = Active
-		PersonStatus_Active_LOA
-****************************************/
---Get the MapErrorCode Info
-EXEC @intReturn = sp_map_GetMapErrorCodeInfo 	'PersonStatus_Active_LOA',
-												@intMapErrorCodesID			OUTPUT,
-												@chrErrorTypeDefault		OUTPUT,
-												@intInternalReviewDefault	OUTPUT,
-												@intExternalReviewDefault	OUTPUT
+--/****************************************
+--		OLD STATUS = Active
+--		PersonStatus_Active_LOA
+--****************************************/
+----Get the MapErrorCode Info
+--EXEC @intReturn = sp_map_GetMapErrorCodeInfo 	'PersonStatus_Active_LOA',
+--												@intMapErrorCodesID			OUTPUT,
+--												@chrErrorTypeDefault		OUTPUT,
+--												@intInternalReviewDefault	OUTPUT,
+--												@intExternalReviewDefault	OUTPUT
 
 
-INSERT INTO mapErrors
-	(
-		mapJobsID,
-		mapErrorCodesID,
-		RecordID,
-		ColumnName,
-		TableName,
-		CampusData,
-		ErrorType,
-		InternalReview,
-		ExternalReview
-	)
-SELECT
-		@intJobsID,
-		@intMapErrorCodesID,
-		E.[RecordID],
-		'LeaveOfAbsenceDate',
-		@varTableName,
-		NULL,
-		@chrErrorTypeDefault,
-		@intInternalReviewDefault,
-		@intExternalReviewDefault
-FROM	Persons50 AS PM
-		INNER JOIN PersonsCampus AS PC	ON	PC.[mapJobsID]			=	PM.[mapJobsID]
-										AND	PC.[PersonsID]			=	ISNULL(PM.[CampusPersonsID], 0)
-										AND	PC.[eePersonStatusID]	=	14
-										AND	PM.[eePersonStatusID]	IN 	(10, 4)
-										AND	(
-												PM.[LeaveOfAbsenceDate]	IS	NULL	OR
-												(
-													PM.[LeaveOfAbsenceDate]	IS	NOT NULL	AND
-													CAST(PM.[LeaveOfAbsenceDate] AS datetime)	< CAST(PM.[HireDate] AS datetime)
-												)
-											)
-		INNER JOIN BAFFInEmployees AS E	ON	E.[mapJobsID]			=	PM.[mapJobsID]
-										AND	E.[SSN]					=	PM.[SSN]
-WHERE	PM.[mapJobsID]	=	@intJobsID
+--INSERT INTO mapErrors
+--	(
+--		mapJobsID,
+--		mapErrorCodesID,
+--		RecordID,
+--		ColumnName,
+--		TableName,
+--		CampusData,
+--		ErrorType,
+--		InternalReview,
+--		ExternalReview
+--	)
+--SELECT
+--		@intJobsID,
+--		@intMapErrorCodesID,
+--		E.[RecordID],
+--		'LeaveOfAbsenceDate',
+--		@varTableName,
+--		NULL,
+--		@chrErrorTypeDefault,
+--		@intInternalReviewDefault,
+--		@intExternalReviewDefault
+--FROM	Persons50 AS PM
+--		INNER JOIN PersonsCampus AS PC	ON	PC.[mapJobsID]			=	PM.[mapJobsID]
+--										AND	PC.[PersonsID]			=	ISNULL(PM.[CampusPersonsID], 0)
+--										AND	PC.[eePersonStatusID]	=	14
+--										AND	PM.[eePersonStatusID]	IN 	(10, 4)
+--										AND	(
+--												PM.[LeaveOfAbsenceDate]	IS	NULL	OR
+--												(
+--													PM.[LeaveOfAbsenceDate]	IS	NOT NULL	AND
+--													CAST(PM.[LeaveOfAbsenceDate] AS datetime)	< CAST(PM.[HireDate] AS datetime)
+--												)
+--											)
+--		INNER JOIN BAFFInEmployees AS E	ON	E.[mapJobsID]			=	PM.[mapJobsID]
+--										AND	E.[SSN]					=	PM.[SSN]
+--WHERE	PM.[mapJobsID]	=	@intJobsID
 
 
-/****************************************
-		OLD STATUS = Active
-		PersonStatus_Active_Death
-****************************************/
---Get the MapErrorCode Info
-EXEC @intReturn = sp_map_GetMapErrorCodeInfo 	'PersonStatus_Active_Death',
-												@intMapErrorCodesID			OUTPUT,
-												@chrErrorTypeDefault		OUTPUT,
-												@intInternalReviewDefault	OUTPUT,
-												@intExternalReviewDefault	OUTPUT
+--/****************************************
+--		OLD STATUS = Active
+--		PersonStatus_Active_Death
+--****************************************/
+----Get the MapErrorCode Info
+--EXEC @intReturn = sp_map_GetMapErrorCodeInfo 	'PersonStatus_Active_Death',
+--												@intMapErrorCodesID			OUTPUT,
+--												@chrErrorTypeDefault		OUTPUT,
+--												@intInternalReviewDefault	OUTPUT,
+--												@intExternalReviewDefault	OUTPUT
 
 
-INSERT INTO mapErrors
-	(
-		mapJobsID,
-		mapErrorCodesID,
-		RecordID,
-		ColumnName,
-		TableName,
-		CampusData,
-		ErrorType,
-		InternalReview,
-		ExternalReview
-	)
-SELECT
-		@intJobsID,
-		@intMapErrorCodesID,
-		E.[RecordID],
-		'DeathDate',
-		@varTableName,
-		NULL,
-		@chrErrorTypeDefault,
-		@intInternalReviewDefault,
-		@intExternalReviewDefault
-FROM	Persons50 AS PM
-		INNER JOIN PersonsCampus AS PC	ON	PC.[mapJobsID]			=	PM.[mapJobsID]
-										AND	PC.[PersonsID]			=	ISNULL(PM.[CampusPersonsID], 0)
-										AND	PC.[eePersonStatusID]	=	14
-										AND	PM.[eePersonStatusID]	= 	2
-										AND	(
-												PM.[DeathDate]	IS	NULL	OR
-												(
-													PM.[DeathDate]	IS	NOT NULL	AND
-													CAST(PM.[DeathDate] AS datetime)	< CAST(PM.[HireDate] AS datetime)
-												)
-											)
-		INNER JOIN BAFFInEmployees AS E	ON	E.[mapJobsID]			=	PM.[mapJobsID]
-										AND	E.[SSN]					=	PM.[SSN]
-WHERE	PM.[mapJobsID]	=	@intJobsID
+--INSERT INTO mapErrors
+--	(
+--		mapJobsID,
+--		mapErrorCodesID,
+--		RecordID,
+--		ColumnName,
+--		TableName,
+--		CampusData,
+--		ErrorType,
+--		InternalReview,
+--		ExternalReview
+--	)
+--SELECT
+--		@intJobsID,
+--		@intMapErrorCodesID,
+--		E.[RecordID],
+--		'DeathDate',
+--		@varTableName,
+--		NULL,
+--		@chrErrorTypeDefault,
+--		@intInternalReviewDefault,
+--		@intExternalReviewDefault
+--FROM	Persons50 AS PM
+--		INNER JOIN PersonsCampus AS PC	ON	PC.[mapJobsID]			=	PM.[mapJobsID]
+--										AND	PC.[PersonsID]			=	ISNULL(PM.[CampusPersonsID], 0)
+--										AND	PC.[eePersonStatusID]	=	14
+--										AND	PM.[eePersonStatusID]	= 	2
+--										AND	(
+--												PM.[DeathDate]	IS	NULL	OR
+--												(
+--													PM.[DeathDate]	IS	NOT NULL	AND
+--													CAST(PM.[DeathDate] AS datetime)	< CAST(PM.[HireDate] AS datetime)
+--												)
+--											)
+--		INNER JOIN BAFFInEmployees AS E	ON	E.[mapJobsID]			=	PM.[mapJobsID]
+--										AND	E.[SSN]					=	PM.[SSN]
+--WHERE	PM.[mapJobsID]	=	@intJobsID
 
 
 /****************************************
@@ -741,100 +733,100 @@ FROM	Persons50 AS PM
 WHERE	PM.[mapJobsID]	=	@intJobsID
 
 
-/****************************************
-		OLD STATUS = TERMINATED, LAYOFF, term w/ pay
-		PersonStatus_Term_Active 1
-		TerminationDate
-****************************************/
---Get the MapErrorCode Info
-EXEC @intReturn = sp_map_GetMapErrorCodeInfo 	'PersonStatus_Term_Active',
-												@intMapErrorCodesID			OUTPUT,
-												@chrErrorTypeDefault		OUTPUT,
-												@intInternalReviewDefault	OUTPUT,
-												@intExternalReviewDefault	OUTPUT
+--/****************************************
+--		OLD STATUS = TERMINATED, LAYOFF, term w/ pay
+--		PersonStatus_Term_Active 1
+--		TerminationDate
+--****************************************/
+----Get the MapErrorCode Info
+--EXEC @intReturn = sp_map_GetMapErrorCodeInfo 	'PersonStatus_Term_Active',
+--												@intMapErrorCodesID			OUTPUT,
+--												@chrErrorTypeDefault		OUTPUT,
+--												@intInternalReviewDefault	OUTPUT,
+--												@intExternalReviewDefault	OUTPUT
 
 
-INSERT INTO mapErrors
-	(
-		mapJobsID,
-		mapErrorCodesID,
-		RecordID,
-		ColumnName,
-		TableName,
-		CampusData,
-		ErrorType,
-		InternalReview,
-		ExternalReview
-	)
-SELECT
-		@intJobsID,
-		@intMapErrorCodesID,
-		E.[RecordID],
-		'TerminationDate',
-		@varTableName,
-		NULL,
-		@chrErrorTypeDefault,
-		@intInternalReviewDefault,
-		@intExternalReviewDefault
-FROM	Persons50 AS PM
-		INNER JOIN PersonsCampus AS PC	ON	PC.[mapJobsID]			=	PM.[mapJobsID]
-										AND	PC.[PersonsID]			=	ISNULL(PM.[CampusPersonsID], 0)
-										AND	PC.[eePersonStatusID]	IN	(1, 5, 6, 13, 15, 16)
-										AND	PM.[eePersonStatusID]	= 	14
-										AND	PM.[TerminationDate]	IS	NOT NULL
-		INNER JOIN BAFFInEmployees AS E	ON	E.[mapJobsID]			=	PM.[mapJobsID]
-										AND	E.[SSN]					=	PM.[SSN]
-WHERE	PM.[mapJobsID]	=	@intJobsID
+--INSERT INTO mapErrors
+--	(
+--		mapJobsID,
+--		mapErrorCodesID,
+--		RecordID,
+--		ColumnName,
+--		TableName,
+--		CampusData,
+--		ErrorType,
+--		InternalReview,
+--		ExternalReview
+--	)
+--SELECT
+--		@intJobsID,
+--		@intMapErrorCodesID,
+--		E.[RecordID],
+--		'TerminationDate',
+--		@varTableName,
+--		NULL,
+--		@chrErrorTypeDefault,
+--		@intInternalReviewDefault,
+--		@intExternalReviewDefault
+--FROM	Persons50 AS PM
+--		INNER JOIN PersonsCampus AS PC	ON	PC.[mapJobsID]			=	PM.[mapJobsID]
+--										AND	PC.[PersonsID]			=	ISNULL(PM.[CampusPersonsID], 0)
+--										AND	PC.[eePersonStatusID]	IN	(1, 5, 6, 13, 15, 16)
+--										AND	PM.[eePersonStatusID]	= 	14
+--										AND	PM.[TerminationDate]	IS	NOT NULL
+--		INNER JOIN BAFFInEmployees AS E	ON	E.[mapJobsID]			=	PM.[mapJobsID]
+--										AND	E.[SSN]					=	PM.[SSN]
+--WHERE	PM.[mapJobsID]	=	@intJobsID
 
 
-/****************************************
-		OLD STATUS = TERMINATED, LAYOFF, term w/ pay
-		PersonStatus_Term_Active 2
-		HireDate
-****************************************/
---Get the MapErrorCode Info
-EXEC @intReturn = sp_map_GetMapErrorCodeInfo 	'PersonStatus_Term_Active_Hire',
-												@intMapErrorCodesID			OUTPUT,
-												@chrErrorTypeDefault		OUTPUT,
-												@intInternalReviewDefault	OUTPUT,
-												@intExternalReviewDefault	OUTPUT
+--/****************************************
+--		OLD STATUS = TERMINATED, LAYOFF, term w/ pay
+--		PersonStatus_Term_Active 2
+--		HireDate
+--****************************************/
+----Get the MapErrorCode Info
+--EXEC @intReturn = sp_map_GetMapErrorCodeInfo 	'PersonStatus_Term_Active_Hire',
+--												@intMapErrorCodesID			OUTPUT,
+--												@chrErrorTypeDefault		OUTPUT,
+--												@intInternalReviewDefault	OUTPUT,
+--												@intExternalReviewDefault	OUTPUT
 
 
-INSERT INTO mapErrors
-	(
-		mapJobsID,
-		mapErrorCodesID,
-		RecordID,
-		ColumnName,
-		TableName,
-		CampusData,
-		ErrorType,
-		InternalReview,
-		ExternalReview
-	)
-SELECT
-		@intJobsID,
-		@intMapErrorCodesID,
-		E.[RecordID],
-		'HireDate',
-		@varTableName,
-		NULL,
-		@chrErrorTypeDefault,
-		@intInternalReviewDefault,
-		@intExternalReviewDefault
-FROM	Persons50 AS PM
-		INNER JOIN PersonsCampus AS PC	ON	PC.[mapJobsID]			=	PM.[mapJobsID]
-										AND	PC.[PersonsID]			=	ISNULL(PM.[CampusPersonsID], 0)
-										AND	PC.[eePersonStatusID]	IN	(1, 5, 6, 13, 15, 16)
-										AND	PM.[eePersonStatusID]	= 	14
-										AND	(
-												PC.[HireDate]	IS	NOT NULL	AND
-												PM.[HireDate]	IS	NOT NULL	AND
-												CAST(PM.[HireDate] AS datetime)	< CAST(PC.[HireDate] AS datetime)
-											)
-		INNER JOIN BAFFInEmployees AS E	ON	E.[mapJobsID]			=	PM.[mapJobsID]
-										AND	E.[SSN]					=	PM.[SSN]
-WHERE	PM.[mapJobsID]	=	@intJobsID
+--INSERT INTO mapErrors
+--	(
+--		mapJobsID,
+--		mapErrorCodesID,
+--		RecordID,
+--		ColumnName,
+--		TableName,
+--		CampusData,
+--		ErrorType,
+--		InternalReview,
+--		ExternalReview
+--	)
+--SELECT
+--		@intJobsID,
+--		@intMapErrorCodesID,
+--		E.[RecordID],
+--		'HireDate',
+--		@varTableName,
+--		NULL,
+--		@chrErrorTypeDefault,
+--		@intInternalReviewDefault,
+--		@intExternalReviewDefault
+--FROM	Persons50 AS PM
+--		INNER JOIN PersonsCampus AS PC	ON	PC.[mapJobsID]			=	PM.[mapJobsID]
+--										AND	PC.[PersonsID]			=	ISNULL(PM.[CampusPersonsID], 0)
+--										AND	PC.[eePersonStatusID]	IN	(1, 5, 6, 13, 15, 16)
+--										AND	PM.[eePersonStatusID]	= 	14
+--										AND	(
+--												PC.[HireDate]	IS	NOT NULL	AND
+--												PM.[HireDate]	IS	NOT NULL	AND
+--												CAST(PM.[HireDate] AS datetime)	< CAST(PC.[HireDate] AS datetime)
+--											)
+--		INNER JOIN BAFFInEmployees AS E	ON	E.[mapJobsID]			=	PM.[mapJobsID]
+--										AND	E.[SSN]					=	PM.[SSN]
+--WHERE	PM.[mapJobsID]	=	@intJobsID
 
 
 /****************************************
@@ -1044,290 +1036,290 @@ FROM	Persons50 AS PM
 WHERE	PM.[mapJobsID]	=	@intJobsID
 
 
-/****************************************
-		OLD STATUS = TERMINATED, LAYOFF, term w/ pay
-		PersonStatus_Term_LOA
-		PersonStatusID
-****************************************/
---Get the MapErrorCode Info
-EXEC @intReturn = sp_map_GetMapErrorCodeInfo 	'PersonStatus_Term_LOA',
-												@intMapErrorCodesID			OUTPUT,
-												@chrErrorTypeDefault		OUTPUT,
-												@intInternalReviewDefault	OUTPUT,
-												@intExternalReviewDefault	OUTPUT
+--/****************************************
+--		OLD STATUS = TERMINATED, LAYOFF, term w/ pay
+--		PersonStatus_Term_LOA
+--		PersonStatusID
+--****************************************/
+----Get the MapErrorCode Info
+--EXEC @intReturn = sp_map_GetMapErrorCodeInfo 	'PersonStatus_Term_LOA',
+--												@intMapErrorCodesID			OUTPUT,
+--												@chrErrorTypeDefault		OUTPUT,
+--												@intInternalReviewDefault	OUTPUT,
+--												@intExternalReviewDefault	OUTPUT
 
 
-INSERT INTO mapErrors
-	(
-		mapJobsID,
-		mapErrorCodesID,
-		RecordID,
-		ColumnName,
-		TableName,
-		CampusData,
-		ErrorType,
-		InternalReview,
-		ExternalReview
-	)
-SELECT
-		@intJobsID,
-		@intMapErrorCodesID,
-		E.[RecordID],
-		'TerminationDate',
-		@varTableName,
-		NULL,
-		@chrErrorTypeDefault,
-		@intInternalReviewDefault,
-		@intExternalReviewDefault
-FROM	Persons50 AS PM
-		INNER JOIN PersonsCampus AS PC	ON	PC.[mapJobsID]			=	PM.[mapJobsID]
-										AND	PC.[PersonsID]			=	ISNULL(PM.[CampusPersonsID], 0)
-										AND	PC.[eePersonStatusID]	=	1
-										AND	PM.[eePersonStatusID]	IN 	(4, 10, 18)
-										AND	PM.[TerminationDate]	IS	NOT NULL
-		INNER JOIN BAFFInEmployees AS E	ON	E.[mapJobsID]			=	PM.[mapJobsID]
-										AND	E.[SSN]					=	PM.[SSN]
-WHERE	PM.[mapJobsID]	=	@intJobsID
+--INSERT INTO mapErrors
+--	(
+--		mapJobsID,
+--		mapErrorCodesID,
+--		RecordID,
+--		ColumnName,
+--		TableName,
+--		CampusData,
+--		ErrorType,
+--		InternalReview,
+--		ExternalReview
+--	)
+--SELECT
+--		@intJobsID,
+--		@intMapErrorCodesID,
+--		E.[RecordID],
+--		'TerminationDate',
+--		@varTableName,
+--		NULL,
+--		@chrErrorTypeDefault,
+--		@intInternalReviewDefault,
+--		@intExternalReviewDefault
+--FROM	Persons50 AS PM
+--		INNER JOIN PersonsCampus AS PC	ON	PC.[mapJobsID]			=	PM.[mapJobsID]
+--										AND	PC.[PersonsID]			=	ISNULL(PM.[CampusPersonsID], 0)
+--										AND	PC.[eePersonStatusID]	=	1
+--										AND	PM.[eePersonStatusID]	IN 	(4, 10, 18)
+--										AND	PM.[TerminationDate]	IS	NOT NULL
+--		INNER JOIN BAFFInEmployees AS E	ON	E.[mapJobsID]			=	PM.[mapJobsID]
+--										AND	E.[SSN]					=	PM.[SSN]
+--WHERE	PM.[mapJobsID]	=	@intJobsID
 
 
-/****************************************
-		OLD STATUS - LEAVE OF ABSCENCE
-		PersonStatus_LOA_Term
-****************************************/
---Get the MapErrorCode Info
-EXEC @intReturn = sp_map_GetMapErrorCodeInfo 	'PersonStatus_LOA_Term',
-												@intMapErrorCodesID			OUTPUT,
-												@chrErrorTypeDefault		OUTPUT,
-												@intInternalReviewDefault	OUTPUT,
-												@intExternalReviewDefault	OUTPUT
+--/****************************************
+--		OLD STATUS - LEAVE OF ABSCENCE
+--		PersonStatus_LOA_Term
+--****************************************/
+----Get the MapErrorCode Info
+--EXEC @intReturn = sp_map_GetMapErrorCodeInfo 	'PersonStatus_LOA_Term',
+--												@intMapErrorCodesID			OUTPUT,
+--												@chrErrorTypeDefault		OUTPUT,
+--												@intInternalReviewDefault	OUTPUT,
+--												@intExternalReviewDefault	OUTPUT
 
 
-INSERT INTO mapErrors
-	(
-		mapJobsID,
-		mapErrorCodesID,
-		RecordID,
-		ColumnName,
-		TableName,
-		CampusData,
-		ErrorType,
-		InternalReview,
-		ExternalReview
-	)
-SELECT
-		@intJobsID,
-		@intMapErrorCodesID,
-		E.[RecordID],
-		'TerminationDate',
-		@varTableName,
-		NULL,
-		@chrErrorTypeDefault,
-		@intInternalReviewDefault,
-		@intExternalReviewDefault
-FROM	Persons50 AS PM
-		INNER JOIN PersonsCampus AS PC	ON	PC.[mapJobsID]			=	PM.[mapJobsID]
-										AND	PC.[PersonsID]			=	ISNULL(PM.[CampusPersonsID], 0)
-										AND	PC.[eePersonStatusID]	IN 	(4, 10, 19, 20)
-										AND	PM.[eePersonStatusID]	IN 	(1, 5, 6, 13, 15)
-										AND	(
-												PM.[TerminationDate]	IS	NULL	OR
-												CAST(PM.[TerminationDate] AS datetime)	< CAST(PC.[LeaveofAbsenceDate] AS datetime)
-											)
-		INNER JOIN BAFFInEmployees AS E	ON	E.[mapJobsID]			=	PM.[mapJobsID]
-										AND	E.[SSN]					=	PM.[SSN]
-WHERE	PM.[mapJobsID]	=	@intJobsID
+--INSERT INTO mapErrors
+--	(
+--		mapJobsID,
+--		mapErrorCodesID,
+--		RecordID,
+--		ColumnName,
+--		TableName,
+--		CampusData,
+--		ErrorType,
+--		InternalReview,
+--		ExternalReview
+--	)
+--SELECT
+--		@intJobsID,
+--		@intMapErrorCodesID,
+--		E.[RecordID],
+--		'TerminationDate',
+--		@varTableName,
+--		NULL,
+--		@chrErrorTypeDefault,
+--		@intInternalReviewDefault,
+--		@intExternalReviewDefault
+--FROM	Persons50 AS PM
+--		INNER JOIN PersonsCampus AS PC	ON	PC.[mapJobsID]			=	PM.[mapJobsID]
+--										AND	PC.[PersonsID]			=	ISNULL(PM.[CampusPersonsID], 0)
+--										AND	PC.[eePersonStatusID]	IN 	(4, 10, 19, 20)
+--										AND	PM.[eePersonStatusID]	IN 	(1, 5, 6, 13, 15)
+--										AND	(
+--												PM.[TerminationDate]	IS	NULL	OR
+--												CAST(PM.[TerminationDate] AS datetime)	< CAST(PC.[LeaveofAbsenceDate] AS datetime)
+--											)
+--		INNER JOIN BAFFInEmployees AS E	ON	E.[mapJobsID]			=	PM.[mapJobsID]
+--										AND	E.[SSN]					=	PM.[SSN]
+--WHERE	PM.[mapJobsID]	=	@intJobsID
 
 
-/****************************************
-		OLD STATUS - LEAVE OF ABSCENCE
-		PersonStatus_LOA_Death
-****************************************/
---Get the MapErrorCode Info
-EXEC @intReturn = sp_map_GetMapErrorCodeInfo 	'PersonStatus_LOA_Death',
-												@intMapErrorCodesID			OUTPUT,
-												@chrErrorTypeDefault		OUTPUT,
-												@intInternalReviewDefault	OUTPUT,
-												@intExternalReviewDefault	OUTPUT
+--/****************************************
+--		OLD STATUS - LEAVE OF ABSCENCE
+--		PersonStatus_LOA_Death
+--****************************************/
+----Get the MapErrorCode Info
+--EXEC @intReturn = sp_map_GetMapErrorCodeInfo 	'PersonStatus_LOA_Death',
+--												@intMapErrorCodesID			OUTPUT,
+--												@chrErrorTypeDefault		OUTPUT,
+--												@intInternalReviewDefault	OUTPUT,
+--												@intExternalReviewDefault	OUTPUT
 
 
-INSERT INTO mapErrors
-	(
-		mapJobsID,
-		mapErrorCodesID,
-		RecordID,
-		ColumnName,
-		TableName,
-		CampusData,
-		ErrorType,
-		InternalReview,
-		ExternalReview
-	)
-SELECT
-		@intJobsID,
-		@intMapErrorCodesID,
-		E.[RecordID],
-		'DeathDate',
-		@varTableName,
-		NULL,
-		@chrErrorTypeDefault,
-		@intInternalReviewDefault,
-		@intExternalReviewDefault
-FROM	Persons50 AS PM
-		INNER JOIN PersonsCampus AS PC	ON	PC.[mapJobsID]			=	PM.[mapJobsID]
-										AND	PC.[PersonsID]			=	ISNULL(PM.[CampusPersonsID], 0)
-										AND	PC.[eePersonStatusID]	IN 	(4, 10, 19, 20)
-										AND	PM.[eePersonStatusID]	= 	2
-										AND	(
-												PM.[DeathDate]	IS	NULL	OR
-												CAST(PM.[DeathDate] AS datetime)	< CAST(PC.[LeaveofAbsenceDate] AS datetime)
-											)
-		INNER JOIN BAFFInEmployees AS E	ON	E.[mapJobsID]			=	PM.[mapJobsID]
-										AND	E.[SSN]					=	PM.[SSN]
-WHERE	PM.[mapJobsID]	=	@intJobsID
+--INSERT INTO mapErrors
+--	(
+--		mapJobsID,
+--		mapErrorCodesID,
+--		RecordID,
+--		ColumnName,
+--		TableName,
+--		CampusData,
+--		ErrorType,
+--		InternalReview,
+--		ExternalReview
+--	)
+--SELECT
+--		@intJobsID,
+--		@intMapErrorCodesID,
+--		E.[RecordID],
+--		'DeathDate',
+--		@varTableName,
+--		NULL,
+--		@chrErrorTypeDefault,
+--		@intInternalReviewDefault,
+--		@intExternalReviewDefault
+--FROM	Persons50 AS PM
+--		INNER JOIN PersonsCampus AS PC	ON	PC.[mapJobsID]			=	PM.[mapJobsID]
+--										AND	PC.[PersonsID]			=	ISNULL(PM.[CampusPersonsID], 0)
+--										AND	PC.[eePersonStatusID]	IN 	(4, 10, 19, 20)
+--										AND	PM.[eePersonStatusID]	= 	2
+--										AND	(
+--												PM.[DeathDate]	IS	NULL	OR
+--												CAST(PM.[DeathDate] AS datetime)	< CAST(PC.[LeaveofAbsenceDate] AS datetime)
+--											)
+--		INNER JOIN BAFFInEmployees AS E	ON	E.[mapJobsID]			=	PM.[mapJobsID]
+--										AND	E.[SSN]					=	PM.[SSN]
+--WHERE	PM.[mapJobsID]	=	@intJobsID
 
 
-/****************************************
-		OLD STATUS - LEAVE OF ABSCENCE
-		PersonStatus_LOA_Retire
-****************************************/
---Get the MapErrorCode Info
-EXEC @intReturn = sp_map_GetMapErrorCodeInfo 	'PersonStatus_LOA_Retire',
-												@intMapErrorCodesID			OUTPUT,
-												@chrErrorTypeDefault		OUTPUT,
-												@intInternalReviewDefault	OUTPUT,
-												@intExternalReviewDefault	OUTPUT
+--/****************************************
+--		OLD STATUS - LEAVE OF ABSCENCE
+--		PersonStatus_LOA_Retire
+--****************************************/
+----Get the MapErrorCode Info
+--EXEC @intReturn = sp_map_GetMapErrorCodeInfo 	'PersonStatus_LOA_Retire',
+--												@intMapErrorCodesID			OUTPUT,
+--												@chrErrorTypeDefault		OUTPUT,
+--												@intInternalReviewDefault	OUTPUT,
+--												@intExternalReviewDefault	OUTPUT
 
 
-INSERT INTO mapErrors
-	(
-		mapJobsID,
-		mapErrorCodesID,
-		RecordID,
-		ColumnName,
-		TableName,
-		CampusData,
-		ErrorType,
-		InternalReview,
-		ExternalReview
-	)
-SELECT
-		@intJobsID,
-		@intMapErrorCodesID,
-		E.[RecordID],
-		'RetirementDate',
-		@varTableName,
-		NULL,
-		@chrErrorTypeDefault,
-		@intInternalReviewDefault,
-		@intExternalReviewDefault
-FROM	Persons50 AS PM
-		INNER JOIN PersonsCampus AS PC	ON	PC.[mapJobsID]			=	PM.[mapJobsID]
-										AND	PC.[PersonsID]			=	ISNULL(PM.[CampusPersonsID], 0)
-										AND	PC.[eePersonStatusID]	IN 	(4, 10, 19, 20)
-										AND	PM.[eePersonStatusID]	IN 	(3, 9)
-										AND	(
-												PM.[RetirementDate]	IS	NULL	OR
-												CAST(PM.[RetirementDate] AS datetime)	< CAST(PC.[LeaveofAbsenceDate] AS datetime)
-											)
-		INNER JOIN BAFFInEmployees AS E	ON	E.[mapJobsID]			=	PM.[mapJobsID]
-										AND	E.[SSN]					=	PM.[SSN]
-WHERE	PM.[mapJobsID]	=	@intJobsID
+--INSERT INTO mapErrors
+--	(
+--		mapJobsID,
+--		mapErrorCodesID,
+--		RecordID,
+--		ColumnName,
+--		TableName,
+--		CampusData,
+--		ErrorType,
+--		InternalReview,
+--		ExternalReview
+--	)
+--SELECT
+--		@intJobsID,
+--		@intMapErrorCodesID,
+--		E.[RecordID],
+--		'RetirementDate',
+--		@varTableName,
+--		NULL,
+--		@chrErrorTypeDefault,
+--		@intInternalReviewDefault,
+--		@intExternalReviewDefault
+--FROM	Persons50 AS PM
+--		INNER JOIN PersonsCampus AS PC	ON	PC.[mapJobsID]			=	PM.[mapJobsID]
+--										AND	PC.[PersonsID]			=	ISNULL(PM.[CampusPersonsID], 0)
+--										AND	PC.[eePersonStatusID]	IN 	(4, 10, 19, 20)
+--										AND	PM.[eePersonStatusID]	IN 	(3, 9)
+--										AND	(
+--												PM.[RetirementDate]	IS	NULL	OR
+--												CAST(PM.[RetirementDate] AS datetime)	< CAST(PC.[LeaveofAbsenceDate] AS datetime)
+--											)
+--		INNER JOIN BAFFInEmployees AS E	ON	E.[mapJobsID]			=	PM.[mapJobsID]
+--										AND	E.[SSN]					=	PM.[SSN]
+--WHERE	PM.[mapJobsID]	=	@intJobsID
 
 
-/****************************************
-		OLD STATUS - LEAVE OF ABSCENCE
-		PersonStatus_LeaveofAbsenceReturnDate_Is_Null
+--/****************************************
+--		OLD STATUS - LEAVE OF ABSCENCE
+--		PersonStatus_LeaveofAbsenceReturnDate_Is_Null
 		
-****************************************/
---Get the MapErrorCode Info
+--****************************************/
+----Get the MapErrorCode Info
 
-EXEC @intReturn = sp_map_GetMapErrorCodeInfo 	'PersonStatus_LOAReturnDate_Is_Null',
-												@intMapErrorCodesID			OUTPUT,
-												@chrErrorTypeDefault		OUTPUT,
-												@intInternalReviewDefault	OUTPUT,
-												@intExternalReviewDefault	OUTPUT
-
-
-INSERT INTO mapErrors
-	(
-		mapJobsID,
-		mapErrorCodesID,
-		RecordID,
-		ColumnName,
-		TableName,
-		CampusData,
-		ErrorType,
-		InternalReview,
-		ExternalReview
-	)
-SELECT
-		@intJobsID,
-		@intMapErrorCodesID,
-		E.[RecordID],
-		'LeaveOfAbsenceReturnDate',
-		@varTableName,
-		NULL,
-		@chrErrorTypeDefault,
-		@intInternalReviewDefault,
-		@intExternalReviewDefault
-FROM	Persons50 AS PM
-		INNER JOIN PersonsCampus AS PC	ON	PC.[mapJobsID]			=	PM.[mapJobsID]
-										AND	PC.[PersonsID]			=	ISNULL(PM.[CampusPersonsID], 0)
-										AND	PC.[eePersonStatusID]	IN 	(4, 10, 19, 20)
-										AND	PM.[eePersonStatusID]	= 	14
-										AND	PM.[LeaveOfAbsenceReturnDate]	IS	NULL
-		INNER JOIN BAFFInEmployees AS E	ON	E.[mapJobsID]			=	PM.[mapJobsID]
-										AND	E.[SSN]					=	PM.[SSN]
-WHERE	PM.[mapJobsID]	=	@intJobsID
+--EXEC @intReturn = sp_map_GetMapErrorCodeInfo 	'PersonStatus_LOAReturnDate_Is_Null',
+--												@intMapErrorCodesID			OUTPUT,
+--												@chrErrorTypeDefault		OUTPUT,
+--												@intInternalReviewDefault	OUTPUT,
+--												@intExternalReviewDefault	OUTPUT
 
 
-/****************************************
-		OLD STATUS - LEAVE OF ABSCENCE
-		PersonStatus_LOA_Active
-****************************************/
---Get the MapErrorCode Info
-EXEC @intReturn = sp_map_GetMapErrorCodeInfo 	'PersonStatus_LOA_Active',
-												@intMapErrorCodesID			OUTPUT,
-												@chrErrorTypeDefault		OUTPUT,
-												@intInternalReviewDefault	OUTPUT,
-												@intExternalReviewDefault	OUTPUT
+--INSERT INTO mapErrors
+--	(
+--		mapJobsID,
+--		mapErrorCodesID,
+--		RecordID,
+--		ColumnName,
+--		TableName,
+--		CampusData,
+--		ErrorType,
+--		InternalReview,
+--		ExternalReview
+--	)
+--SELECT
+--		@intJobsID,
+--		@intMapErrorCodesID,
+--		E.[RecordID],
+--		'LeaveOfAbsenceReturnDate',
+--		@varTableName,
+--		NULL,
+--		@chrErrorTypeDefault,
+--		@intInternalReviewDefault,
+--		@intExternalReviewDefault
+--FROM	Persons50 AS PM
+--		INNER JOIN PersonsCampus AS PC	ON	PC.[mapJobsID]			=	PM.[mapJobsID]
+--										AND	PC.[PersonsID]			=	ISNULL(PM.[CampusPersonsID], 0)
+--										AND	PC.[eePersonStatusID]	IN 	(4, 10, 19, 20)
+--										AND	PM.[eePersonStatusID]	= 	14
+--										AND	PM.[LeaveOfAbsenceReturnDate]	IS	NULL
+--		INNER JOIN BAFFInEmployees AS E	ON	E.[mapJobsID]			=	PM.[mapJobsID]
+--										AND	E.[SSN]					=	PM.[SSN]
+--WHERE	PM.[mapJobsID]	=	@intJobsID
 
 
-INSERT INTO mapErrors
-	(
-		mapJobsID,
-		mapErrorCodesID,
-		RecordID,
-		ColumnName,
-		TableName,
-		CampusData,
-		ErrorType,
-		InternalReview,
-		ExternalReview
-	)
-SELECT
-		@intJobsID,
-		@intMapErrorCodesID,
-		E.[RecordID],
-		'LeaveOfAbsenceReturnDate',
-		@varTableName,
-		NULL,
-		@chrErrorTypeDefault,
-		@intInternalReviewDefault,
-		@intExternalReviewDefault
-FROM	Persons50 AS PM
-		INNER JOIN PersonsCampus AS PC	ON	PC.[mapJobsID]			=	PM.[mapJobsID]
-										AND	PC.[PersonsID]			=	ISNULL(PM.[CampusPersonsID], 0)
-										AND	PC.[eePersonStatusID]	IN 	(4, 10, 19, 20)
-										AND	PM.[eePersonStatusID]	=	14
-										AND	(
-												PM.[LeaveOfAbsenceReturnDate] 	IS NOT NULL AND
-												PM.[LeaveOfAbsenceDate] 		IS NOT NULL AND
-												CAST(PM.[LeaveOfAbsenceReturnDate] AS datetime)	< CAST(PM.[LeaveOfAbsenceDate] AS datetime)
-											)
-		INNER JOIN BAFFInEmployees AS E	ON	E.[mapJobsID]			=	PM.[mapJobsID]
-										AND	E.[SSN]					=	PM.[SSN]
-WHERE	PM.[mapJobsID]	=	@intJobsID
+--/****************************************
+--		OLD STATUS - LEAVE OF ABSCENCE
+--		PersonStatus_LOA_Active
+--****************************************/
+----Get the MapErrorCode Info
+--EXEC @intReturn = sp_map_GetMapErrorCodeInfo 	'PersonStatus_LOA_Active',
+--												@intMapErrorCodesID			OUTPUT,
+--												@chrErrorTypeDefault		OUTPUT,
+--												@intInternalReviewDefault	OUTPUT,
+--												@intExternalReviewDefault	OUTPUT
+
+
+--INSERT INTO mapErrors
+--	(
+--		mapJobsID,
+--		mapErrorCodesID,
+--		RecordID,
+--		ColumnName,
+--		TableName,
+--		CampusData,
+--		ErrorType,
+--		InternalReview,
+--		ExternalReview
+--	)
+--SELECT
+--		@intJobsID,
+--		@intMapErrorCodesID,
+--		E.[RecordID],
+--		'LeaveOfAbsenceReturnDate',
+--		@varTableName,
+--		NULL,
+--		@chrErrorTypeDefault,
+--		@intInternalReviewDefault,
+--		@intExternalReviewDefault
+--FROM	Persons50 AS PM
+--		INNER JOIN PersonsCampus AS PC	ON	PC.[mapJobsID]			=	PM.[mapJobsID]
+--										AND	PC.[PersonsID]			=	ISNULL(PM.[CampusPersonsID], 0)
+--										AND	PC.[eePersonStatusID]	IN 	(4, 10, 19, 20)
+--										AND	PM.[eePersonStatusID]	=	14
+--										AND	(
+--												PM.[LeaveOfAbsenceReturnDate] 	IS NOT NULL AND
+--												PM.[LeaveOfAbsenceDate] 		IS NOT NULL AND
+--												CAST(PM.[LeaveOfAbsenceReturnDate] AS datetime)	< CAST(PM.[LeaveOfAbsenceDate] AS datetime)
+--											)
+--		INNER JOIN BAFFInEmployees AS E	ON	E.[mapJobsID]			=	PM.[mapJobsID]
+--										AND	E.[SSN]					=	PM.[SSN]
+--WHERE	PM.[mapJobsID]	=	@intJobsID
 
 
 /****************************************
@@ -1379,52 +1371,52 @@ FROM	Persons50 AS PM
 WHERE	PM.[mapJobsID]	=	@intJobsID
 
 
-/****************************************
-		OLD STATUS - RETIRED
-		PersonStatus_Retire_Active
-****************************************/
---Get the MapErrorCode Info
-EXEC @intReturn = sp_map_GetMapErrorCodeInfo 	'PersonStatus_Retire_Active',
-												@intMapErrorCodesID			OUTPUT,
-												@chrErrorTypeDefault		OUTPUT,
-												@intInternalReviewDefault	OUTPUT,
-												@intExternalReviewDefault	OUTPUT
+--/****************************************
+--		OLD STATUS - RETIRED
+--		PersonStatus_Retire_Active
+--****************************************/
+----Get the MapErrorCode Info
+--EXEC @intReturn = sp_map_GetMapErrorCodeInfo 	'PersonStatus_Retire_Active',
+--												@intMapErrorCodesID			OUTPUT,
+--												@chrErrorTypeDefault		OUTPUT,
+--												@intInternalReviewDefault	OUTPUT,
+--												@intExternalReviewDefault	OUTPUT
 
 
-INSERT INTO mapErrors
-	(
-		mapJobsID,
-		mapErrorCodesID,
-		RecordID,
-		ColumnName,
-		TableName,
-		CampusData,
-		ErrorType,
-		InternalReview,
-		ExternalReview
-	)
-SELECT
-		@intJobsID,
-		@intMapErrorCodesID,
-		E.[RecordID],
-		'HireDate',
-		@varTableName,
-		NULL,
-		@chrErrorTypeDefault,
-		@intInternalReviewDefault,
-		@intExternalReviewDefault
-FROM	Persons50 AS PM
-		INNER JOIN PersonsCampus AS PC	ON	PC.[mapJobsID]			=	PM.[mapJobsID]
-										AND	PC.[PersonsID]			=	ISNULL(PM.[CampusPersonsID], 0)
-										AND	PC.[eePersonStatusID]	IN 	(3, 9)
-										AND	PM.[eePersonStatusID]	= 	14
-										AND	(
-												PM.[HireDate]	IS	NULL	OR
-												CAST(PM.[HireDate] AS datetime)	< CAST(PC.[RetirementDate] AS datetime)
-											)
-		INNER JOIN BAFFInEmployees AS E	ON	E.[mapJobsID]			=	PM.[mapJobsID]
-										AND	E.[SSN]					=	PM.[SSN]
-WHERE	PM.[mapJobsID]	=	@intJobsID
+--INSERT INTO mapErrors
+--	(
+--		mapJobsID,
+--		mapErrorCodesID,
+--		RecordID,
+--		ColumnName,
+--		TableName,
+--		CampusData,
+--		ErrorType,
+--		InternalReview,
+--		ExternalReview
+--	)
+--SELECT
+--		@intJobsID,
+--		@intMapErrorCodesID,
+--		E.[RecordID],
+--		'HireDate',
+--		@varTableName,
+--		NULL,
+--		@chrErrorTypeDefault,
+--		@intInternalReviewDefault,
+--		@intExternalReviewDefault
+--FROM	Persons50 AS PM
+--		INNER JOIN PersonsCampus AS PC	ON	PC.[mapJobsID]			=	PM.[mapJobsID]
+--										AND	PC.[PersonsID]			=	ISNULL(PM.[CampusPersonsID], 0)
+--										AND	PC.[eePersonStatusID]	IN 	(3, 9)
+--										AND	PM.[eePersonStatusID]	= 	14
+--										AND	(
+--												PM.[HireDate]	IS	NULL	OR
+--												CAST(PM.[HireDate] AS datetime)	< CAST(PC.[RetirementDate] AS datetime)
+--											)
+--		INNER JOIN BAFFInEmployees AS E	ON	E.[mapJobsID]			=	PM.[mapJobsID]
+--										AND	E.[SSN]					=	PM.[SSN]
+--WHERE	PM.[mapJobsID]	=	@intJobsID
 
 
 /****************************************
@@ -1625,7 +1617,5 @@ ERRORHANDLER:
 
 GO
 
-
-SET QUOTED_IDENTIFIER  OFF    SET ANSI_NULLS  ON 
-GO
-
+dba.stagetodbo
+go

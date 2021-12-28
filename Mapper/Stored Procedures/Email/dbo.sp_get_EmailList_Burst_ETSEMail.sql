@@ -53,7 +53,7 @@ History :
 		13 As EmailTypeID,
 		'UnumEofI@unum.com' As EmailBcc,
 		Case When IsNull (D.Field8,'') Not Like '%@%' Then 'NEED TO IDENTIFY PLAN ADMIN  ---  ' Else '' End As EmailSubject,
-		Replace (Replace (B.Content,'«Plan Admin Contact»',D.Field7),'«Policy»', D.Field5) As EmailBody,
+		Replace (Replace (B.Content,'Â«Plan Admin ContactÂ»',D.Field7),'Â«PolicyÂ»', D.Field5) As EmailBody,
 		D.Field5 + '_' + D.Field16 As Idx
 	From mapFileCreator MFC
 	Inner Join mapFieldFormats MFF
@@ -141,7 +141,7 @@ History :
 		Set BodyTable = Replace (Replace (BodyTable,'&lt;','<'),'&gt;','>')
 
 	Update Res
-		Set Res.EmailBody = Replace (Res.EmailBody,'«table»',IsNull (D.BodyTable,'')),
+		Set Res.EmailBody = Replace (Res.EmailBody,'Â«tableÂ»',IsNull (D.BodyTable,'')),
 			Res.FileName = Case When D.BodyTable Is Null Then Res.FileName Else '' End
 	From @ResSet Res
 	Left Join #DetailRowsGroup D
@@ -162,7 +162,7 @@ History :
 	From @ResSet Res
 
 End
-GO
 
-Exec DBA.StageToDBO
-Go
+go
+dba.stagetodbo
+go

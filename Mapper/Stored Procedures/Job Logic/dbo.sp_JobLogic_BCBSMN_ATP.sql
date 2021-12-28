@@ -362,6 +362,12 @@ As Begin
 			And CP.ClaimId = Cl.ClaimID
 			 And CP.ExtractDate > @dtePayrollBeginDate
 			 AND CP.ExtractDate <= @BasRunDate
+			 AND CP.ExtractDate = (Select Max (CP2.ExtractDate)
+									From DataIOClaimPayment CP2
+									Where CP.mapJobId = Cl.mapJobId
+										And CP.ClaimId = Cl.ClaimID
+										And CP.ExtractDate > @dtePayrollBeginDate
+										AND CP.ExtractDate <= @BasRunDate)
 		Inner Join DataIOMember Me
 			On	Me.mapJobID = Cl.mapJobID
 			And Me.SubscriberID = Cl.SubscriberID

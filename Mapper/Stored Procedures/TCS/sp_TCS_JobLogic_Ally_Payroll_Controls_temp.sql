@@ -1,4 +1,4 @@
-Create Procedure stage.sp_TCS_JobLogic_Ally_Payroll_Controls_temp (  
+Create Procedure [dbo].[sp_TCS_JobLogic_Ally_Payroll_Controls_temp] (  
        @intClientID    as int,  
        @intJobID      as int,  
        @intSystemID  as int,  

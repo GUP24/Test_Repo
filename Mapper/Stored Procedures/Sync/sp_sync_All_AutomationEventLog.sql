@@ -1,4 +1,4 @@
-create procedure stage.sp_sync_All_AutomationEventLog  
+create procedure [dbo].[sp_sync_All_AutomationEventLog]  
 AS   
  
 /******************************************************************  

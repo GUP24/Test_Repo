@@ -112,6 +112,9 @@ AND		mapSegmentID = 3
 AND		IncludeInFile = 1
 
 
+
+
+
 IF @@ERROR != 0 
 	BEGIN
 		SET @intError = 1
@@ -119,9 +122,7 @@ IF @@ERROR != 0
 		GOTO ERRORHANDLER
 	END
 
-
 RETURN
-
 
 ERRORHANDLER:
 	--Get the SP Name
@@ -140,4 +141,6 @@ ERRORHANDLER:
 	RAISERROR(@varMessage, 16, 1)
 
 	RETURN
+GO
+Exec DBA.StagetoDBO
 GO

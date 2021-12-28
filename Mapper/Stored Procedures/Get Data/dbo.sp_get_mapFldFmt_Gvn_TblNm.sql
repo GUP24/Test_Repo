@@ -1,4 +1,4 @@
-CREATE PROCEDURE stage.[sp_get_mapFldFmt_Gvn_TblNm]
+CREATE PROCEDURE stage.sp_get_mapFldFmt_Gvn_TblNm
 	@imapJobID		int,
 	@vcTableName		varchar(255)
 
@@ -66,6 +66,7 @@ ERRORHANDLER:
 
 
 
-GO
+
+go
 dba.stagetodbo
 go

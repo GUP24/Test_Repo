@@ -1,4 +1,4 @@
-CREATE PROCEDURE stage.sp_sync_GetMaxPKID
+CREATE PROCEDURE stage.[sp_sync_GetMaxPKID]
 								(
 								@varTableName 	as varchar(255)
 								)
@@ -40,8 +40,11 @@ DECLARE	@varPKFieldName	varchar(255)
 DECLARE	@varMaxID		varchar(255)
 DECLARE	@varSQL			varchar(max) = ''
 
---Get the Table ID for the specified TAble
-SELECT	@intTableID = object_id(@varTableName,'U')
+--Get the Table ID from sysobjects for the specified TAble
+SELECT	@intTableID = object_id
+FROM	SYS.OBJECTS
+WHERE	Name = @varTableName
+AND		Type = N'U'
 
 
 --Create Tmp Table to hold the key - Max Info stuff
@@ -102,9 +105,7 @@ ERRORHANDLER:
 
 	RETURN
 
+GO
 
-
-
-go
 dba.stagetodbo
 go

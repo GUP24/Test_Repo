@@ -63,7 +63,7 @@ Declare @dtePayrollEndDate DateTime
 	SET @intTrackChanges = 1
 */ 
  
-Set @varStoredProc = 'sp_TCS_JobLogic_NYLife_StateDisability' 
+Set @varStoredProc = OBJECT_NAME(@@PROCID)  
 
 Set Dateformat MDY 
  
@@ -174,13 +174,30 @@ Begin Try
 		'D',																								-- DIndicator
 		Null,																								-- SSN
 		Right ('0000000000' + Cast (Cast (Abs(Case 
-												When TCSInd.WorkStateProvince = 'CA' Then CPD.PlanEarningsAmount
+												When TCSInd.WorkStateProvince in ('WA', 'CA') 
+													Then CPD.PlanEarningsAmount
 												Else CPD.ComponentAmount
 											  End) * 100 As Int) As VarChar(10)),10),		-- Amount
-		Case When Case When TCSInd.WorkStateProvince = 'CA' Then CPD.PlanEarningsAmount * -1 Else CPD.ComponentAmount End < 0 Then '+' Else '-' End,	-- AmountSign
+		Case 
+			When 
+				Case 
+					When TCSInd.WorkStateProvince in ('WA', 'CA') 
+						Then CPD.PlanEarningsAmount * -1 
+					Else CPD.ComponentAmount 
+				End < 0 
+					Then '+' 
+			Else '-' 
+		End,	-- AmountSign
 		Convert (VarChar(8),@dteStartDate,112),																-- BeginDate
 		Convert (VarChar(8),@dteEndDate,112),																-- EndDate
-		RTrim (TCSInd.WorkStateProvince) + '-DIS',															-- VendorWageTypeID
+		case
+				when TCSInd.WorkStateProvince = 'WA'
+					then 'WA PFML'
+				when TCSInd.WorkStateProvince = 'MA' 
+					then 'MA PFML'
+				else
+					RTrim (TCSInd.WorkStateProvince) + '-DIS'
+		end,															-- VendorWageTypeID
 		Null,																								-- VendorSpecific
 		TCSInd.EmployeeID,																					-- PerNr
 		Null,																								-- WageType
@@ -212,10 +229,24 @@ Begin Try
 				Left Outer Join DataIOSTDClaimCoverage STD
 					On	STD.mapJobId = CPD2.mapJobId
 					And	STD.ClaimId = CPD2.ClaimId
+				inner join DataIOClaim CL2 
+					on CPD2.mapJobID = CL2.mapJobID
+						and CPD2.ClaimID = CL2.ClaimID
+				Inner Join DataIOMember ME2 
+					On	CL2.MemberID = ME2.MemberID 
+					And	CL2.mapJobID = ME2.mapJobID 
+				Left Outer Join DataIOTCSDemo TCSInd2 
+					On	Replace (ME2.SSN,'-','') = TCSInd2.EmployeeTaxPayerID 
+					And	ME2.mapJobID = TCSInd2.mapJobID 
 				Where
 						CPD2.mapJobID = @intJobID  
 					And CRef.ComponentCategoryCode = 'OFF'  
-					And CPD2.ComponentCode In ('EST','SD','ESTSD')
+					And ((CPD2.ComponentCode In ('EST','SD','ESTSD')
+								and TCSInd2.WorkStateProvince Not In ('WA','MA'))
+						or (CPD2.ComponentCode = 'EO'
+								and TCSInd2.WorkStateProvince = 'WA')
+						or (CPD2.ComponentCode = 'PL'
+								and TCSInd2.WorkStateProvince = 'MA'))
 					And CPD2.ExtractDate <= @dteEndDate
 					And CPD2.ExtractDate >= @dteStartDate
 					And CPD2.EndDate >= @dteStartDate
@@ -345,7 +376,6 @@ Begin Catch
 
 End Catch
 End
-
 go
 dba.stagetodbo
 go

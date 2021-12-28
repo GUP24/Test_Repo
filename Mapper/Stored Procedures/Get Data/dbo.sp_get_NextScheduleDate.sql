@@ -1,4 +1,4 @@
-CREATE PROCEDURE stage.sp_get_NextScheduleDate  
+CREATE PROCEDURE [stage].[sp_get_NextScheduleDate]  
 	(  
 		  @iEmpID      as  int,  
 		  @iJobID      as  int,   
@@ -36,6 +36,7 @@ Purpose : This Proc will return the next schedule date for a job
    20 Bi-Monthly Minus 3 days
    21 Monday - Thursday, Saturday
    22 Every - 28 days
+   23 Quarterly on Fourth Business Day of Month
    
 Inputs  :     
    @iEmpID      Employer ID,  
@@ -92,6 +93,10 @@ History:   	Richard W Collins	3/29/2007	TD #2187 (BAEDI) and ITG #49850
 			
 			David Cammilleri	03/04/2014  QC #182873  
 			Added type 22 to support VB running every 4th week
+
+			Sean Macklin		27/05/2018	RITM0179023
+			Added type 23 to support running quarterly on the 4th business day.
+
 Notes:    
   
 Sample:  
@@ -371,6 +376,30 @@ IF @imapJobsFrequencyTypeID = 21
 	END						
  END
 
+-- Quarterly on Fourth Business Day of Month
+If @imapJobsFrequencyTypeID = 23
+	Begin
+		Declare @QuarterFirstDay DateTime
+
+		--Get first Day of next quarter
+		Set @QuarterFirstDay = DateAdd (qq,DateDIff(qq,0,@dtDate)+1,0)
+
+		--Find 3rd business Day
+		Set @dtTemp = DateAdd (dd,Case DateName (dw,@QuarterFirstDay)
+									When 'Sunday' Then 4
+									When 'Monday' Then 3
+									When 'Tuesday' Then 3
+									When 'Wednesday' Then 5
+									When 'Thursday' Then 5
+									When 'Friday' Then 5
+									When 'Saturday' Then 5
+								End, @QuarterFirstDay)+ ' '
+
+		Set @dtTemp = CONVERT(varchar, @dtTemp, 101) + ' ' + CONVERT(varchar, @dtDate, 108)  
+
+	End
+
+
 IF @dtTemp IS NULL  
  BEGIN  
   SET @intError = 1  
@@ -396,10 +425,10 @@ RETURN
   
   
 ERRORHANDLER:  
- --Get the SP Name  
-SELECT @varSPName = OBJECT_NAME(@@PROCID)
-
-
+ --Get the SP Name from the SysObjects Table  
+ SELECT @varSPName = Name  
+ FROM SysObjects  
+ WHERE ID = @@PROCID  
   
  -- Store the Error Message in the var  
  SELECT @varMessage =   
@@ -413,6 +442,8 @@ SELECT @varSPName = OBJECT_NAME(@@PROCID)
   
  RETURN  
 
-go
-dba.stagetodbo
-go
+GO
+
+EXEC DBA.StageToDBO
+
+GO

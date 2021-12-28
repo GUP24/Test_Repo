@@ -17,9 +17,6 @@ Jeremy Gannaway		06/29/2013
  -Added AND RTRIM(RR.EmailAddress) <> '' to the where clause to prevent
   returning info for blank email addresses
 
-Karthikeyan Govindhasamy 07/19/2018 (Séamus Cunningham) 
-- Added Union to include UNUM DL's in the emails 
-
 *************************************************************************/
 DECLARE	@varMessage			varchar(255)
 DECLARE	@varSPName			varchar(50)
@@ -47,30 +44,6 @@ FROM mapSiReportAuditLog AL
 					AND m.eeEmailTypesID = 10) e
 WHERE AL.mapSiReportAuditLogID = @varParameterValue
 	AND RTRIM(RR.EmailAddress) <> ''
-
-UNION
-
-SELECT RC1.EmailAddress, AL.FilePath, E.EmailFrom, E.Subject, E.Body
-FROM mapSiReportAuditLog AL	
-	INNER JOIN mapSiReportConfig RC
-		ON AL.mapSiReportConfigID = RC.mapSiReportConfigID
-	INNER JOIN mapSiReportRecipient RR
-		ON RC.mapSiReportRecipientID = RR.mapSiReportRecipientID
-	CROSS APPLY (SELECT F.EmailAddress as EmailFrom, S.Content as Subject, B.Content as Body
-				 FROM mapJobsEmailBodySubjectToMappings M
-					LEFT JOIN mapJobsEmailSubject S
-						ON M.emailSubjectID = S.emailSubjectID
-					LEFT JOIN mapJobsEmailBody B
-						ON M.emailBodyID = B.emailBodyID
-					LEFT JOIN mapJobsEmailFrom F
-						ON M.emailFromID = F.emailFromID
-				 WHERE M.mapJobsId = @intJobID
-					AND m.eeEmailTypesID = 10) e
-	INNER JOIN mapSiReportRecipient RC1
-		ON RC1.UserID in ('DL_NCGMWSR','DL_NCGNESR','DL_NCGWSR','DL_NCGSSR')
-WHERE AL.mapSiReportAuditLogID = @varParameterValue
-	AND RTRIM(RC1.EmailAddress) <> ''
-
 
 END TRY
 BEGIN CATCH

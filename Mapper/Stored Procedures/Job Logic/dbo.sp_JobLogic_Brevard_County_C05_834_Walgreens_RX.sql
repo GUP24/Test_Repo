@@ -1,4 +1,4 @@
-create procedure stage.sp_JobLogic_Brevard_County_C05_834_Walgreens_RX
+CREATE PROCEDURE [Stage].[sp_JobLogic_Brevard_County_C05_834_Walgreens_RX]
         (  
         @intEmployersID  as int,   
         @intJobsID    as int,  
@@ -652,7 +652,7 @@ BEGIN
 	     ParentRecordID  = @numStRecordID  
 	   FROM DataOut834INS DOINS  
 	     INNER JOIN DataOutSingleBAFFEmployees EM  
-	   ON DOINS.mapJobsID = EM.mapJobsID  
+	      ON DOINS.mapJobsID = EM.mapJobsID  
 	      AND DOINS.PersonsMapperID = EM.PersonsMapperID  
 	   WHERE DOINS.mapJobsID = @intJobsID  
 	   AND  EM.LocationName = @varLocName  
@@ -764,9 +764,9 @@ RETURN
 
 ERRORHANDLER:
 	--Get the SP Name
-SELECT @varSPName = OBJECT_NAME(@@PROCID)
-
-
+	Select @varSPName = OBJECT_NAME(@@PROCID)
+	
+	
 
 	-- Store the Error Message in the var
 	SELECT @varMessage = 
@@ -787,7 +787,3 @@ SELECT @varSPName = OBJECT_NAME(@@PROCID)
 	RAISERROR(@varMessage, 16, 1)
 
 	RETURN
-
-go
-dba.stagetodbo
-go

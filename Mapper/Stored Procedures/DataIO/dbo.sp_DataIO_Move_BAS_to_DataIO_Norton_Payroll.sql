@@ -1,4 +1,5 @@
-CREATE PROCEDURE stage.sp_DataIO_Move_BAS_to_DataIO_Norton_Payroll                            
+
+CREATE PROCEDURE [stage].[sp_DataIO_Move_BAS_to_DataIO_Norton_Payroll]                            
        (                              
         @intClientID  int,                              
         @intJobID    int,                              
@@ -1670,7 +1671,7 @@ END TRY
 BEGIN CATCH                              
                               
                                 
-      --Get the SP name                              
+      --Get the SP Name                        
    SELECT @varSPName = OBJECT_NAME(@@PROCID)                             
                               
    -- Store the Error Message in the var                              
@@ -1689,8 +1690,7 @@ BEGIN CATCH
                               
    END CATCH; 
 End
+Go
 
-
-go
-dba.stagetodbo
-go
+EXEC DBA.STAGETODBO                          
+Go

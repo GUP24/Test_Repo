@@ -154,6 +154,7 @@ Begin Catch
 End Catch
 
 End
-GO
-DBA.stageTODBO
-GO
+Go
+
+Exec dba.stagetodbo
+Go

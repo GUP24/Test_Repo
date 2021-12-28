@@ -22,8 +22,8 @@ Begin
 	Insert Into @tables (mapTablesId, TableName, ArchiveTableName, HistoryTableName, TermedChangedFlag, CustomTablesDefined)
 
 	Select Distinct mt.mapTablesId, mt.TableName, mt.ArchiveTableName, mt.HistoryTableName, mjtc.TermedChangedFlag, 0
-	From mapTables mt                                
-	Inner Join information_schema.TABLES C
+	From mapTables mt (nolock)
+	Inner Join information_schema.TABLES C (nolock)
 		On C.Table_name = mt.TableName
 	Left JOIN mapJobsTrackChanges mjtc
 		On	mt.mapTablesId = mjtc.mapTablesID 

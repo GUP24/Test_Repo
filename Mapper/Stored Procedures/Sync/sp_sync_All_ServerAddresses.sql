@@ -1,4 +1,4 @@
-CREATE PROCEDURE stage.sp_sync_All_ServerAddresses
+CREATE PROCEDURE [dbo].[sp_sync_All_ServerAddresses]
 
 
 AS

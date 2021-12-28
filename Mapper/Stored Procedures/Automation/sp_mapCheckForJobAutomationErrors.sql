@@ -1,4 +1,4 @@
-create procedure stage.sp_mapCheckForJobAutomationErrors        
+create procedure [dbo].[sp_mapCheckForJobAutomationErrors]        
 (        
  @intClientID as int,        
  @intJobID as int        

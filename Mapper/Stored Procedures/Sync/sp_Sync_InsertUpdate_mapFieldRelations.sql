@@ -1,4 +1,4 @@
-CREATE PROCEDURE stage.sp_Sync_InsertUpdate_mapFieldRelations
+CREATE PROCEDURE [dbo].[sp_Sync_InsertUpdate_mapFieldRelations]
 	(
 		@mapEmployersID		int, 
 		@mapJobsID			int, 

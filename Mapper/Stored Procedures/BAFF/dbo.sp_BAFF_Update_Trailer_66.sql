@@ -1,6 +1,6 @@
-create procedure stage.sp_BAFF_Update_Trailer_66
+CREATE PROCEDURE [Stage].[sp_BAFF_Update_Trailer_66]
 		(
-			@intEmployersID 	as int,
+			@intEmployersID 	as int, 
 			@intJobsID 			as int,
 			@intFileLoadLogID	as int
 		)
@@ -8,7 +8,7 @@ create procedure stage.sp_BAFF_Update_Trailer_66
 AS
 
 /******************************************************************
-Purpose :	This Proc will
+Purpose :	This Proc will 
 
 Inputs  :   EmployersID
 			JobID
@@ -64,7 +64,7 @@ DECLARE	@intCountPremiumPayment					int
 *****	Trailer  ******
 **********************/
 -- Delete the Old Trailer
-DELETE
+DELETE 
 FROM 	DataOutBAFFTrailer
 WHERE 	mapJobsID = @intJobsID
 
@@ -185,12 +185,12 @@ WHERE 	mapJobsID = @intJobsID
 AND 	(ErrorFlag IS NULL OR ErrorFlag <= 0)
 
 SELECT 	@intCountCOBCoverageAssignment = ISNULL(Count(*), 0)
-FROM 	DataOutBAFFCOBCoverageAssignment
+FROM 	DataOutBAFFCOBCoverageAssignment 
 WHERE 	mapJobsID = @intJobsID
 AND 	(ErrorFlag IS NULL OR ErrorFlag <= 0)
 
 SELECT 	@intCountNextYearSalary = ISNULL(Count(*), 0)
-FROM 	DataOutBAFFNextYearSalaries
+FROM 	DataOutBAFFNextYearSalaries 
 WHERE 	mapJobsID = @intJobsID
 AND 	(ErrorFlag IS NULL OR ErrorFlag <= 0)
 
@@ -310,7 +310,7 @@ VALUES
 		)
 
 
-IF @@ERROR != 0
+IF @@ERROR != 0 
 	BEGIN
 		SET @intError = 1
 
@@ -324,11 +324,11 @@ RETURN
 ERRORHANDLER:
 	--Get the SP Name
 	SELECT @varSPName = OBJECT_NAME(@@PROCID)
-
-
+	
+	
 
 	-- Store the Error Message in the var
-	SELECT @varMessage =
+	SELECT @varMessage = 
 		CASE @intError
 			WHEN 1 THEN 'Error There was a Problem Updating the Trailer'
 		END
@@ -338,7 +338,6 @@ ERRORHANDLER:
 	RAISERROR(@varMessage, 16, 1)
 
 	RETURN
-
-go
-dba.stagetodbo
-go
+GO
+DBA.StagetoDBO
+GO

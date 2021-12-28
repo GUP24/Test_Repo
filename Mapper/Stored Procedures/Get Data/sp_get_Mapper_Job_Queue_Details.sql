@@ -1,5 +1,5 @@
 -- EXEC DBA.StageToDBO                    
-CREATE PROCEDURE [stage].[sp_get_Mapper_Job_Queue_Details]                        
+CREATE PROCEDURE [dbo].[sp_get_Mapper_Job_Queue_Details]                        
 ( @ReportDate DateTime = NULL )                      
 AS BEGIN                     
 /******************************************************************                        
@@ -230,3 +230,7 @@ Where T.JobStatus = 'Aborted'
 Select * from #TempQueueResults
 
 END
+
+go
+dba.stagetodbo
+go

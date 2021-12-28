@@ -1,13 +1,4 @@
-SET QUOTED_IDENTIFIER  OFF    SET ANSI_NULLS  ON 
-GO
-
-/****** Object:  Stored Procedure dbo.sp_Conversion_Reverse    Script Date: 4/5/2002 10:25:32 AM ******/
-if exists (select * from sysobjects where id = object_id(N'[dbo].[sp_Conversion_Reverse]') and OBJECTPROPERTY(id, N'IsProcedure') = 1)
-drop procedure [dbo].[sp_Conversion_Reverse]
-GO
-
-
-CREATE procedure [dbo].[sp_Conversion_Reverse]
+CREATE procedure  stage.eeMapper.[sp_Conversion_Reverse]
 	@intEmployersId int, 
 	@intJobId int,
 	@varTableName varchar(255)
@@ -275,8 +266,7 @@ ERRORHANDLER:
 
 
 
-GO
 
-SET QUOTED_IDENTIFIER  OFF    SET ANSI_NULLS  ON 
-GO
-
+go
+dba.stagetodbo
+go

@@ -86,7 +86,16 @@ EXEC dbo.sp_TCS_Validate_Demo @intEmployersID,
 		Set @varLogMsg = 'Get Customer Number from Header'
 									
 		Select @varHdrCustomerNumber = CustomerNumber,
-		       @varFileVersion = CASE WHEN FileVersion like '%ADI%' THEN 'ADI' ELSE 'TCS' END
+		       /*  @varFileVersion = CASE WHEN FileVersion like '%ADI%' THEN 'ADI' ELSE 'TCS' END */ 
+
+		       @varFileVersion = 
+				CASE 
+					WHEN FileVersion like '%-ADI%' 	THEN 'ADI' 
+					WHEN FileVersion like '%-LMRA%' THEN 'ADI' 
+					WHEN FileVersion like '%-VER1%' THEN 'ADI' 
+					WHEN FileVersion like '%-HRC%' 	THEN 'ADI' 
+				ELSE 'TCS' END
+
 			From DataIOTCSValidationHeader
 		Where mapJobID = @intJobSID
 			AND mapErrorCode is NULL

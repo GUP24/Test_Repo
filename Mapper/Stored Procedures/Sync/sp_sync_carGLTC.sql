@@ -1,4 +1,4 @@
-CREATE PROCEDURE stage.sp_sync_carGLTC
+CREATE PROCEDURE [dbo].[sp_sync_carGLTC]
 								(
 								@intJobsID 	as int
 								)

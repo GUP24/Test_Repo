@@ -1,4 +1,6 @@
-CREATE PROCEDURE stage.sp_JobLogic_bSwift_BelcanP01_2015                                                                                                                                          
+                                                                                                                                          
+--                                                                                                                                     
+CREATE PROCEDURE [stage].[sp_JobLogic_bSwift_BelcanP01_2015]                                                                                                                                          
       (                                                                                                                                            
        @intClientID    as int,                                                                                                                                             
        @intJobID      as int,                                                                                                                                          
@@ -741,8 +743,8 @@ AND ISNull(DI.Field6,'0.00') = '0.00' AND ISNull(DI.Field9,'0.00') = '0.00'
 END TRY                                                                                                                               
                                                                                                                          
 BEGIN CATCH                                                                                                                                          
- --Get the SP name                                                                                                                 
-   SELECT @varSPName = object_name(@@procid)                                                                                                                                        
+ --Get the SP Name from the SysObjects Table                                                                                                                 
+   SELECT @varSPName = Name FROM SysObjects WHERE ID = @@PROCID                                                                                                                                        
                   
    -- Store the Error Message in the var                                                                                                                                        
    SELECT @varMessage = 'Error Number is:' + + Cast(ERROR_NUMBER()  as varchar) + ';Error Message is: ' + ERROR_MESSAGE() + ';Error At Line:' + Cast(ERROR_LINE()  as varchar)                  
@@ -759,8 +761,6 @@ BEGIN CATCH
    RAISERROR(@varMessage, 16, 1)                                                                             
                   
    END CATCH;      
-
-
 
 
 

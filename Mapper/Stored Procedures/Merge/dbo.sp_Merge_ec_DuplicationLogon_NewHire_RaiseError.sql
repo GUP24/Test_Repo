@@ -67,6 +67,7 @@ END
 
 
 --EXEC DBA.StageToDBO
+
 go
 dba.stagetodbo
 go

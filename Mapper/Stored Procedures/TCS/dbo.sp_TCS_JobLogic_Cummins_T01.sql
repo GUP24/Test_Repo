@@ -277,7 +277,7 @@ Exec dbo.sp_TCS_JobLogic_Cummins_T01 @intEmployersID,
 	End Catch;  
 
 End
+Go
 
-go
-dba.stagetodbo
-go
+Exec DBA.StageToDbo
+Go

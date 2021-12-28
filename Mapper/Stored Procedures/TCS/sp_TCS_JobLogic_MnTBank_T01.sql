@@ -22,7 +22,7 @@ As Begin
 
 	Authors : Rachel Farris January 12, 2018 TASK0215087
 
-	History : 
+	History : R. Farris  December 19, 2018  TASK0305607
 			
 	Notes :
 
@@ -156,8 +156,77 @@ As Begin
 		 		  
 		 		Set @varLogMsg = @varLogMsg + ' - ' + Cast (@@RowCount As VarChar)
 			 	Exec sp_dp_LogDataProcessorState @intJobID, @intJobRunLogID, 0, @varStoredProc, @varLogMsg 
-		 
-		 
+		
+		/*RFarris 12/19/2018 Begin TASK0305607 */
+		/******************************************************************
+		 	Update Demo EmployeeID to 7 digits, prefix with 0's
+		 	******************************************************************/         
+		 	SET @varLogMsg = 'Update Demo Employee ID'          
+		 		 
+						
+				Update  Demo
+				set Demo.EmployeeID = Right('00' + Demo.EmployeeID,7)
+				from dataiotcsdemo Demo
+				where Demo.mapjobid = @intJobID
+				  and Demo.mapdirectionflag = 0
+				  		  	
+		 		  
+		 		Set @varLogMsg = @varLogMsg + ' - ' + Cast (@@RowCount As VarChar)
+			 	Exec sp_dp_LogDataProcessorState @intJobID, @intJobRunLogID, 0, @varStoredProc, @varLogMsg  
+		
+		 /******************************************************************
+		 	Update Coverage EmployeeID to 7 digits, prefix with 0's
+		 	******************************************************************/         
+		 	SET @varLogMsg = 'Update Coverage Employee ID'          
+		 		 
+						
+				Update  cov
+				set cov.EmployeeID = Right('00' + Cov.EmployeeID,7)
+				from dataiotcscoverage cov
+				where cov.mapjobid = @intJobID
+				  and cov.mapdirectionflag = 0
+				  		  	
+		 		  
+		 		Set @varLogMsg = @varLogMsg + ' - ' + Cast (@@RowCount As VarChar)
+			 	Exec sp_dp_LogDataProcessorState @intJobID, @intJobRunLogID, 0, @varStoredProc, @varLogMsg 
+
+			/******************************************************************
+		 	Update FMLA1 EmployeeID to 7 digits, prefix with 0's
+		 	******************************************************************/         
+		 	SET @varLogMsg = 'Update FMLA1 Employee ID'          
+		 		 
+						
+				Update  FMLA1
+				set FMLA1.EmployeeID = Right('00' + FMLA1.EmployeeID,7)
+				from dataiotcsfmla1 FMLA1
+				where FMLA1.mapjobid = @intJobID
+				  and FMLA1.mapdirectionflag = 0
+				  		  	
+		 		  
+		 		Set @varLogMsg = @varLogMsg + ' - ' + Cast (@@RowCount As VarChar)
+			 	Exec sp_dp_LogDataProcessorState @intJobID, @intJobRunLogID, 0, @varStoredProc, @varLogMsg 
+
+
+			/******************************************************************
+		 	Update FMLA2 EmployeeID to 7 digits, prefix with 0's
+		 	******************************************************************/         
+		 	SET @varLogMsg = 'Update FMLA2 Employee ID'          
+		 		 
+						
+				Update  FMLA2
+				set FMLA2.EmployeeID = Right('00' + FMLA2.EmployeeID,7)
+				from dataiotcsfmla2 FMLA2
+				where FMLA2.mapjobid = @intJobID
+				  and FMLA2.mapdirectionflag = 0
+				  		  	
+		 		  
+		 		Set @varLogMsg = @varLogMsg + ' - ' + Cast (@@RowCount As VarChar)
+			 	Exec sp_dp_LogDataProcessorState @intJobID, @intJobRunLogID, 0, @varStoredProc, @varLogMsg 
+
+
+		/*RFarris 12/19/2018 END TASK0305607 */
+
+
 		/*****************************************************************************
          Update trailer due to inserting new coverage rows
          ******************************************************************************/
@@ -173,10 +242,8 @@ As Begin
 	
 	Begin Catch
 	
-	--Get the SP Name
-SELECT @varSPName = OBJECT_NAME(@@PROCID)
-
-
+	--Get the SP name
+	Select @varSPName = object_name(@@procid)
 
 	-- Store the Error Message in the var
 	Select @varMessage =
@@ -197,6 +264,7 @@ SELECT @varSPName = OBJECT_NAME(@@PROCID)
 	End Catch
 	
 End
+
 
 go
 dba.stagetodbo

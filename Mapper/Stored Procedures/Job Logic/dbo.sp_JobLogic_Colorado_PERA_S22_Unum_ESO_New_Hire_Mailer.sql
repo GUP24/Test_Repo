@@ -1,4 +1,4 @@
-CREATE PROCEDURE stage.sp_JobLogic_Colorado_PERA_S22_Unum_ESO_New_Hire_Mailer
+CREATE PROCEDURE [Stage].[sp_JobLogic_Colorado_PERA_S22_Unum_ESO_New_Hire_Mailer]
         (  
 		        @intEmployersID  as int,   
 		        @intJobsID    as int,  
@@ -264,9 +264,9 @@ RETURN
 
 ERRORHANDLER:
 	--Get the SP Name
-SELECT @varSPName = OBJECT_NAME(@@PROCID)
-
-
+	SELECT @varSPName = OBJECT_NAME(@@PROCID)
+	
+	
 
 	-- Store the Error Message in the var
 	SELECT @varMessage = 
@@ -287,7 +287,3 @@ SELECT @varSPName = OBJECT_NAME(@@PROCID)
 	RAISERROR(@varMessage, 16, 1)
 
 	RETURN
-
-go
-dba.stagetodbo
-go

@@ -1,4 +1,4 @@
-create procedure stage.sp_br_UserAuthRegistration_UpdateFileName
+create procedure [stage].[sp_br_UserAuthRegistration_UpdateFileName]
 (
 	@intEmployersID as int, 
 	@intJobsID 		as int
@@ -15,7 +15,7 @@ Inputs  :   @intEmployersID					=	Mapper EmployersID
 					
 Returns :   None
 
-Authors	:	SÃ©amus Cunningham		08/27/2019
+Authors	:	Séamus Cunningham		08/27/2019
 
 History:	
 
@@ -101,7 +101,7 @@ SELECT @varSPName = OBJECT_NAME(@@PROCID)
  
 End Catch 
 End
+GO
+DBA.StageToDBO
+GO
 
-go
-dba.stagetodbo
-go

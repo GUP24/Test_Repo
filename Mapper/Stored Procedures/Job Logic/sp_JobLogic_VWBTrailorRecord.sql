@@ -1,4 +1,4 @@
-CREATE PROCEDURE stage.sp_JobLogic_VWBTrailorRecord  
+CREATE PROCEDURE [dbo].[sp_JobLogic_VWBTrailorRecord]  
        (    
         @intClientID  as int,     
         @intJobID    as int,    

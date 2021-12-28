@@ -110,8 +110,11 @@ if (object_id('tempdb..##PreEdit99') is not null) drop table ##PreEdit99
 	ProcessDateTimeString as substring(DataRow,3,26),
 	DatePartValue as substring(DataRow,3,10),
 	HourPartValue as substring(DataRow,14,2),
+	HourDividerValue as substring(DataRow,16,1),
 	MinutePartValue as substring(DataRow,17,2),
+	MinuteDividerValue as substring(DataRow,19,1),
 	SecondPartValue as substring(DataRow,20,2),
+	SecondDividerValue as substring(DataRow,22,1),
 	NanoSecPartValue as substring(DataRow,23,6),
 	CustomerNumber as substring(DataRow,29,9),
 	CustomerName as ltrim(rtrim(substring(DataRow,38,60))),
@@ -220,6 +223,9 @@ ON [dbo].[#RawNonHeaderOrTrailerData] ([RecordType])
  update #RawHeaderData
  set ProcessDateTime = convert(datetime,DatePartValue + ' ' + HourPartValue + ':' + MinutePartValue + ':' + SecondPartValue + '.000')
  where isdate(DatePartValue + ' ' + HourPartValue + ':' + MinutePartValue + ':' + SecondPartValue + '.' + substring(NanoSecPartValue,0,3)) = 1
+ and HourDividerValue in ('.',' ',':','-')
+ and MinuteDividerValue in ('.',' ',':','-')
+ and SecondDividerValue in ( '.',' ',':','-')
 
  update #RawHeaderData
  set MapperCustomerName = mapTCSCustomerConfig.CustomerName,

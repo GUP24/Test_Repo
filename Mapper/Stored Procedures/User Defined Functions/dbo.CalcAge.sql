@@ -41,6 +41,7 @@ BEGIN
       
  RETURN @intAge      
 END 
+
 go
 dba.stagetodbo
 go

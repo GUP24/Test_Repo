@@ -45,6 +45,7 @@ else
 exec sp_ResetEditChecksOnly @mapJobsID, @mapJobsQueueID
 
 END
+
 go
 dba.stagetodbo
 go

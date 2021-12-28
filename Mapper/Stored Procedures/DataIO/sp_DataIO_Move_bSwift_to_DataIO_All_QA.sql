@@ -1,4 +1,4 @@
-create procedure stage.sp_DataIO_Move_bSwift_to_DataIO_All_QA  
+create procedure [dbo].[sp_DataIO_Move_bSwift_to_DataIO_All_QA]  
        (  
         @intClientID  int,  
         @intJobID    int,  

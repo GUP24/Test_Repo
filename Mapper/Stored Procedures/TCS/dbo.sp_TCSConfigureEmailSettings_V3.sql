@@ -6,7 +6,10 @@ Authors:  G FINN 09/17/2012
 History:                                                                                
                                                                               
 Larry Huse 6/11/20 - EVE Rewrite - Added @TCSPreEditEmailFileFormatID to use a registry key instead of
-									hard-coding file formats id.  
+									hard-coding file formats id. 
+									
+Jay Buckley 3/9/2021 - get the Customer Number from the file name when the TCSCustomerNumber
+						in mapTCSAuditLog is NULL
                                                                                                          
 This code has now had all the comments removed prior to 6/2020. V2 code has all coments prior to this clean up.
 The changes here include everything for the EVE rewrite. Where the rules/e3ditting was brought back into Mapper.
@@ -156,10 +159,31 @@ DEALLOCATE csrThreshChk
 /********* End Variance check - @VarianceResult is now 1 if the threshold was met  ***********/                 
                                                       
 /**************** SET FILE CREATOR FIELDS *******************************/                                                                                
-SELECT @TCSCustomerNumber = ISNULL(TCSCustomerNumber,''),          
+--- SELECT @TCSCustomerNumber = ISNULL(TCSCustomerNumber,''), Jay modified due to new code below
+SELECT @TCSCustomerNumber = ISNULL(TCSCustomerNumber,'         '),
  @TCSCustomerName = ISNULL(LEFT(REPLACE(TCSCustomerName,' ',''),5),''),          
  @TCSVersionNumber = ISNULL(TCSVersionNumber,'')
- FROM mapTCSAuditLog WHERE mapAuditLogID= @TCSAuditLogID      
+ FROM mapTCSAuditLog WHERE mapAuditLogID= @TCSAuditLogID
+ 
+/***********************************************************************************
+Added 3/9/2021 by Jay - getting csutomer number from file name when NULL from above 
+***********************************************************************************/
+If @TCSCustomerNumber = '         ' 
+Begin
+	Set @TCSCustomerNumber = (Select SUBSTRING(OriginalFileName,(CHARINDEX('330', OriginalFileName)),9)
+								FROM mapTCSAuditLog WHERE mapAuditLogID= @TCSAuditLogID)
+	Set @TCSCustomerName = (Select CustomerName from mapTCSCustomerConfig
+								Where CustomerNumber = @TCSCustomerNumber)
+
+	If @TCSCustomerNumber like '%330%'
+	Begin
+		UPDATE mapTCSAuditLog          
+			SET TCSCustomerNumber = @TCSCustomerNumber,
+				TCSCustomerName = @TCSCustomerName
+		WHERE mapAuditLogID = @TCSAuditLogID 
+	End
+End
+/******* End 3/9/2021 code ******/
                   
 SET @FileName = CONVERT(VARCHAR(8) ,GETDATE(),112) + @TCSCustomerName +  ' TCSPreEdit ' 
 					+ ISNULL(@TCSCustomerNumber, 'Unknown') + ' ' + @TCSAuditLogID          
@@ -241,6 +265,13 @@ BEGIN
 														AND SendExtEmails=1)                                                                                          
 			END 
 	END
+END
+
+--- Jay added 3/15/2021 - this will direct emails to TICTeam when the number isn't in TCSCustomerConfig
+If (@strDisplayName LIKE '%PROD%') OR (@strDisplayName LIKE '%RT%')
+	AND @TCSCustomerEmailToInternal is NULL
+Begin
+	Set @TCSCustomerEmailToInternal = 'TICTeam@unum.com'
 END
                                                                                        
 INSERT INTO mapJobsEmailTo (mapJobsID,eeEmailTypesID,EmailAddress,Active)                                                                 

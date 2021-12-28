@@ -1,4 +1,4 @@
-create procedure stage.sp_CustomTrackChange_NYLife_STDFML ( 
+Create Procedure stage.sp_CustomTrackChange_NYLife_STDFML ( 
 		@map_client_id Int,
 		@map_job_id Int,
 		@map_queue_id Int =0,
@@ -516,6 +516,7 @@ As Begin
 			And D.KeyField2 = 'ZG'
 			And D.KeyField3 = '10'
 			And D.mapRecordType = 'D'
+			And Cast (Stuff (Stuff (D.Field8,3,0,'/'),6,0,'/') As DateTime) >= Cast (Stuff (Stuff (D2.Field8,3,0,'/'),6,0,'/') As DateTime) 
 
 		Set @log_message = @log_message + ' - ' + Cast(@@RowCount As VarChar)
 		Exec sp_dp_LogDataProcessorState @map_job_id, @map_queue_id, 0, @sp_name, @log_Message

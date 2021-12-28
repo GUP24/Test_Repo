@@ -1,4 +1,4 @@
-CREATE PROCEDURE stage.sp_sync_JobVBiMaxOutbound  
+CREATE PROCEDURE [dbo].[sp_sync_JobVBiMaxOutbound]  
         (    
         @intJobsID  as int    
         )    

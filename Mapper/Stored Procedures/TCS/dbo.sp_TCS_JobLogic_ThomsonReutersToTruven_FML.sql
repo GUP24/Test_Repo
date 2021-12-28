@@ -514,8 +514,8 @@ SELECT DISTINCT
 END TRY  
                                
 BEGIN CATCH  
- --Get the SP name                                                     
-   SELECT @varSPName = object_name(@@procid)                                                                                              
+ --Get the SP Name from the SysObjects Table                                                     
+   SELECT @varSPName = Name FROM SysObjects WHERE ID = @@PROCID                                                                                              
                                                                                               
    -- Store the Error Message in the var                                                                                              
    SELECT @varMessage = 'Error Number is:' + + Cast(ERROR_NUMBER()  as varchar) + ';Error Message is: ' + ERROR_MESSAGE() + ';Error At Line:' + Cast(ERROR_LINE()  as varchar)                      
@@ -533,8 +533,6 @@ BEGIN CATCH
                                                                                               
    END CATCH;   
 End     
-
-
 
 go
 dba.stagetodbo

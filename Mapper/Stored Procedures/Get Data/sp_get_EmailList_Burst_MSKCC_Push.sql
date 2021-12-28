@@ -5,6 +5,37 @@ Create Procedure stage.sp_get_EmailList_Burst_MSKCC_Push
 
 As
 Begin
+	Declare @ExcludeEmails Table (EmailTo VarChar(1000))
+
+	Insert Into @ExcludeEmails
+	Select 'martink@mskcc.org' Union All
+	Select 'thomasd1@mskcc.org' Union All
+	Select 'mahoneye@mskcc.org' Union All
+	Select 'CottingE@mskcc.org' Union All
+	Select 'ahearnk@mskcc.org' Union All
+	Select 'johnsonk@mskcc.org' Union All
+	Select 'pskarulis@mskcc.org' Union All
+	Select 'grovesf@mskcc.org' Union All
+	Select 'lander@mskcc.org' Union All
+	Select 'zherebei@mskcc.org' Union All
+	Select 'perchicw@mskcc.org' Union All
+	Select 'hardenj@mskcc.org' Union All
+	Select 'jlopez@mskcc.org' Union All
+	Select 'besseyk@mskcc.org' Union All
+	Select 'ThompsonC@mskcc.org' Union All
+	Select 'mcsweeney@mskcc.org' Union All
+	Select 'meehana@mskcc.org' Union All
+	Select 'haspelj@mskcc.org' Union All
+	Select 'KleinJ@mskcc.org' Union All
+	Select 'massaguj@mskcc.org' Union All
+	Select 'baselgaj@mskcc.org' Union All
+	Select 'libermal@mskcc.org' Union All
+	Select 'gorrem@mskcc.org' Union All
+	Select 'gutnickm@mskcc.org' Union All
+	Select 'deangell@mskcc.org' Union All
+	Select 'naumr@mskcc.org'
+
+
 
 /*************************************************************************
 Purpose : Returns list of files and Email to addresses for MSKCC Email Burst report
@@ -23,11 +54,6 @@ History :
 							EmailBody VarChar (max),
 							Idx VarChar (100))
 
-
-
-
-
-
 	Insert Into @ResSet (
 		EmailTo,
 		FileName,
@@ -42,8 +68,40 @@ History :
 		IsNull (FCFC.mapJobFileCompressionID,0) As FileCompression,
 		13 As EmailTypeID,
 		Null,
-		'Supervisor Weekly Leave Absences Status Report ' + Convert (VarChar, GetDate(),101),
-		Null
+		'MSK Supervisor Weekly Leave Absences Status Report ' + Convert (VarChar, GetDate(),101),
+		'<html><body>'
+		
+		+ '<p style="font-family:Calibri;font-size:11pt;"><i>'
+
+		+ 'Attached is your weekly leave report to provide you with a complete leave history for the calendar year.'
+		+ ' Any employee who returns from leave will remain on the report until the end of the year.'
+		+ ' *<font color="red">You do not need to take any action, this report is meant to be informational. </font><br><br>'
+
+		+ '<font color="green"><b>Are you looking for timekeeping guidance?</font> You can find MSK’s Timekeeper portal here: </b>'
+		+ '<a href="https://one.mskcc.org/sites/pub/hr/Pages/Absence-Management.aspx">https://one.mskcc.org/sites/pub/hr/Pages/Absence-Management.aspx</a>.'
+		+ ' Unum <b>cannot</b> assist with timekeeping inquiries.<br><br>'
+
+		+ 'Should you have any questions about an employee’s leave status, please contact Unum at (866) 371-6028'
+		+ ' or you can email <a href="mailto:DLMSKQuestions@UNUM.COM"> DLMSKQuestions@UNUM.COM </a> and a Unum specialist will respond. <br><br>'
+
+		+ '<b><u>Note:</b></u> <br>'
+		+ '•	For Intermittent Leaves: If you need to review the details regarding frequency and duration (the estimate of how often the employee may call out),'
+		+ ' please refer to the status email that was sent to the employee''s direct supervisor.'
+		
+		+ '</i></p>'
+		+ '</body></html>'
+/*
+		'<html><body>'
+		+ 'Attached is your weekly leave report. This report goes back to '
+		+ Case Year (getdate()) When 2018 Then '09/11/17' Else '01/01/' + Right (Cast (Year (GetDate()) As Varchar),2) End
+		+ ', which is the date MSK transferred leave management to Unum.<br><br>'
+		+ '<i>A note about Intermittent Leaves: If you need to review the details regarding frequency and duration (the estimate of how often the employee may call out), please refer to the status email that was sent to the employee''s direct supervisor.</i><br
+><br>'
+		+ '<font color="red">Are you looking for timekeeping guidance? You can find MSK’s Timekeeper portal here:</font>'
+		+ '<a href="https://one.mskcc.org/sites/pub/hr/Pages/Absence-Management.aspx">https://one.mskcc.org/sites/pub/hr/Pages/Absence-Management.aspx</a>. Note: Unum <b>cannot</b> assist with timekeeping inquiries.<br><br>'
+		+ 'Should you have any questions about an employee’s leave status, please contact Unum at (866) 371-6028.'
+		+ '</body></html>'
+*/
 	From mapFileCreator MFC
 	Inner Join mapFieldFormats MFF
 		on MFC.mapFileFormatsID = MFF.mapFileFormatsID
@@ -59,7 +117,7 @@ History :
 		And	MFC.mapFileFormatsID IS NOT NULL
 		And	ISNULL(MFC.[ActiveFileCreatorStep],0) = 1
 		And MFC.BurstSP Is Not Null
-		And D.Field50 Is Not Null
+		And dbo.mapValidEmail (D.Field50) = 1
 
 Union All
 
@@ -69,8 +127,43 @@ Union All
 		IsNull (FCFC.mapJobFileCompressionID,0) As FileCompression,
 		13 As EmailTypeID,
 		Null,
-		'Manager Weekly Leave Absences Status Report ' + Convert (VarChar, GetDate(),101),
-		Null
+		'MSK Manager Weekly Leave Absences Status Report ' + Convert (VarChar, GetDate(),101),
+
+		'<html><body>'
+		
+		+ '<p style="font-family:Calibri;font-size:11pt;"><i>'
+
+		+ 'You are receiving this because a manager whom you directly supervise has an employee who requested a leave.<br><br>'
+		
+		+ 'Attached is your weekly leave report to provide you with a complete leave history for the calendar year.' 
+		+ ' Any employee who returns from leave will remain on the report until the end of the year.' 
+		+ ' *<font color="red">You do not need to take any action, this report is meant to be informational.</font><br><br>'
+		
+		+ '<font color="green"><b>Are you looking for timekeeping guidance?</font> You can find MSK’s Timekeeper portal here: </b>'
+		+ '<a href="https://one.mskcc.org/sites/pub/hr/Pages/Absence-Management.aspx">https://one.mskcc.org/sites/pub/hr/Pages/Absence-Management.aspx</a>.'
+		+ ' Unum <b>cannot</b> assist with timekeeping inquiries.<br><br>'
+
+		+ 'Should you have any questions about an employee’s leave status, please contact Unum at (866) 371-6028'
+		+ ' or you can email <a href="mailto:DLMSKQuestions@UNUM.COM"> DLMSKQuestions@UNUM.COM </a> and a Unum specialist will respond. <br><br>'
+
+		+ '<b><u>Note:</b></u> <br>'
+		+ '•	For Intermittent Leaves: If you need to review the details regarding frequency and duration (the estimate of how often the employee may call out),'
+		+ ' please refer to the status email that was sent to the employee''s direct supervisor.'
+		
+		+ '</i></p>'
+		+ '</body></html>'
+/*
+		'<html><body>'
+		+ 'Attached is your weekly leave report. You are receiving this because a manager whom you directly supervise has an employee who requested a leave. This report goes back to '
+		+ Case Year (getdate()) When 2018 Then '09/11/17' Else '01/01/' + Right (Cast (Year (GetDate()) As Varchar),2) End
+		+ ', which is the date MSK transferred leave management to Unum.<br><br>'
+		+ '<i>A note about Intermittent Leaves: If you need to review the details regarding frequency and duration (the estimate of how often the employee may call out), please refer to the status email that was sent to the employee''s direct supervisor.</i><br
+><br>'
+		+ '<font color="red">Are you looking for timekeeping guidance? You can find MSK’s Timekeeper portal here:</font>'
+		+ '<a href="https://one.mskcc.org/sites/pub/hr/Pages/Absence-Management.aspx">https://one.mskcc.org/sites/pub/hr/Pages/Absence-Management.aspx</a>. Note: Unum <b>cannot</b> assist with timekeeping inquiries.<br><br>'
+		+ 'Should you have any questions about an employee’s leave status, please contact Unum at (866) 371-6028.'
+		+ '</body></html>'
+*/
 	From mapFileCreator MFC
 	Inner Join mapFieldFormats MFF
 		on MFC.mapFileFormatsID = MFF.mapFileFormatsID
@@ -86,7 +179,7 @@ Union All
 		And	MFC.mapFileFormatsID IS NOT NULL
 		And	ISNULL(MFC.[ActiveFileCreatorStep],0) = 1
 		And MFC.BurstSP Is Not Null
-		And D.Field51 Is Not Null
+		And dbo.mapValidEmail (D.Field51) = 1
 
 Union All
 
@@ -96,8 +189,40 @@ Union All
 		IsNull (FCFC.mapJobFileCompressionID,0) As FileCompression,
 		13 As EmailTypeID,
 		Null,
-		Null,
-		Null
+		'MSK Weekly Leave Absences Status Report ' + Convert (VarChar, GetDate(),101),
+		'<html><body>'
+
+		+ '<p style="font-family:Calibri;font-size:11pt;"><i>'
+
+		+ 'Attached is your weekly absence report for Nursing to provide you with a complete leave history for the calendar year.'
+		+ ' Any employee who returns from leave will remain on the report until the end of the year.' 
+		+ ' *<font color="red">You do not need to take any action, this report is meant to be informational.</font><br><br>'
+
+		+ '<font color="green"><b>Are you looking for timekeeping guidance?</font> You can find MSK’s Timekeeper portal here: </b>'
+		+ '<a href="https://one.mskcc.org/sites/pub/hr/Pages/Absence-Management.aspx">https://one.mskcc.org/sites/pub/hr/Pages/Absence-Management.aspx</a>.'
+		+ ' Unum <b>cannot</b> assist with timekeeping inquiries.<br><br>'
+
+		+ 'Should you have any questions about an employee’s leave status, please contact Unum at (866) 371-6028'
+		+' or you can email <a href="mailto:DLMSKQuestions@UNUM.COM"> DLMSKQuestions@UNUM.COM </a> and a Unum specialist will respond. <br><br>'
+
+		+ '<b><u>Note:</b></u> <br>'
+		+ '•	For Intermittent Leaves: If you need to review the details regarding frequency and duration (the estimate of how often the employee may call out),'
+		+ ' please refer to the status email that was sent to the employee''s direct supervisor.'
+
+		+ '</i></p>'
+		+ '</body></html>'
+/*
+		'<html><body>'
+		+ 'Attached is your weekly leave report. This report goes back to '
+		+ Case Year (getdate()) When 2018 Then '09/11/17' Else '01/01/' + Right (Cast (Year (GetDate()) As Varchar),2) End
+		+ ', which is the date MSK transferred leave management to Unum.<br><br>'
+		+ '<i>A note about Intermittent Leaves: If you need to review the details regarding frequency and duration (the estimate of how often the employee may call out), please refer to the status email that was sent to the employee''s direct supervisor.</i><br
+><br>'
+		+ '<font color="red">Are you looking for timekeeping guidance? You can find MSK’s Timekeeper portal here:</font>'
+		+ '<a href="https://one.mskcc.org/sites/pub/hr/Pages/Absence-Management.aspx">https://one.mskcc.org/sites/pub/hr/Pages/Absence-Management.aspx</a>. Note: Unum <b>cannot</b> assist with timekeeping inquiries.<br><br>'
+		+ 'Should you have any questions about an employee’s leave status, please contact Unum at (866) 371-6028.'
+		+ '</body></html>'
+*/
 	From mapFileCreator MFC
 	Inner Join mapFieldFormats MFF
 		on MFC.mapFileFormatsID = MFF.mapFileFormatsID
@@ -113,18 +238,50 @@ Union All
 		And	MFC.mapFileFormatsID IS NOT NULL
 		And	ISNULL(MFC.[ActiveFileCreatorStep],0) = 1
 		And MFC.BurstSP Is Not Null
-		And D.Field52 Is Not Null
+		And dbo.mapValidEmail (D.Field52) = 1
 
 Union All
 
 	Select Distinct
 		MTo.EmailAddress,
-		MFC.FileDirectory + ISNULL(MFC.FileNamePrefix,'') + ISNULL(MFC.FileName,'') + '_Nursing_' + ISNULL(MFC.FileNameSuffix,'') as FileName,
+		MFC.FileDirectory + ISNULL(MFC.FileNamePrefix,'') + ISNULL(MFC.FileName,'') + '_Nursing' + ISNULL(MFC.FileNameSuffix,'') as FileName,
 		IsNull (FCFC.mapJobFileCompressionID,0) As FileCompression,
 		13 As EmailTypeID,
 		Null,
-		'Nursing Weekly Leave Absences Status Report ' + Convert (VarChar, GetDate(),101),
-		Null
+		'MSK Nursing Weekly Leave Absences Status Report ' + Convert (VarChar, GetDate(),101),
+		'<html><body>'
+
+		+ '<p style="font-family:Calibri;font-size:11pt;"><i>'
+
+		+ 'Attached is your weekly absence report for Nursing to provide you with a complete leave history for the calendar year.'
+		+ ' Any employee who returns from leave will remain on the report until the end of the year.' 
+		+ ' *<font color="red">You do not need to take any action, this report is meant to be informational.</font><br><br>'
+
+		+ '<font color="green"><b>Are you looking for timekeeping guidance?</font> You can find MSK’s Timekeeper portal here: </b>'
+		+ '<a href="https://one.mskcc.org/sites/pub/hr/Pages/Absence-Management.aspx">https://one.mskcc.org/sites/pub/hr/Pages/Absence-Management.aspx</a>.'
+		+ ' Unum <b>cannot</b> assist with timekeeping inquiries.<br><br>'
+
+		+ 'Should you have any questions about an employee’s leave status, please contact Unum at (866) 371-6028'
+		+' or you can email <a href="mailto:DLMSKQuestions@UNUM.COM"> DLMSKQuestions@UNUM.COM </a> and a Unum specialist will respond. <br><br>'
+
+		+ '<b><u>Note:</b></u> <br>'
+		+ '•	For Intermittent Leaves: If you need to review the details regarding frequency and duration (the estimate of how often the employee may call out),'
+		+ ' please refer to the status email that was sent to the employee''s direct supervisor.'
+
+		+ '</i></p>'
+		+ '</body></html>'
+/*
+		'<html><body>'
+		+ 'Attached is your weekly absence report for Nursing. This report goes back to '
+		+ Case Year (getdate()) When 2018 Then '09/11/17' Else '01/01/' + Right (Cast (Year (GetDate()) As Varchar),2) End
+		+ ', which is the date MSK transferred leave management to Unum.<br><br>'
+		+ '<i>A note about Intermittent Leaves: If you need to review the details regarding frequency and duration (the estimate of how often the employee may call out), please refer to the status email that was sent to the employee''s direct supervisor.</i><br
+><br>'
+		+ '<font color="red">Are you looking for timekeeping guidance? You can find MSK’s Timekeeper portal here:</font>'
+		+ '<a href="https://one.mskcc.org/sites/pub/hr/Pages/Absence-Management.aspx">https://one.mskcc.org/sites/pub/hr/Pages/Absence-Management.aspx</a>. Note: Unum <b>cannot</b> assist with timekeeping inquiries.<br><br>'
+		+ 'Should you have any questions about an employee’s leave status, please contact Unum at (866) 371-6028.'
+		+ '</body></html>'
+*/
 	From mapFileCreator MFC
 	Inner Join mapFieldFormats MFF
 		on MFC.mapFileFormatsID = MFF.mapFileFormatsID
@@ -144,20 +301,25 @@ Union All
 		And	MFC.mapFileFormatsID IS NOT NULL
 		And	ISNULL(MFC.[ActiveFileCreatorStep],0) = 1
 		And MFC.BurstSP Is Not Null
---		And D.Field54 In ('Nurse Anesthetist Job Group','Nursing','Nursing Support Job Group')
+		And Field55 = 'Y'
+/*
 		And D.Field54 In ('Nursing')
-
+		And (Field54 In ('Nursing','Nursing Support Job Group','Nurse Anesthetist Job Group') or Field53 = 'Nurse Practitioner' or Field51	= 'mccormi1@mskcc.org')
+*/
 	Order By 1
 
 	Select
-		EmailTo,
-		'D:\CustomerTemplates\MSKCC\Unum How to Read Email.pptx,' + FileName As FileName,
+		Res.EmailTo,
+		FileName + ',D:\CustomerTemplates\MSKCC\UNDERSTANDING YOUR UNUM REPORT.xls' As FileName,
 		FileCompression,
 		EmailTypeID,
 		EmailBcc,
 		EmailSubject,
 		EmailBody
 	From @ResSet Res
+	Left Join @ExcludeEmails Ex
+		On Res.EmailTo = Ex.EmailTo
+	Where Ex.EmailTo Is Null
 	Order By Res.FileName
 
 End

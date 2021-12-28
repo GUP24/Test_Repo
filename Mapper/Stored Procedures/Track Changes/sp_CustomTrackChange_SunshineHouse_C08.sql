@@ -1,4 +1,4 @@
-CREATE PROCEDURE stage.sp_CustomTrackChange_SunshineHouse_C08 
+CREATE PROCEDURE [dbo].[sp_CustomTrackChange_SunshineHouse_C08] 
       (                                                      
        @intClientID    as int,                                                       
        @intJobID      as int,                                                    

@@ -1,12 +1,12 @@
-CREATE PROCEDURE stage.sp_JobLogic_SDCC_P01_Payroll_2007
-        ( 
-		        @intEmployersID  as int, 
-		        @intJobsID    as int, 
-		        @intLogLoadID  as int, 
-		        @intTestMode  as int, 
-		        @intAuditMode  as int, 
-		        @intTrackChanges  as int 
-        ) 
+CREATE PROCEDURE [Stage].[sp_JobLogic_SDCC_P01_Payroll_2007]
+        (  
+		        @intEmployersID  as int,   
+		        @intJobsID    as int,  
+		        @intLogLoadID  as int,  
+		        @intTestMode  as int,  
+		        @intAuditMode  as int,  
+		        @intTrackChanges  as int  
+        )  
 
 
 AS
@@ -627,7 +627,6 @@ FROM	DataOutSDCCP01Payroll DO
 			AND 	OPT.[OptionsID] 			= 	PC.[OptionsID]
 			AND		OPT.[EmployerKey]			=	DO.[OptionBAFFCode]
 WHERE	DO.[mapJobsID] = @intJobsID
-
 AND		PROD.[EmployerKey] IN ('5', '6', '8', '19', '20', '23', '26', '40')
 	EXEC sp_dp_LogDataProcessorState @intJobsID, @intLogLoadID, 0, @varStoredProc, @varLogMsg, 1, -1, @@ERROR
 	
@@ -890,11 +889,11 @@ BEGIN
 END
 ELSE
 BEGIN
- 
+  
   SET @varLogMsg = 'Employer Contribution Records - Not Sent'
- 
+  
   EXEC sp_dp_LogDataProcessorState @intJobsID, @intLogLoadID, 0, @varStoredProc, @varLogMsg, 1, -1, @@ERROR
- 
+  
 END
 /*************************************************************************
 	Add records for Spouse Contributions
@@ -1850,9 +1849,9 @@ RETURN
 
 ERRORHANDLER:
 	--Get the SP Name
-SELECT @varSPName = OBJECT_NAME(@@PROCID)
-
-
+	Select @varSPName = OBJECT_NAME(@@PROCID)
+	
+	
 
 	-- Store the Error Message in the var
 	SELECT @varMessage = 
@@ -1873,7 +1872,3 @@ SELECT @varSPName = OBJECT_NAME(@@PROCID)
 	RAISERROR(@varMessage, 16, 1)
 
 	RETURN
-
-go
-dba.stagetodbo
-go

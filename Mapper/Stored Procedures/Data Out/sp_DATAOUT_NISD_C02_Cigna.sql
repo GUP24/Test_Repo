@@ -1,4 +1,4 @@
-CREATE PROCEDURE stage.sp_DATAOUT_NISD_C02_Cigna
+CREATE PROCEDURE [dbo].[sp_DATAOUT_NISD_C02_Cigna]
 								(
 								@intEmployersID 	as int, 
 								@intJobsID 			as int,

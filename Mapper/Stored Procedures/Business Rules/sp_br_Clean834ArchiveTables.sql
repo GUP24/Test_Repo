@@ -148,3 +148,6 @@ FROM	ArchiveDataOut834ST DO
 DELETE 	DO 
 FROM	ArchiveDataOut834TA1 DO
 
+go
+dba.stagetodbo
+go

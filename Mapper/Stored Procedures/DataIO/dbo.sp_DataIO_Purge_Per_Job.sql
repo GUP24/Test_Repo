@@ -112,7 +112,6 @@ Notes:
 		From fn_get_mapTablesToPurge(@IntJobID) T
 		Order By TableName
 
-		begin transaction 
 			/**************************************************************
 			Loop through all the tables and clear them at the mapJobId level
 			**************************************************************/
@@ -130,7 +129,7 @@ Notes:
 
 				Set @CountingRecords = 1
 				Set @HasRecords = 0
-				Set @sSQL = 'Select @HasRecords = 1 Where Exists (Select top 1 mapJobId From ' + @varTableName + ' with (updlock) Where mapJobId = ' +Cast (@IntJobID As VarChar) + ')'
+				Set @sSQL = 'Select @HasRecords = 1 Where Exists (Select top 1 mapJobId From ' + @varTableName + ' with (NoLock) Where mapJobId = ' +Cast (@IntJobID As VarChar) + ')'
 				Exec sp_Executesql
 						@sSQL,
 						N'@HasRecords Int Output',
@@ -142,7 +141,7 @@ Notes:
 					Set @varLogMsg = 'Starting Purging for table: ' + @varTableName
 					Exec sp_dp_LogDataProcessorState @IntJobID, @IntJobRunLogID, 0, @varSPName , @varLogMsg, 1, -1
 
-					Set @varSQL = 'Delete From ' + @varTableName + ' with (updlock) Where mapJobId = ' + CAST(@IntJobID as VarChar)
+					Set @varSQL = 'Delete From ' + @varTableName + ' Where mapJobId = ' + CAST(@IntJobID as VarChar)
 
 					Exec (@varSQL)
 
@@ -152,8 +151,6 @@ Notes:
 				End
 				Set @recordPosition = @recordPosition + 1
 			End
-
-		commit transaction
 
 		Drop Table #tmpTables
 

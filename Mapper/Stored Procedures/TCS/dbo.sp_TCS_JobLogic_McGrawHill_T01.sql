@@ -22,6 +22,11 @@ As Begin
 
 	Authors : Jay Buckley
 		  Rachel Farris July 25, 2017 QC#207566
+		  Gopala 4/26/2018 TASK0239188 (Update Deduction Amounts)
+		  Gopala 7/5/2018  TASK0260935 (Update Earnings for Product 15)
+		  Gopala 10/4/2018 TASK0286224 (Update Earnings for Products 0469, 0008, 0043, or 0045)
+		  Gopala 12/3/2020 TASK0492474 (Remove data from Demo Filler29 - outbound only mapDirectionFlag = 0)
+		  Gopala 12/21/2020 TASK0492474 (Remove data from Deduction Filler28 - outbound only mapDirectionFlag = 0)
 
 	History : 
 			
@@ -220,6 +225,32 @@ As Begin
 		
 		Set @varLogMsg = @varLogMsg + ' - ' + Cast (@@RowCount As VarChar)
 		Exec sp_dp_LogDataProcessorState @intJobID, @intJobRunLogID, 0, @varStoredProc, @varLogMsg 
+
+	/******************************************************************
+	Update Coverage Record Earnings for Product 0469, 0008, 0043, or 0045 not 0015   --TASK0286224
+	*******************************************************************/
+	SET @varLogMsg = 'Update Earnings for Product 15'      
+	  
+		          
+		UPDATE Cov
+--			Set Cov.Earnings = REPLACE(REPLACE(STR(REPLACE(CONVERT(MONEY,FMLA2.Filler26,2),'.','')*12/52,8),' ','0'),'-','0')
+			Set Cov.Earnings = 
+				CASE WHEN Cov.Product in ('0043','0008','0045') THEN '00000100'
+				     WHEN Cov.Product = '0469' THEN
+				REPLACE(REPLACE(STR(REPLACE(CONVERT(MONEY,FMLA2.Filler26,2),'.','')*12/52,8),' ','0'),'-','0')
+				END
+		FROM DataIOTCSCoverage Cov
+			
+		Inner Join DataIOTCSFMLA2 FMLA2
+			on FMLA2.mapJobID = Cov.mapJobID
+			and FMLA2.mapDirectionFlag = 1
+			and FMLA2.employeeid = cov.EmployeeID
+             WHERE Cov.mapJobID = @intJobID
+			  AND Cov.mapDirectionFlag = 0
+			  AND Cov.Product in ('0043','0008','0469','0045')     --= '0015'
+ 		
+		Set @varLogMsg = @varLogMsg + ' - ' + Cast (@@RowCount As VarChar)
+		Exec sp_dp_LogDataProcessorState @intJobID, @intJobRunLogID, 0, @varStoredProc, @varLogMsg 
 	
 	/******************************************************************
 	Update FMLA2 Records Hours Worked in Past 12 Months formatting
@@ -242,8 +273,560 @@ As Begin
 		Set @varLogMsg = @varLogMsg + ' - ' + Cast (@@RowCount As VarChar)
 		Exec sp_dp_LogDataProcessorState @intJobID, @intJobRunLogID, 0, @varStoredProc, @varLogMsg 
 		
+	/******************************************************************
+	Update Deduction Amounts per TASK0239188
+	*******************************************************************/
 
+		update d
+		set DeductionType1 = DeductionType2, 
+		    DeductionAmount1 = DeductionAmount2,
+			DeductionPeriod1 = DeductionPeriod2,
+			DeductionType2 = NULL, 
+		    DeductionAmount2 = NULL,
+			DeductionPeriod2 = NULL
+		from DataIOTCSDeduction d
+		where mapjobid = @intJobID
+		and mapdirectionflag = 0
+		and DeductionType1 is null
+		and DeductionType2 is not null
+
+		update d
+		set DeductionType1 = DeductionType3, 
+		    DeductionAmount1 = DeductionAmount3,
+			DeductionPeriod1 = DeductionPeriod3,
+			DeductionType3 = NULL, 
+		    DeductionAmount3 = NULL,
+			DeductionPeriod3 = NULL
+		from DataIOTCSDeduction d
+		where mapjobid = @intJobID
+		and mapdirectionflag = 0
+		and DeductionType1 is null
+		and DeductionType3 is not null
+
+
+		update d
+		set DeductionType1 = DeductionType4, 
+		    DeductionAmount1 = DeductionAmount4,
+			DeductionPeriod1 = DeductionPeriod4,
+			DeductionType4 = NULL, 
+		    DeductionAmount4 = NULL,
+			DeductionPeriod4 = NULL
+		from DataIOTCSDeduction d
+		where mapjobid = @intJobID
+		and mapdirectionflag = 0
+		and DeductionType1 is null
+		and DeductionType4 is not null
+
+
+		update d
+		set DeductionType1 = DeductionType5, 
+		    DeductionAmount1 = DeductionAmount5,
+			DeductionPeriod1 = DeductionPeriod5,
+			DeductionType5 = NULL, 
+		    DeductionAmount5 = NULL,
+			DeductionPeriod5 = NULL
+		from DataIOTCSDeduction d
+		where mapjobid = @intJobID
+		and mapdirectionflag = 0
+		and DeductionType1 is null
+		and DeductionType5 is not null
+
+		update d
+		set DeductionType1 = DeductionType6, 
+		    DeductionAmount1 = DeductionAmount6,
+			DeductionPeriod1 = DeductionPeriod6,
+			DeductionType6 = NULL, 
+		    DeductionAmount6 = NULL,
+			DeductionPeriod6 = NULL
+		from DataIOTCSDeduction d
+		where mapjobid = @intJobID
+		and mapdirectionflag = 0
+		and DeductionType1 is null
+		and DeductionType6 is not null
+
+
+		update d
+		set DeductionType1 = DeductionType7, 
+		    DeductionAmount1 = DeductionAmount7,
+			DeductionPeriod1 = DeductionPeriod7,
+			DeductionType7 = NULL, 
+		    DeductionAmount7 = NULL,
+			DeductionPeriod7 = NULL
+		from DataIOTCSDeduction d
+		where mapjobid = @intJobID
+		and mapdirectionflag = 0
+		and DeductionType1 is null
+		and DeductionType7 is not null
+
+
+		update d
+		set DeductionType1 = DeductionType8, 
+		    DeductionAmount1 = DeductionAmount8,
+			DeductionPeriod1 = DeductionPeriod8,
+			DeductionType8 = NULL, 
+		    DeductionAmount8 = NULL,
+			DeductionPeriod8 = NULL
+		from DataIOTCSDeduction d
+		where mapjobid = @intJobID
+		and mapdirectionflag = 0
+		and DeductionType1 is null
+		and DeductionType8 is not null
+--
+		update d
+		set DeductionType2 = DeductionType3, 
+		    DeductionAmount2 = DeductionAmount3,
+			DeductionPeriod2 = DeductionPeriod3,
+			DeductionType3 = NULL, 
+		    DeductionAmount3 = NULL,
+			DeductionPeriod3 = NULL
+		from DataIOTCSDeduction d
+		where mapjobid = @intJobID
+		and mapdirectionflag = 0
+		and DeductionType2 is null
+		and DeductionType3 is not null
+
+
+		update d
+		set DeductionType2 = DeductionType4, 
+		    DeductionAmount2 = DeductionAmount4,
+			DeductionPeriod2 = DeductionPeriod4,
+			DeductionType4 = NULL, 
+		    DeductionAmount4 = NULL,
+			DeductionPeriod4 = NULL
+		from DataIOTCSDeduction d
+		where mapjobid = @intJobID
+		and mapdirectionflag = 0
+		and DeductionType2 is null
+		and DeductionType4 is not null
+
+
+		update d
+		set DeductionType2 = DeductionType5, 
+		    DeductionAmount2 = DeductionAmount5,
+			DeductionPeriod2 = DeductionPeriod5,
+			DeductionType5 = NULL, 
+		    DeductionAmount5 = NULL,
+			DeductionPeriod5 = NULL
+		from DataIOTCSDeduction d
+		where mapjobid = @intJobID
+		and mapdirectionflag = 0
+		and DeductionType2 is null
+		and DeductionType5 is not null
+
+		update d
+		set DeductionType2 = DeductionType6, 
+		    DeductionAmount2 = DeductionAmount6,
+			DeductionPeriod2 = DeductionPeriod6,
+			DeductionType6 = NULL, 
+		    DeductionAmount6 = NULL,
+			DeductionPeriod6 = NULL
+		from DataIOTCSDeduction d
+		where mapjobid = @intJobID
+		and mapdirectionflag = 0
+		and DeductionType2 is null
+		and DeductionType6 is not null
+
+
+		update d
+		set DeductionType2 = DeductionType7, 
+		    DeductionAmount2 = DeductionAmount7,
+			DeductionPeriod2 = DeductionPeriod7,
+			DeductionType7 = NULL, 
+		    DeductionAmount7 = NULL,
+			DeductionPeriod7 = NULL
+		from DataIOTCSDeduction d
+		where mapjobid = @intJobID
+		and mapdirectionflag = 0
+		and DeductionType2 is null
+		and DeductionType7 is not null
+
+
+		update d
+		set DeductionType2 = DeductionType8, 
+		    DeductionAmount2 = DeductionAmount8,
+			DeductionPeriod2 = DeductionPeriod8,
+			DeductionType8 = NULL, 
+		    DeductionAmount8 = NULL,
+			DeductionPeriod8 = NULL
+		from DataIOTCSDeduction d
+		where mapjobid = @intJobID
+		and mapdirectionflag = 0
+		and DeductionType2 is null
+		and DeductionType8 is not null
+
+--
+		update d
+		set DeductionType3 = DeductionType4, 
+		    DeductionAmount3 = DeductionAmount4,
+			DeductionPeriod3 = DeductionPeriod4,
+			DeductionType4 = NULL, 
+		    DeductionAmount4 = NULL,
+			DeductionPeriod4 = NULL
+		from DataIOTCSDeduction d
+		where mapjobid = @intJobID
+		and mapdirectionflag = 0
+		and DeductionType3 is null
+		and DeductionType4 is not null
+
+
+		update d
+		set DeductionType3 = DeductionType5, 
+		    DeductionAmount3 = DeductionAmount5,
+			DeductionPeriod3 = DeductionPeriod5,
+			DeductionType5 = NULL, 
+		    DeductionAmount5 = NULL,
+			DeductionPeriod5 = NULL
+		from DataIOTCSDeduction d
+		where mapjobid = @intJobID
+		and mapdirectionflag = 0
+		and DeductionType3 is null
+		and DeductionType5 is not null
+
+		update d
+		set DeductionType3 = DeductionType6, 
+		    DeductionAmount3 = DeductionAmount6,
+			DeductionPeriod3 = DeductionPeriod6,
+			DeductionType6 = NULL, 
+		    DeductionAmount6 = NULL,
+			DeductionPeriod6 = NULL
+		from DataIOTCSDeduction d
+		where mapjobid = @intJobID
+		and mapdirectionflag = 0
+		and DeductionType3 is null
+		and DeductionType6 is not null
+
+
+		update d
+		set DeductionType3 = DeductionType7, 
+		    DeductionAmount3 = DeductionAmount7,
+			DeductionPeriod3 = DeductionPeriod7,
+			DeductionType7 = NULL, 
+		    DeductionAmount7 = NULL,
+			DeductionPeriod7 = NULL
+		from DataIOTCSDeduction d
+		where mapjobid = @intJobID
+		and mapdirectionflag = 0
+		and DeductionType3 is null
+		and DeductionType7 is not null
+
+
+		update d
+		set DeductionType3 = DeductionType8, 
+		    DeductionAmount3 = DeductionAmount8,
+			DeductionPeriod3 = DeductionPeriod8,
+			DeductionType8 = NULL, 
+		    DeductionAmount8 = NULL,
+			DeductionPeriod8 = NULL
+		from DataIOTCSDeduction d
+		where mapjobid = @intJobID
+		and mapdirectionflag = 0
+		and DeductionType3 is null
+		and DeductionType8 is not null
+
+--
+		update d
+		set DeductionType4 = DeductionType5, 
+		    DeductionAmount4 = DeductionAmount5,
+			DeductionPeriod4 = DeductionPeriod5,
+			DeductionType5 = NULL, 
+		    DeductionAmount5 = NULL,
+			DeductionPeriod5 = NULL
+		from DataIOTCSDeduction d
+		where mapjobid = @intJobID
+		and mapdirectionflag = 0
+		and DeductionType4 is null
+		and DeductionType5 is not null
+
+		update d
+		set DeductionType4 = DeductionType6, 
+		    DeductionAmount4 = DeductionAmount6,
+			DeductionPeriod4 = DeductionPeriod6,
+			DeductionType6 = NULL, 
+		    DeductionAmount6 = NULL,
+			DeductionPeriod6 = NULL
+		from DataIOTCSDeduction d
+		where mapjobid = @intJobID
+		and mapdirectionflag = 0
+		and DeductionType4 is null
+		and DeductionType6 is not null
+
+
+		update d
+		set DeductionType4 = DeductionType7, 
+		    DeductionAmount4 = DeductionAmount7,
+			DeductionPeriod4 = DeductionPeriod7,
+			DeductionType7 = NULL, 
+		    DeductionAmount7 = NULL,
+			DeductionPeriod7 = NULL
+		from DataIOTCSDeduction d
+		where mapjobid = @intJobID
+		and mapdirectionflag = 0
+		and DeductionType4 is null
+		and DeductionType7 is not null
+
+
+		update d
+		set DeductionType4 = DeductionType8, 
+		    DeductionAmount4 = DeductionAmount8,
+			DeductionPeriod4 = DeductionPeriod8,
+			DeductionType8 = NULL, 
+		    DeductionAmount8 = NULL,
+			DeductionPeriod8 = NULL
+		from DataIOTCSDeduction d
+		where mapjobid = @intJobID
+		and mapdirectionflag = 0
+		and DeductionType4 is null
+		and DeductionType8 is not null
+--
+		update d
+		set DeductionType5 = DeductionType6, 
+		    DeductionAmount5 = DeductionAmount6,
+			DeductionPeriod5 = DeductionPeriod6,
+			DeductionType6 = NULL, 
+		    DeductionAmount6 = NULL,
+			DeductionPeriod6 = NULL
+		from DataIOTCSDeduction d
+		where mapjobid = @intJobID
+		and mapdirectionflag = 0
+		and DeductionType5 is null
+		and DeductionType6 is not null
+
+
+		update d
+		set DeductionType5 = DeductionType7, 
+		    DeductionAmount5 = DeductionAmount7,
+			DeductionPeriod5 = DeductionPeriod7,
+			DeductionType7 = NULL, 
+		    DeductionAmount7 = NULL,
+			DeductionPeriod7 = NULL
+		from DataIOTCSDeduction d
+		where mapjobid = @intJobID
+		and mapdirectionflag = 0
+		and DeductionType5 is null
+		and DeductionType7 is not null
+
+
+		update d
+		set DeductionType5 = DeductionType8, 
+		    DeductionAmount5 = DeductionAmount8,
+			DeductionPeriod5 = DeductionPeriod8,
+			DeductionType8 = NULL, 
+		    DeductionAmount8 = NULL,
+			DeductionPeriod8 = NULL
+		from DataIOTCSDeduction d
+		where mapjobid = @intJobID
+		and mapdirectionflag = 0
+		and DeductionType5 is null
+		and DeductionType8 is not null
+--
+		update d
+		set DeductionType6 = DeductionType7, 
+		    DeductionAmount6 = DeductionAmount7,
+			DeductionPeriod6 = DeductionPeriod7,
+			DeductionType7 = NULL, 
+		    DeductionAmount7 = NULL,
+			DeductionPeriod7 = NULL
+		from DataIOTCSDeduction d
+		where mapjobid = @intJobID
+		and mapdirectionflag = 0
+		and DeductionType6 is null
+		and DeductionType7 is not null
+
+
+		update d
+		set DeductionType6 = DeductionType8, 
+		    DeductionAmount6 = DeductionAmount8,
+			DeductionPeriod6 = DeductionPeriod8,
+			DeductionType8 = NULL, 
+		    DeductionAmount8 = NULL,
+			DeductionPeriod8 = NULL
+		from DataIOTCSDeduction d
+		where mapjobid = @intJobID
+		and mapdirectionflag = 0
+		and DeductionType6 is null
+		and DeductionType8 is not null
+
+--
+		update d
+		set DeductionType7 = DeductionType8, 
+		    DeductionAmount7 = DeductionAmount8,
+			DeductionPeriod7 = DeductionPeriod8,
+			DeductionType8 = NULL, 
+		    DeductionAmount8 = NULL,
+			DeductionPeriod8 = NULL
+		from DataIOTCSDeduction d
+		where mapjobid = @intJobID
+		and mapdirectionflag = 0
+		and DeductionType7 is null
+		and DeductionType8 is not null
+
+--
+		update d
+		SET DeductionAmount1 = 
+			CASE 
+				WHEN d.DeductionAmount1 IS NULL THEN '000000000' ELSE DeductionAmount1
+			END,
+		 DeductionAmount2 = 
+			CASE 
+				WHEN d.DeductionAmount2 IS NULL THEN '000000000' ELSE DeductionAmount2
+			END,
+		 DeductionAmount3 = 
+			CASE 
+				WHEN d.DeductionAmount3 IS NULL THEN '000000000' ELSE DeductionAmount3
+			END,
+		 DeductionAmount4 = 
+			CASE 
+				WHEN d.DeductionAmount4 IS NULL THEN '000000000' ELSE DeductionAmount4
+			END,
+		 DeductionAmount5 = 
+			CASE 
+				WHEN d.DeductionAmount5 IS NULL THEN '000000000' ELSE DeductionAmount5
+			END,
+		 DeductionAmount6 = 
+			CASE 
+				WHEN d.DeductionAmount6 IS NULL THEN '000000000' ELSE DeductionAmount6
+			END,
+		 DeductionAmount7 = 
+			CASE 
+				WHEN d.DeductionAmount7 IS NULL THEN '000000000' ELSE DeductionAmount7
+			END,
+		 DeductionAmount8 = 
+			CASE 
+				WHEN d.DeductionAmount8 IS NULL THEN '000000000' ELSE DeductionAmount8
+			END
+		from DataIOTCSDeduction d
+		where mapjobid = @intJobID
+		and mapdirectionflag = 0
 		
+		update d
+		set DeductionAmount1 = 
+			CASE 
+				WHEN d.DeductionPeriod1 = 'SM' THEN REPLACE(STR((DeductionAmount1 * 24)/52, 9), ' ', '0')
+				WHEN d.DeductionPeriod1 = 'BW' THEN REPLACE(STR((DeductionAmount1 * 26)/52, 9), ' ', '0')
+			END,
+		 DeductionAmount2 = 
+			CASE 
+				WHEN d.DeductionPeriod2 = 'SM' THEN REPLACE(STR((DeductionAmount2 * 24)/52, 9), ' ', '0')
+				WHEN d.DeductionPeriod2 = 'BW' THEN REPLACE(STR((DeductionAmount2 * 26)/52, 9), ' ', '0')
+			END,
+		 DeductionAmount3= 
+			CASE 
+				WHEN d.DeductionPeriod3 = 'SM' THEN REPLACE(STR((DeductionAmount3 * 24)/52, 9), ' ', '0')
+				WHEN d.DeductionPeriod3 = 'BW' THEN REPLACE(STR((DeductionAmount3 * 26)/52, 9), ' ', '0')
+			END,
+		 DeductionAmount4 = 
+			CASE 
+				WHEN d.DeductionPeriod4 = 'SM' THEN REPLACE(STR((DeductionAmount4 * 24)/52, 9), ' ', '0')
+				WHEN d.DeductionPeriod4 = 'BW' THEN REPLACE(STR((DeductionAmount4 * 26)/52, 9), ' ', '0')
+			END,
+		 DeductionAmount5 = 
+			CASE 
+				WHEN d.DeductionPeriod5 = 'SM' THEN REPLACE(STR((DeductionAmount5 * 24)/52, 9), ' ', '0')
+				WHEN d.DeductionPeriod5 = 'BW' THEN REPLACE(STR((DeductionAmount5 * 26)/52, 9), ' ', '0')
+			END,
+		 DeductionAmount6 = 
+			CASE 
+				WHEN d.DeductionPeriod6 = 'SM' THEN REPLACE(STR((DeductionAmount6 * 24)/52, 9), ' ', '0')
+				WHEN d.DeductionPeriod6 = 'BW' THEN REPLACE(STR((DeductionAmount6 * 26)/52, 9), ' ', '0')
+			END,
+		 DeductionAmount7 = 
+			CASE 
+				WHEN d.DeductionPeriod7 = 'SM' THEN REPLACE(STR((DeductionAmount7 * 24)/52, 9), ' ', '0')
+				WHEN d.DeductionPeriod7 = 'BW' THEN REPLACE(STR((DeductionAmount7 * 26)/52, 9), ' ', '0')
+			END,
+		DeductionAmount8 = 
+			CASE 
+				WHEN d.DeductionPeriod8 = 'SM' THEN REPLACE(STR((DeductionAmount8 * 24)/52, 9), ' ', '0')
+				WHEN d.DeductionPeriod8 = 'BW' THEN REPLACE(STR((DeductionAmount8 * 26)/52, 9), ' ', '0')
+			END
+		from DataIOTCSDeduction d
+		where mapjobid = @intJobID
+		and mapdirectionflag = 0
+
+
+		update d
+		set 	d.DeductionPeriod1 = CASE WHEN d.DeductionPeriod1 IS NOT NULL THEN 'WK' END,
+			d.DeductionPeriod2 = CASE WHEN d.DeductionPeriod2 IS NOT NULL THEN 'WK' END,
+			d.DeductionPeriod3 = CASE WHEN d.DeductionPeriod3 IS NOT NULL THEN 'WK' END,
+			d.DeductionPeriod4 = CASE WHEN d.DeductionPeriod4 IS NOT NULL THEN 'WK' END,
+			d.DeductionPeriod5 = CASE WHEN d.DeductionPeriod5 IS NOT NULL THEN 'WK' END,
+			d.DeductionPeriod6 = CASE WHEN d.DeductionPeriod6 IS NOT NULL THEN 'WK' END,
+			d.DeductionPeriod7 = CASE WHEN d.DeductionPeriod7 IS NOT NULL THEN 'WK' END,
+			d.DeductionPeriod8 = CASE WHEN d.DeductionPeriod8 IS NOT NULL THEN 'WK' END
+		from DataIOTCSDeduction d
+		where mapjobid = @intJobID
+		and mapdirectionflag = 0
+		
+         /*****************************************************************************
+          Error out Deduction records if they don't have Type or Amount 
+         ******************************************************************************/
+          Set @varLogMsg = 'Error out Deduction Records'
+
+		Update Ded
+		SET Ded.mapErrorCode = 99
+		from DataIOTCSDeduction Ded
+		where mapjobid = @intJobID
+		and mapdirectionflag = 0
+		and (DeductionType1 is NULL )
+		and (DeductionType2 is NULL )
+		and (DeductionType3 is NULL )
+		and (DeductionType4 is NULL )
+		and (DeductionType5 is NULL )
+		and (DeductionType6 is NULL )
+		and (DeductionType7 is NULL )
+		and (DeductionType8 is NULL )
+
+		Update Ded 
+		SET Ded.mapErrorCode = 99
+		from DataIOTCSDeduction Ded
+		where mapjobid = @intJobID
+		and mapdirectionflag = 0
+		and (DeductionAmount1 is NULL OR DeductionAmount1 = '000000000')
+		and (DeductionAmount2 is NULL OR DeductionAmount2 = '000000000')
+		and (DeductionAmount3 is NULL OR DeductionAmount3 = '000000000')
+		and (DeductionAmount4 is NULL OR DeductionAmount4 = '000000000')
+		and (DeductionAmount5 is NULL OR DeductionAmount5 = '000000000')
+		and (DeductionAmount6 is NULL OR DeductionAmount6 = '000000000')
+		and (DeductionAmount7 is NULL OR DeductionAmount7 = '000000000')
+		and (DeductionAmount8 is NULL OR DeductionAmount8 = '000000000')
+
+
+	Set @varLogMsg = @varLogMsg + ' - ' + Cast (@@RowCount As VarChar)
+	Exec sp_dp_LogDataProcessorState @intJobID, @intJobRunLogID, 0, @varStoredProc, @varLogMsg
+	
+	/******************************************************************
+	Update Demo Records - Clear out Filler29 - TASK0492474
+	*******************************************************************/
+		SET @varLogMsg = 'Clear out Filler29'          
+			          
+		UPDATE d
+		set Filler29 = NULL
+		from DataIOTCSDemo d
+		where mapjobid = @intJobID
+		AND mapClientID = @intClientID
+		and mapdirectionflag = 0
+			
+		Set @varLogMsg = @varLogMsg + ' - ' + Cast (@@RowCount As VarChar)
+		Exec sp_dp_LogDataProcessorState @intJobID, @intJobRunLogID, 0, @varStoredProc, @varLogMsg 
+
+	/******************************************************************
+	Update Demo Records - Clear out Filler26 - TASK0492474
+	*******************************************************************/
+		SET @varLogMsg = 'Clear out Filler26'          
+			          
+		UPDATE d
+		set Filler26 = NULL
+		from DataIOTCSFMLA2 d
+		where mapjobid = @intJobID
+		AND mapClientID = @intClientID
+		and mapdirectionflag = 0
+			
+		Set @varLogMsg = @varLogMsg + ' - ' + Cast (@@RowCount As VarChar)
+		Exec sp_dp_LogDataProcessorState @intJobID, @intJobRunLogID, 0, @varStoredProc, @varLogMsg 
+
+
+
+	
          /*****************************************************************************
           Error out Trailers and create a new one
          ******************************************************************************/
@@ -286,10 +869,8 @@ As Begin
 	
 	Begin Catch
 	
-	--Get the SP Name
-SELECT @varSPName = OBJECT_NAME(@@PROCID)
-
-
+	--Get the SP name
+	Select @varSPName = object_name(@@procid)
 
 	-- Store the Error Message in the var
 	Select @varMessage =
@@ -310,6 +891,7 @@ SELECT @varSPName = OBJECT_NAME(@@PROCID)
 	End Catch
 	
 End
+
 
 go
 dba.stagetodbo

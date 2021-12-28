@@ -384,6 +384,17 @@ LEFT JOIN DataIOMember DEP
 			Where EE.MemberID=DEP2.SubscriberID
 			AND DEP2.mapJobID = @intJobID
 			AND DEP2.RelationCode IN (7,8)) <= 1)
+	And Dep.mapRecordId = (Select Max (Dep2.MapRecordId)
+							from DataIOMember DEP2
+							Where EE.MemberID=DEP2.SubscriberID
+								AND DEP2.mapJobID  = @intJobID  
+								AND DEP2.RelationCode IN (7,8)                                
+								And (   DEP2.DependentStatusCode = 0
+									 or (Select Count (*) 
+										from DataIOMember DEP3
+										Where EE.MemberID=DEP3.SubscriberID
+										AND DEP3.mapJobID = @intJobID
+										AND DEP3.RelationCode IN (7,8)) <= 1))
 LEFT JOIN #BenefitTable MC6                                            
 ON MC6.MemberID = EE.MemberID AND MC6.BenefitID=6                              
 LEFT JOIN #BenefitTable MC8                                            
@@ -490,3 +501,7 @@ BEGIN CATCH
    RAISERROR(@varMessage, 16, 1)                                                                                           
                                                                                                                   
  END CATCH
+Go
+
+exec dba.stagetodbo
+go

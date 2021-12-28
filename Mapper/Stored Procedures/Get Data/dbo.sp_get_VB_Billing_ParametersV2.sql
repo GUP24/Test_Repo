@@ -7,8 +7,8 @@ CREATE PROCEDURE stage.sp_get_VB_Billing_ParametersV2
 		@VBViewFrequencyCode varchar(255) = NULL output,
 		@VBChangesOnly varchar(255) = NULL output,
 		@VBGrouping varchar(255) = NULL output,
-		@TDWhereClause varchar(max) = NULL output,
-		@TDWhereClauseChange varchar(max) = NULL output
+		@TDWhereClause varchar(max) = NUll output,
+		@TDWhereClauseChange varchar(max) = NUll output
        )  
   
 AS  
@@ -110,7 +110,7 @@ WHERE mapJobID = @intJobID
 SELECT	@TDWhereClause = ISNULL(@TDWhereClause + ',','') + '''' + GroupID + ''''
 FROM (Select Distinct GroupId From mapJobVBGroupProduct Where mapJobID = @intJobID And Active = 1) D
 	
-SET @TDWhereClause = 'WHERE SORCE_GROUP_ID IN (' + @TDWhereClause + ') '
+SET @TDWhereClause = 'WHERE SORCE_GROUP_ID IN (' + IsNull (@TDWhereClause,'-1') + ') '
 
 SET @TDWhereClauseChange = @TDWhereClause + 'AND CHNGE_TYPE_CD IN ''' + @VBViewFrequencyCode + ''''
 
@@ -206,10 +206,10 @@ END
 RETURN  
   
 ERRORHANDLER:  
- 	--Get the SP Name
-SELECT @varSPName = OBJECT_NAME(@@PROCID)
-
-
+ 	--Get the SP Name from the SysObjects Table
+	SELECT	@varSPName = Name
+	FROM	SysObjects
+	WHERE	ID = @@PROCID
 
 	-- Store the Error Message in the var
 	SELECT @varMessage = 
@@ -230,7 +230,10 @@ SELECT @varSPName = OBJECT_NAME(@@PROCID)
 	RAISERROR(@varMessage, 16, 1)
 
 	RETURN
+	
+GO
 
-go
-dba.stagetodbo
-go
+
+EXEC	dba.StageToDBO
+
+GO

@@ -1,4 +1,4 @@
-create procedure stage.sp_DataIO_Move_BAS_to_DataIO_Ryder_Payroll
+create procedure [dbo].[sp_DataIO_Move_BAS_to_DataIO_Ryder_Payroll]
        (
         @intClientID  int,
         @intJobID    int,

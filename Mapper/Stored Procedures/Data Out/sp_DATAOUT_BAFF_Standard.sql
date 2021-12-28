@@ -1,4 +1,4 @@
-create procedure stage.sp_DATAOUT_BAFF_Standard
+create procedure [dbo].[sp_DATAOUT_BAFF_Standard]
 										(	
 										@intEmployersID 	as int, 
 										@intJobsID 			as int,

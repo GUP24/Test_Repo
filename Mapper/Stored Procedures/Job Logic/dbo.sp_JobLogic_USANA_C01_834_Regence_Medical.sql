@@ -1,12 +1,12 @@
-CREATE PROCEDURE stage.sp_JobLogic_USANA_C01_834_Regence_Medical
-	( 
-		@intEmployersID  	as int, 
-		@intJobsID    		as int, 
-		@intLogLoadID  		as int, 
-		@intTestMode  		as int, 
-		@intAuditMode  		as int, 
-		@intTrackChanges	as int 
-	) 
+CREATE PROCEDURE [Stage].[sp_JobLogic_USANA_C01_834_Regence_Medical]
+	(  
+		@intEmployersID  	as int,   
+		@intJobsID    		as int,  
+		@intLogLoadID  		as int,  
+		@intTestMode  		as int,  
+		@intAuditMode  		as int,  
+		@intTrackChanges	as int  
+	)  
 
 AS
 
@@ -52,7 +52,7 @@ History	:	Richard W Collins		11/16/2004	Created
 												Converted to DP.NET
 			
 			Thuy Bui				12/15/2006	TD #1876
-												Bernard, Tony <$kfab>, 12/14/2006: 
+												Bernard, Tony <$kfab>, 12/14/2006:  
 												please update interface to use new group numbers for the high deductible 
 												medical plan. Changes in version 2007.02 in blue.  We will also be adding 
 												some exclusion criteria for some option changes for 2007 but do not need 
@@ -133,7 +133,7 @@ SET @varLogMsg = 'sp_834_GetInterchangeCtrlNumber'
 
 EXEC sp_834_GetInterchangeCtrlNumber 	@intEmployersID, 
 										@intJobsID, 
-										@varIsaID OUTPUT 
+										@varIsaID OUTPUT       
 					
 					
 IF @@ERROR != 0 
@@ -415,7 +415,6 @@ AND		MapperID Not In -- Dental
 		)
 
 --BAFF ProductCode 1 ONLY
-
 --HealthWise Medical WithOut Dental, Dependents
 UPDATE		DataOut834REF
 SET		REF02_Reference_Ident = '45300'
@@ -1136,7 +1135,6 @@ SET @varLogMsg = '834 Track Changes'
 
 EXEC sp_TrackChanges_834_Standard	@intEmployersID, @intJobsID, @intTestMode, @intLogLoadID, @intAuditMode
 
-
 IF @@ERROR != 0 
 	BEGIN
 		SET		@intError = 10
@@ -1283,9 +1281,9 @@ RETURN
 
 ERRORHANDLER:
 	--Get the SP Name
-SELECT @varSPName = OBJECT_NAME(@@PROCID)
-
-
+	Select @varSPName = OBJECT_NAME(@@PROCID)
+	
+	
 
 	-- Store the Error Message in the var
 	SELECT @varMessage = 
@@ -1306,7 +1304,3 @@ SELECT @varSPName = OBJECT_NAME(@@PROCID)
 	RAISERROR(@varMessage, 16, 1)
 
 	RETURN
-
-go
-dba.stagetodbo
-go

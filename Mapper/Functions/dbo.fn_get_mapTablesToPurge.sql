@@ -18,8 +18,8 @@ Begin
 
 	Insert Into @tableNames (mapTablesId, TableName, CustomTablesDefined)
 	Select Distinct mapTablesId, TableName, 0
-	From mapTables mt
-	Inner Join information_schema.TABLES C
+	From mapTables mt (nolock)
+	Inner Join information_schema.TABLES C  (nolock)
 		On C.Table_name = mt.TableName
 	Where	TableName Like 'DATAIO%'
 		or	mapTableTypeID = 15

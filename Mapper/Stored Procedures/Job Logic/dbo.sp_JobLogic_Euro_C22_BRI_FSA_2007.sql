@@ -26,6 +26,9 @@ Authors	:	Gopala				11/29/2007
 
 			Gopala				12/12/2008		TD #3303
 								Modified EmployerID Mapping. Removed Concatenation.
+								
+			Gopala				01/08/2010		TD #3714
+								Added logic to include 3WHQ
 
 History:	
 
@@ -249,7 +252,7 @@ SET		DO.[BeniversalCardParticipant] = 'C'
 FROM	DataOutEuroC22BRIFSA2007 DO
 WHERE	DO.[mapJobsID] = @intJobsID
 --TD# 3303	AND	DO.[AdditionalInformation] IN ('5HAV','11AB','2WW','4CHI','4COR','4DC','4NY','4PIT','4SF','7CHI','74DC','7IMP','9RET')
-		AND	DO.[AdditionalInformation] IN ('5HAV','11AB','2WW','7CHI','74DC','7IMP','9RET')
+		AND	DO.[AdditionalInformation] IN ('5HAV','11AB','2WW','7CHI','74DC','7IMP','9RET','3WHQ')
 		AND	DO.[ProductBAFFCode] IN (19,20)
 		AND	DO.[ErrorFlag] IS NULL
 

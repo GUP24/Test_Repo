@@ -1,11 +1,11 @@
-CREATE PROCEDURE stage.sp_JobLogic_ICW_C13_COBRA_Conexis
+CREATE PROCEDURE [Stage].[sp_JobLogic_ICW_C13_COBRA_Conexis]
 		(
-				@intEmployersID  as int, 
-				@intJobsID    as int, 
-				@intLogLoadID  as int, 
-				@intTestMode  as int, 
-				@intAuditMode  as int, 
-				@intTrackChanges  as int 
+				@intEmployersID  as int,   
+				@intJobsID    as int,  
+				@intLogLoadID  as int,  
+				@intTestMode  as int,  
+				@intAuditMode  as int,  
+				@intTrackChanges  as int  
 		)
 
 
@@ -242,8 +242,7 @@ FROM	DataOutICWC13ConexisCOBRA DO
 		INNER JOIN Persons50 P
 			ON 	P.[mapJobsID] 			= 	DO.[mapJobsID]
 			AND	P.[PersonsID]			=	DO.[PersonsID]
-		INNER JOIN PersonDependentCobraCoverage45 PDCC
-			ON	PDCC.[mapJobsID]		=	DO.[mapJobsID]
+		INNER JOIN PersonDependentCobraCoverage45 PDCC			ON	PDCC.[mapJobsID]		=	DO.[mapJobsID]
 			AND PDCC.[PersonsID]		=	DO.[PersonsID]
 			AND	PDCC.[DependentsID]		IS NULL
 		INNER JOIN PersonCoverage50 PC
@@ -1213,9 +1212,9 @@ RETURN
 
 ERRORHANDLER:
 	--Get the SP Name
-SELECT @varSPName = OBJECT_NAME(@@PROCID)
-
-
+	SELECT @varSPName = OBJECT_NAME(@@PROCID)
+	
+	
 
 	-- Store the Error Message in the var
 	SELECT @varMessage = 
@@ -1236,7 +1235,3 @@ SELECT @varSPName = OBJECT_NAME(@@PROCID)
 	RAISERROR(@varMessage, 16, 1)
 
 	RETURN
-
-go
-dba.stagetodbo
-go

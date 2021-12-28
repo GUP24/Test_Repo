@@ -1,4 +1,4 @@
-CREATE PROCEDURE stage.sp_JobLogic_FBO_Regency_C24_ANSI_834_CompBenefits_Vision
+CREATE PROCEDURE [Stage].[sp_JobLogic_FBO_Regency_C24_ANSI_834_CompBenefits_Vision]
         (  
         @intEmployersID  as int,   
         @intJobsID    as int,  
@@ -521,9 +521,9 @@ RETURN
 
 ERRORHANDLER:
 	--Get the SP Name
-SELECT @varSPName = OBJECT_NAME(@@PROCID)
-
-
+	Select @varSPName = OBJECT_NAME(@@PROCID)
+	
+	
 
 	-- Store the Error Message in the var
 	SELECT @varMessage = 
@@ -544,7 +544,3 @@ SELECT @varSPName = OBJECT_NAME(@@PROCID)
 	RAISERROR(@varMessage, 16, 1)
 
 	RETURN
-
-go
-dba.stagetodbo
-go

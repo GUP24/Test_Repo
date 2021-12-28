@@ -291,6 +291,7 @@ Notes:
    When '00141772' Then '0038'
    ---Jay Buckley 04-16-2015 QC #202336
    When '00299889' Then '0031'		--- End JB 04-16-2015
+   When '00881236' Then '0469'
   End              -- Product
  From DataIOClaim CL
  Inner Join DataIOClaimStatus CS
@@ -329,6 +330,8 @@ Left Join #tmp t
   And	(M.OCICurrentStatus='Open'
 			OR
 		(M.OCICurrentStatus='Closed' AND t.Field11 is null))
+	And Not (IA.PolicyId = '00881236'
+	And		 IA.DivisionId Not In ('0700','0701','0702','0703','0704','0705'))
  
  DROP TABLE #tmp
  

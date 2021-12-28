@@ -71,9 +71,9 @@ BEGIN
      WHEN AD.Field19 = 'CL' AND D.Field19 = 'OP' THEN NULL              
     END          
               
-   --For non-changes          
-   WHEN D.mapActionCode IS NULL AND D.Field19 = 'CL'          
-   THEN CONVERT(VARCHAR, CONVERT(INT, ISNULL( AD.Field40, '0')) + 1)          
+   --For non-changes track up 21 times               
+   WHEN D.mapActionCode IS NULL AND D.Field19 = 'CL' and AD.Field40 >= 25 THEN 25
+   WHEN D.mapActionCode IS NULL AND D.Field19 = 'CL' and AD.Field40 < 25  THEN CONVERT(VARCHAR, CONVERT(INT, ISNULL( AD.Field40, '0')) + 1)   
   END          
  FROM DataIOGenericFMLA D          
   INNER JOIN ArchiveDataIOGenericFMLA AD          

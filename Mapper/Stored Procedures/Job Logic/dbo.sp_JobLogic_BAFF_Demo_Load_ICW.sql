@@ -1,4 +1,4 @@
-CREATE PROCEDURE stage.sp_JobLogic_BAFF_Demo_Load_ICW	
+CREATE PROCEDURE [Stage].[sp_JobLogic_BAFF_Demo_Load_ICW]	
 	(
 		@intEmployersID  	as int,   
 		@intJobsID    		as int,  
@@ -129,7 +129,6 @@ IF 	ISNULL(@vcDefaultNHClassDateToHireDate, '0') = '1'
 		WHERE	E.[mapJobsID] = @intJobsID
 		AND		P.[SSN] IS Null
 			EXEC sp_dp_LogDataProcessorState @intJobsID, @intLogLoadID, 0, @varStoredProc, 'Default new hire ClassDate to HireDate - New Hire', 1, -1, @@ERROR
-
 		
 		-- 	Rehire
 		UPDATE	E
@@ -246,8 +245,8 @@ RETURN
 
 ERRORHANDLER:
 	--Get the SP Name
-SELECT @varSPName = OBJECT_NAME(@@PROCID)
-
+	Select @varSPName = OBJECT_NAME(@@PROCID)
+	
 
 
 	-- Store the Error Message in the var
@@ -268,7 +267,3 @@ SELECT @varSPName = OBJECT_NAME(@@PROCID)
 	RAISERROR(@varMessage, 16, 1)
 
 	RETURN
-
-go
-dba.stagetodbo
-go

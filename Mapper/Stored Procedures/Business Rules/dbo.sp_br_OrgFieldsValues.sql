@@ -1,4 +1,4 @@
-CREATE procedure  stage.sp_br_OrgFieldsValues 
+CREATE procedure stage.sp_br_OrgFieldsValues 
 	@intEmployersId int, 
 	@intJobId int,
 	@varTableName varchar(30),

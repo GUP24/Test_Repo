@@ -1,4 +1,4 @@
-CREATE PROCEDURE stage.sp_JobLogic_BAFF_Demo_Inbound_Standard	
+CREATE PROCEDURE [dbo].[sp_JobLogic_BAFF_Demo_Inbound_Standard]	
 	(
 			@intEmployersID  as int,   
         	@intJobsID    as int,  

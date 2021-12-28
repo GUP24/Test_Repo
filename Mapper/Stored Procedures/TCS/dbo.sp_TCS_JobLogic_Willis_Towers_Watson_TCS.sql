@@ -1,4 +1,4 @@
-Create Procedure STAGE.sp_TCS_JobLogic_Willis_Towers_Watson_TCS
+Create Procedure stage.sp_TCS_JobLogic_Willis_Towers_Watson_TCS
 (
 	@intClientID		as int,
 	@intJobID			as int,
@@ -83,6 +83,105 @@ SET @vcRegValue = NULL
 
 Set @varLogMsg = @varLogMsg + convert(varchar, @dteRunDate, 112)
 EXEC sp_dp_LogDataProcessorState @intJobID, @intJobRunLogID, 0, @varStoredProc, @varLogMsg   
+
+/*****************************************************
+Build TempTable with 52 Weeks, (Valid StartDates)  
+*****************************************************/
+SET @varLogMsg = 'Build TempTable with 52 Weeks, (Valid StartDates)'  
+
+Declare @LastWeek as Date   
+Declare @StartWeek as Date 
+
+Set @LastWeek = DATEADD(wk, DATEDIFF(wk,0,@dteRunDate), 0) -- MondayOfCurrentWeek
+Set @LastWeek = DATEADD(WEEK, -1, @LastWeek)  -- MondayOfLastWeek
+Set @StartWeek = CONVERT(VARCHAR(10), DATEADD(WEEK, -52, @LastWeek), 112) 
+
+SET @varLogMsg = @varLogMsg + ' ' + cast(@LastWeek as Varchar) + ' : ' + cast(@StartWeek as Varchar)
+EXEC sp_dp_LogDataProcessorState @intJobID, @intJobRunLogID, 0, @varStoredProc, @varLogMsg  
+
+/*****************************************************
+Hours Paid in the past 12 months
+*****************************************************/
+Set @varLogMsg = 'Hours Paid in the past 12 months' 
+
+Set @StartWeek = CONVERT(VARCHAR(10), DATEADD(WEEK, -52, @LastWeek), 112) 
+
+Select 
+	'Hours Paid in the past 12 months' as Description,
+	EEID, 
+	HoursType,
+	@StartWeek as StartWeek,
+	Count(EEID) as TotalWeeks,
+	Sum(HoursAmount) as TotalHours, 
+	Round(Sum(HoursAmount) / 52 ,2) as AvrageHours
+into #HP12m
+from carCostcoTCSHours
+Where 
+	--HoursBeginDate >= @StartWeek
+	HoursEndDate  >= @StartWeek
+	and HoursType = 'HOURS PAID'
+
+Group by EEID, HoursType
+Order by Count(EEID), HoursType
+
+Set @varLogMsg = @varLogMsg + ', Start Week: ' + convert(varchar, @StartWeek, 112) + ', Row(s): ' + convert(varchar, @@RowCount)
+EXEC sp_dp_LogDataProcessorState @intJobID, @intJobRunLogID, 0, @varStoredProc, @varLogMsg 
+
+/*****************************************************
+Weekly Hours Worked Past 12 Months 
+*****************************************************/
+Set @varLogMsg = 'Weekly Hours Worked Past 12 Months'   
+
+Set @StartWeek = CONVERT(VARCHAR(10), DATEADD(WEEK, -52, @LastWeek), 112) 
+
+Select 
+	'Weekly Hours Worked Past 12 Months' as Description,
+	EEID, 
+	HoursType,
+	@StartWeek as StartWeek,
+	Count(EEID) as TotalWeeks,
+	Sum(HoursAmount) as TotalHours, 
+	Round(Sum(HoursAmount) / 52,2) as AvrageHours
+into #HW12m
+from carCostcoTCSHours
+Where
+	--HoursBeginDate >= @StartWeek
+	HoursEndDate >= @StartWeek
+	and HoursType = 'HOURS WORKED'
+
+Group by EEID, HoursType
+Order by Count(EEID), HoursType
+
+Set @varLogMsg = @varLogMsg + ', Start Week: ' + convert(varchar, @StartWeek, 112) + ', Row(s): ' + convert(varchar, @@RowCount)
+EXEC sp_dp_LogDataProcessorState @intJobID, @intJobRunLogID, 0, @varStoredProc, @varLogMsg   
+
+/*****************************************************
+Last Reported Hours 
+*****************************************************/
+Set @varLogMsg = 'Hours Worked (Last reported bi-weekly worked hours)”  '   
+
+Set @StartWeek = CONVERT(VARCHAR(10), DATEADD(WEEK, -2, @LastWeek), 112) 
+
+Select 
+	'Weekly Hours Worked Past 12 Months' as Description,
+	EEID, 
+	HoursType,
+	@StartWeek as StartWeek,
+	Count(EEID) as TotalWeeks,
+	Sum(HoursAmount) as TotalHours, 
+	Round(Sum(HoursAmount) / 2,2) as AvrageHours
+into #HW2w
+from carCostcoTCSHours
+Where
+	HoursBeginDate >= @StartWeek
+	and HoursType = 'HOURS WORKED'
+
+Group by EEID, HoursType
+Order by Count(EEID), HoursType
+
+Set @varLogMsg = @varLogMsg + ', Start Week: ' + convert(varchar, @StartWeek, 112) + ', Row(s): ' + convert(varchar, @@RowCount)
+EXEC sp_dp_LogDataProcessorState @intJobID, @intJobRunLogID, 0, @varStoredProc, @varLogMsg   
+
 
 /*************************************************************************
 Get Filter for Employment Termination Date
@@ -189,7 +288,7 @@ from mapJobDataConfigDetail
 Where MapJobID = @intJobID  
 
 Select Distinct 
-	Field1 as LocationNumber,
+	Right('0000' + Field1, 4) as LocationNumber,
 	Field2 as RolloutPhase,
 	Field3 as RolloutDescription
 into #ActiveLocations
@@ -199,6 +298,56 @@ Where MapJobID = @intJobID
 	and activeconfiguration = 'true'
 
 SET @varLogMsg = @varLogMsg + ' (RowCount: ' + Cast(@@RowCount as varchar) + ')'
+EXEC sp_dp_LogDataProcessorState @intJobID, @intJobRunLogID, 0, @varStoredProc, @varLogMsg  
+
+/*****************************************************
+Create Referance Table for 
+Hourly Bonding Policy Employee Selction & Work scheduled hours 
+*****************************************************/
+Set @varLogMsg = 'Create Referance Table. Hourly Bonding Policy ' 
+
+CREATE TABLE #Tmp_Ref_5353 (
+    StatusCode int,
+    EmploymentClass Varchar(5),
+    EE_SubGroup Varchar(50),
+	FTE_Description Varchar(50),
+	HourlyBondingPolicy Bit
+);
+
+Insert into #Tmp_Ref_5353 
+Select 1,'A1','PT Hrly W OT EA'		 ,'PART-TIME'			 , 1 Union 
+Select 1,'A2','FT Hrly W OT EA'		 ,'FULL-TIME'			 , 1 Union 
+Select 1,'A4','PT Hrly W OT ECU'	 ,'PART-TIME'			 , 1 Union 
+Select 1,'A5','FT Hrly W OT ECU'	 ,'FULL-TIME'			 , 1 Union 
+Select 1,'A7','PT Hrly W OT WCU'	 ,'PART-TIME'			 , 1 Union 
+Select 1,'A8','FT Hrly W OT WCU'	 ,'FULL-TIME'			 , 1 Union 
+Select 1,'B1','FT Salary W OT EA'	 ,'FULL-TIME'			 , 0 Union 
+Select 1,'B2','FT Salary No OT EA'	 ,'FULL-TIME'			 , 0 Union 
+Select 2,'A1','PT Hrly W OT EA'		 ,'PART-TIME'			 , 1 Union 
+Select 2,'A4','PT Hrly W OT ECU'	 ,'PART-TIME'			 , 1 Union 
+Select 2,'A7','PT Hrly W OT WCU'	 ,'PART-TIME'			 , 1 Union 
+Select 2,'B4','LPT Hrly W OT EA' 	 ,'LIMITED PART-TIME'	 , 0 Union 
+Select 2,'B6','LPT Hrly W OT ECU'	 ,'LIMITED PART-TIME'	 , 0 Union 
+Select 2,'B7','LPT Hrly W OT WCU' 	 ,'LIMITED PART-TIME'	 , 0 Union 
+Select 3,'B4','LPT Hrly W OT EA'	 ,'LIMITED PART-TIME'	 , 0 Union 
+Select 3,'B6','LPT Hrly W OT ECU'	 ,'LIMITED PART-TIME'	 , 0 Union 
+Select 3,'B7','LPT Hrly W OT WCU'	 ,'LIMITED PART-TIME'	 , 0 Union 
+Select 4,'A1','PT Hrly W OT EA'		 ,'PART-TIME'			 , 1 Union 
+Select 4,'A2','FT Hrly W OT EA'		 ,'FULL-TIME'			 , 1 Union 
+Select 4,'B4','LPT Hrly W OT EA'	 ,'LIMITED PART-TIME'	 , 0 Union 
+Select 5,'B2','FT Salary No OT EA'	 ,'FULL-TIME'			 , 0 Union 
+Select 5,'X3','Benefits Only'		 ,'Benefits Only'		 , 0 Union 
+Select 5,'X4','Advisor'				 ,'Advisor'				 , 0 Union 
+Select 6,'B2','FT Salary No OT EA'	 ,'FULL-TIME'			 , 0 Union 
+Select 7,'B2','FT Salary No OT EA'	 ,'FULL-TIME'			 , 0 Union 
+Select 8,'C1','Contractor'			 ,'Contractor'			 , 0 Union 
+Select 8,'X0','Ex-Spouse'			 ,'Ex-Spouse'			 , 0 Union 
+Select 8,'X1','NW Atlantic Partners' ,'NW Atlantic Partners' , 0 Union 
+Select 8,'X2','Ongoing Relationship' ,'Ongoing Relationship' , 0 Union 
+Select 8,'X5','Citizen Wrkg Abroad'	 ,'Citizen Wrkg Abroad'	 , 0 Union 
+Select 9,'B2','FT Salary No OT EA'	 ,'FULL-TIME'			 , 0  
+
+Set @varLogMsg = @varLogMsg + ', Row(s): ' + convert(varchar, @@RowCount)
 EXEC sp_dp_LogDataProcessorState @intJobID, @intJobRunLogID, 0, @varStoredProc, @varLogMsg  
 
 /********************************************************************************************
@@ -303,7 +452,15 @@ SELECT DISTINCT
 	,PF.Field22				as StreetAddress3			-- StreetAddress3
 	,PF.Field23				as City						-- City
 	,PF.Field24				as ResidenceStateProvince	-- ResidenceStateProvince
-	,Right('00000' + PF.Field25,5) as PostalCode		-- PostalCode
+	
+	/*,PF.Field25  as PostalCode	*/
+
+	,case when len(PF.Field25)>5 then
+			Left(PF.Field25,5)
+	else 
+	Right('00000' + PF.Field25,5) end  as PostalCode
+
+	/*,Right('00000' + PF.Field25,5) as PostalCode		-- PostalCode */
 	
 	
 	,Case 
@@ -349,7 +506,7 @@ Join (
 	On PF.Field3 = EF.Field2
 Where PF.mapjobsid = @intJobID and PF.mapFileLoadLogId = @PERSONALFile_LoadLogId
 and Right('00000000' + PF.Field3, 8) Not in (Select EmployeeID From DataInTCSDemo TCSDemo where TCSDemo.mapjobsid = @intJobID ) 
-and isnull(PF.Field53, Convert(VarChar, @dteRunDate, 112) ) >= @Filtertermdate
+--and isnull(PF.Field53, Convert(VarChar, @dteRunDate, 112) ) >= @Filtertermdate
 and PF.Field1 = 'D'
 
 /********************************************************************************************
@@ -402,7 +559,7 @@ Select DISTINCT
 
 From DataInTCSDemo TCSDemo
 	where TCSDemo.mapjobsid = @intJobID
-	and isnull(Convert(VarChar,Cast(TCSDemo.EmploymentTerminationDate As Date),112), Convert(VarChar, @dteRunDate, 112) ) >= @Filtertermdate
+	--and isnull(Convert(VarChar,Cast(TCSDemo.EmploymentTerminationDate As Date),112), Convert(VarChar, @dteRunDate, 112) ) >= @Filtertermdate
 
 SET @varLogMsg = @varLogMsg + ' (RowCount: ' + Cast(@@RowCount as varchar) + ')'
 EXEC sp_dp_LogDataProcessorState @intJobID, @intJobRunLogID, 0, @varStoredProc, @varLogMsg  
@@ -475,8 +632,107 @@ from DataInTCSCoverage TCSCov
 		EmployeeID
 		From DataInTCSDemo TCSDemo
 		where TCSDemo.mapjobsid = @intJobID
-		and isnull(Convert(VarChar,Cast(TCSDemo.EmploymentTerminationDate As Date),112), Convert(VarChar, @dteRunDate, 112) ) >= @Filtertermdate
+		--and isnull(Convert(VarChar,Cast(TCSDemo.EmploymentTerminationDate As Date),112), Convert(VarChar, @dteRunDate, 112) ) >= @Filtertermdate
 	)
+
+SET @varLogMsg = @varLogMsg + ' (RowCount: ' + Cast(@@RowCount as varchar) + ')'
+EXEC sp_dp_LogDataProcessorState @intJobID, @intJobRunLogID, 0, @varStoredProc, @varLogMsg  
+
+
+/*****************************************************
+Dynamic Mapping: DataIOTCSCoverage - Hourly Bonding Policy
+*****************************************************/
+SET @varLogMsg = 'Mapping: DataIOTCSCoverage - Hourly Bonding Policy '  
+
+INSERT INTO DataIOTCSCoverage
+(
+	 mapClientID
+	,mapJobID
+	,mapJobRunLogID
+	,mapDirectionFlag
+	,mapSystemID
+	,RecordType
+	,CustomerNumber
+	,EmployeeID
+	,Product
+	,Policy
+	,Division
+	,PolicyEligibilityGroupClass
+	,Choice
+	,EffectiveDateofEmployeeCoverage
+	,CoverageTerminationDate
+	,Earnings
+	,EarningsPeriod
+	,EmployeePostTaxContribution
+)
+
+Select Distinct
+	 
+	 @intClientID		as mapClientID			-- mapEmployersID
+	,@intJobID			as mapJobsID			-- mapJobsID
+	,@intJobRunLogID	as mapFileLoadLogID		-- mapFileLoadLogID
+	,0					as mapDirectionFlag
+	,@intSystemID		as mapSystemID
+	,'03'
+	,@varCustomerNumber								as CustomerNumber
+	,Right('00000000' + PF.Field3, 8)				as EmployeeID
+	,'0469'											as Product
+	,'00880925'										as Policy
+	,Right('0000' + EF.Field14, 4)					as LocationNumber
+	,'001'											as PolicyEligibilityGroupClass
+	,'01'											as Choice
+
+	,
+	/**********************************************************************************************************************************
+	Effective Coverage Date
+	Personal File - Using the Adjusted Hire date the effective date of the employee coverage is 90 days from the adjusted hire date.   
+	For employees who's effective date would be prior to 3/4/2019 should be defaulted to 3/4/2019 which is the policy's effective date.  
+	Employees who 90 days from adjusted hire date is after 3/4/2019 should be the true effective date.
+	**********************************************************************************************************************************/
+	Convert(VarChar,Cast( 
+	Case When dateAdd(Day,90,Cast(PF.Field51 As Date)) <= '2019-03-04' then 
+		'2019-03-04'
+	Else 
+		dateAdd(Day,90,Cast(PF.Field51 As Date))
+	End  
+	As Date),101)									as EffectiveCoverageDate
+
+	,Convert(VarChar,Cast(PF.Field53 As Date),101)	as EmploymentTerminationDate		-- EmploymentTerminationDate
+	,'00000100'										as Earnings
+	,'WK'											as EarningsPeriod
+	,'000000'										as EmployeePostTaxContribution
+
+from DataInGeneric PF /* PERSONAL File */
+Join (
+	Select D.* 
+		from DataInGeneric D 
+		Where  
+			D.mapjobsid = @intJobID 
+			and D.mapFileLoadLogId = @EMPLOYMENTFile_LoadLogId
+			and D.Field1 = 'D'
+		) EF /* EMPLOYMENT File */
+	On PF.Field3 = EF.Field2
+
+--	Left Join #HW2w 
+--	On #HW2w.EEID = Right('00000000' + PF.Field3, 8)
+
+	Left Join (
+	Select D.* 
+		from DataInGeneric D 
+		Where 
+			D.mapjobsid = @intJobID 
+			and D.mapFileLoadLogId = @COMPFile_LoadLogId
+			and D.Field1 = 'D'
+		) CP /* COMP File */
+	On PF.Field3 = CP.Field2 -- EmployeeID
+
+	Join #Tmp_Ref_5353 TRef
+	ON  TRef.StatusCode = EF.Field8 
+    and	TRef.EmploymentClass = EF.Field9
+	and TRef.HourlyBondingPolicy = 1
+
+Where PF.mapjobsid = @intJobID and PF.mapFileLoadLogId = @PERSONALFile_LoadLogId
+and PF.Field1 = 'D'
 
 SET @varLogMsg = @varLogMsg + ' (RowCount: ' + Cast(@@RowCount as varchar) + ')'
 EXEC sp_dp_LogDataProcessorState @intJobID, @intJobRunLogID, 0, @varStoredProc, @varLogMsg  
@@ -520,7 +776,13 @@ SELECT DISTINCT
 	,isnull(Replace(PF.Field44,' ', ''),'9999999999')		as EmployeeHomePhone				-- EmployeeHomePhone
 	,Replace(PF.Field46,' ', '')							as EmployeeWorkPhone				-- EmployeeWorkPhone
 	,Null			as EmployeeWorkPhoneExtension		-- EmployeeWorkPhoneExtension	
-	,PF.Field14		as EmployeeHomeEmail				-- EmployeeHomeEmail 	
+	
+	--,PF.Field14		as EmployeeHomeEmail				-- EmployeeHomeEmail 	
+
+	,'Paid ' + 
+			Cast(CAST (#HP12m.TotalHours  AS decimal (12,2)) as varchar)	
+			as EmployeeHomeEmail --  'Total Hours Paid, past 12 Months'
+
 	,Null			as EmployeeWorkEmail				-- EmployeeWorkEmail			
 	,PF.Field28		as EmployeeWorkMailStreetAddress1	-- EmployeeWorkMailStreetAddress1
 	,PF.Field29											-- EmployeeWorkMailStreetAddress2
@@ -540,15 +802,18 @@ Join (
 	Join #ActiveLocations Active
 	On Right('0000' + EF.Field14, 4) = Active.LocationNumber
 
+	Left Join #HP12m 
+	On #HP12m.EEID = Right('00000000' + PF.Field3, 8)
+
 Where PF.mapjobsid = @intJobID and PF.mapFileLoadLogId = @PERSONALFile_LoadLogId
-and isnull(PF.Field53, Convert(VarChar, @dteRunDate, 112) ) >= @Filtertermdate
+--and isnull(PF.Field53, Convert(VarChar, @dteRunDate, 112) ) >= @Filtertermdate
 and PF.Field1 = 'D'
 
 SET @varLogMsg = @varLogMsg + ' (RowCount: ' + Cast(@@RowCount as varchar) + ')'
 EXEC sp_dp_LogDataProcessorState @intJobID, @intJobRunLogID, 0, @varStoredProc, @varLogMsg  
 
 /*****************************************************************************                    
- TCS Mapping - DataIOTCSFMLA2                
+ TCS Mapping - DataIOTCSFMLA2      
 ******************************************************************************/
 SET @varLogMsg = 'Mapping: DataIOTCSFMLA2'  
 
@@ -604,14 +869,31 @@ SELECT DISTINCT
 
 	,PF.Field30							as EmployeeWorkMailStreetAddress3
 	,PF.Field31							as EmployeeWorkCity
-	,Right('00000' + PF.Field33, 5)		as EmployeeWorkPostalCode
 
-	,Null								as ManagerFirstName --  'Hours Paid - To be added'
+	--,PF.Field33		as EmployeeWorkPostalCode
+
+	,case when len(PF.Field33)>5 then
+			Left(PF.Field33,5)
+	else 
+	Right('00000' + PF.Field33,5) end  as EmployeeWorkPostalCode
+
+	--,Right('00000' + PF.Field33, 5)		as EmployeeWorkPostalCode
+
+	--,'Paid ' + 
+	--		Cast(CAST (#HP12m.TotalHours  AS decimal (12,2)) as varchar)	
+	--		as ManagerFirstName --  'Total Hours Paid, past 12 Months'
+	,Null								as ManagerFirstName
 	,Null								as ManagerMiddleName
 	,Null								as ManagerLastName
 	,Null								as ManagerEmail
 	,Null								as ManagerPhone
-	,'125000'							as HoursWorkedInPast12Months
+	
+	/*,'125000'							as HoursWorkedInPast12Months*/
+	
+	,Right('000000' + Replace(Cast(CAST (isNull(#HW12m.TotalHours,0)  AS decimal (12,2)) as varchar),'.',''), 6)				as HoursWorkedInPast12Months
+	
+		 --  'Total Hours Worked, past 12 Months'
+	
 	,Case	when CP.Field8 = 'H' then 'H'							
 			when CP.Field8 = 'A' then 'S'
 			Else Null End					as SalaryorHourlyWageIndicator
@@ -656,8 +938,14 @@ SELECT DISTINCT
 		) CP /* COMP File */
 	On PF.Field3 = CP.Field2 -- EmployeeID
 
+	--Left Join #HP12m 
+	--On #HP12m.EEID = Right('00000000' + PF.Field3, 8)
+
+	Left Join #HW12m 
+	On #HW12m.EEID = Right('00000000' + PF.Field3, 8)
+
 Where PF.mapjobsid = @intJobID and PF.mapFileLoadLogId = @PERSONALFile_LoadLogId
-and isnull(PF.Field53, Convert(VarChar, @dteRunDate, 112) ) >= @Filtertermdate
+--and isnull(PF.Field53, Convert(VarChar, @dteRunDate, 112) ) >= @Filtertermdate
 and PF.Field1 = 'D'
 
 SET @varLogMsg = @varLogMsg + ' (RowCount: ' + Cast(@@RowCount as varchar) + ')'
@@ -805,7 +1093,9 @@ INSERT INTO DataIOGenericWTW (
 	Field20,
 
 	Field21,
-	Field22
+	Field22,
+	Field23,
+	field24
 )
 Select Distinct
 	@intJobID,										-- mapJobID
@@ -865,76 +1155,14 @@ Select Distinct
 
 	EF.Field9  as EmploymentClass, 					--  Employment Class
 
-	Case
-		when EF.Field8 = '1' AND EF.Field9 = 'A1' Then 'PT Hrly W OT EA'
-		when EF.Field8 = '1' AND EF.Field9 = 'A2' Then 'FT Hrly W OT EA'
-		when EF.Field8 = '1' AND EF.Field9 = 'A4' Then 'PT Hrly W OT ECU'
-		when EF.Field8 = '1' AND EF.Field9 = 'A5' Then 'FT Hrly W OT ECU'
-		when EF.Field8 = '1' AND EF.Field9 = 'A7' Then 'PT Hrly W OT WCU'
-		when EF.Field8 = '1' AND EF.Field9 = 'A8' Then 'FT Hrly W OT WCU'
-		when EF.Field8 = '1' AND EF.Field9 = 'B1' Then 'FT Salary W OT EA'
-		when EF.Field8 = '1' AND EF.Field9 = 'B2' Then 'FT Salary No OT EA'
-		when EF.Field8 = '2' AND EF.Field9 = 'A1' Then 'PT Hrly W OT EA'
-		when EF.Field8 = '2' AND EF.Field9 = 'A4' Then 'PT Hrly W OT ECU'
-		when EF.Field8 = '2' AND EF.Field9 = 'A7' Then 'PT Hrly W OT WCU'
-		when EF.Field8 = '2' AND EF.Field9 = 'B4' Then 'LPT Hrly W OT EA'
-		when EF.Field8 = '2' AND EF.Field9 = 'B6' Then 'LPT Hrly W OT ECU'
-		when EF.Field8 = '2' AND EF.Field9 = 'B7' Then 'LPT Hrly W OT WCU'
-		when EF.Field8 = '3' AND EF.Field9 = 'B4' Then 'LPT Hrly W OT EA'
-		when EF.Field8 = '3' AND EF.Field9 = 'B6' Then 'LPT Hrly W OT ECU'
-		when EF.Field8 = '3' AND EF.Field9 = 'B7' Then 'LPT Hrly W OT WCU'
-		when EF.Field8 = '4' AND EF.Field9 = 'A1' Then 'PT Hrly W OT EA'
-		when EF.Field8 = '4' AND EF.Field9 = 'B2' Then 'FT Hrly W OT EA'
-		when EF.Field8 = '4' AND EF.Field9 = 'B4' Then 'LPT Hrly W OT EA'
-		when EF.Field8 = '5' AND EF.Field9 = 'B2' Then 'FT Salary No OT EA'
-		when EF.Field8 = '5' AND EF.Field9 = 'X3' Then 'Benefits Only'
-		when EF.Field8 = '5' AND EF.Field9 = 'X4' Then 'Advisor'
-		when EF.Field8 = '6' AND EF.Field9 = 'B2' Then 'FT Salary No OT EA'
-		when EF.Field8 = '7' AND EF.Field9 = 'B2' Then 'FT Salary No OT EA'
-		when EF.Field8 = '8' AND EF.Field9 = 'C1' Then 'Contractor'
-		when EF.Field8 = '8' AND EF.Field9 = 'X0' Then 'Ex-Spouse'
-		when EF.Field8 = '8' AND EF.Field9 = 'X1' Then 'NW Atlantic Partners'
-		when EF.Field8 = '8' AND EF.Field9 = 'X2' Then 'Ongoing Relationship'
-		when EF.Field8 = '8' AND EF.Field9 = 'X5' Then 'Citizen Wrkg Abroad'
-		when EF.Field8 = '9' AND EF.Field9 = 'B2' Then 'FT Salary No OT EA'
-	Else Null End as EmploymentClassDescription,
-
-	Case
-		when EF.Field8 = '1' AND EF.Field9 = 'A1' Then 'PART-TIME'
-		when EF.Field8 = '1' AND EF.Field9 = 'A2' Then 'FULL-TIME'
-		when EF.Field8 = '1' AND EF.Field9 = 'A4' Then 'PART-TIME'
-		when EF.Field8 = '1' AND EF.Field9 = 'A5' Then 'FULL-TIME'
-		when EF.Field8 = '1' AND EF.Field9 = 'A7' Then 'PART-TIME'
-		when EF.Field8 = '1' AND EF.Field9 = 'A8' Then 'FULL-TIME'
-		when EF.Field8 = '1' AND EF.Field9 = 'B1' Then 'FULL-TIME'
-		when EF.Field8 = '1' AND EF.Field9 = 'B2' Then 'FULL-TIME'
-		when EF.Field8 = '2' AND EF.Field9 = 'A1' Then 'PART-TIME'
-		when EF.Field8 = '2' AND EF.Field9 = 'A4' Then 'PART-TIME'
-		when EF.Field8 = '2' AND EF.Field9 = 'A7' Then 'PART-TIME'
-		when EF.Field8 = '2' AND EF.Field9 = 'B4' Then 'LIMITED PART-TIME'
-		when EF.Field8 = '2' AND EF.Field9 = 'B6' Then 'LIMITED PART-TIME'
-		when EF.Field8 = '2' AND EF.Field9 = 'B7' Then 'LIMITED PART-TIME'
-		when EF.Field8 = '3' AND EF.Field9 = 'B4' Then 'LIMITED PART-TIME'
-		when EF.Field8 = '3' AND EF.Field9 = 'B6' Then 'LIMITED PART-TIME'
-		when EF.Field8 = '3' AND EF.Field9 = 'B7' Then 'LIMITED PART-TIME'
-		when EF.Field8 = '4' AND EF.Field9 = 'A1' Then 'PART-TIME'
-		when EF.Field8 = '4' AND EF.Field9 = 'B2' Then 'FULL-TIME'
-		when EF.Field8 = '4' AND EF.Field9 = 'B4' Then 'LIMITED PART-TIME'
-		when EF.Field8 = '5' AND EF.Field9 = 'B2' Then 'FULL-TIME'
-		when EF.Field8 = '5' AND EF.Field9 = 'X3' Then 'Benefits Only'
-		when EF.Field8 = '5' AND EF.Field9 = 'X4' Then 'Advisor'
-		when EF.Field8 = '6' AND EF.Field9 = 'B2' Then 'FULL-TIME'
-		when EF.Field8 = '7' AND EF.Field9 = 'B2' Then 'FULL-TIME'
-		when EF.Field8 = '8' AND EF.Field9 = 'C1' Then 'Contractor'
-		when EF.Field8 = '8' AND EF.Field9 = 'X0' Then 'Ex-Spouse'
-		when EF.Field8 = '8' AND EF.Field9 = 'X1' Then 'NW Atlantic Partners'
-		when EF.Field8 = '8' AND EF.Field9 = 'X2' Then 'Ongoing Relationship'
-		when EF.Field8 = '8' AND EF.Field9 = 'X5' Then 'Citizen Wrkg Abroad'
-		when EF.Field8 = '9' AND EF.Field9 = 'B2' Then 'FULL-TIME'
-	Else Null End as 'FTEDescription'
-
+	/**************************************************************/
+	TRef.EE_SubGroup as EmploymentClassDescription,
+	TRef.FTE_Description as 'FTEDescription'
+	/**************************************************************/
+	
 	,EF.Field8 AS 'SubStatusCode' 
-
+	,Cast(CAST (#HW2w.TotalHours  AS decimal (5,2)) as varchar) as 'bi-weekly Worked Hours'
+	,EF.Field18
 from DataInGeneric PF /* PERSONAL File */
 Join (
 	Select D.* 
@@ -946,6 +1174,9 @@ Join (
 		) EF /* EMPLOYMENT File */
 	On PF.Field3 = EF.Field2
 
+	Left Join #HW2w 
+	On #HW2w.EEID = Right('00000000' + PF.Field3, 8)
+
 	Left Join (
 	Select D.* 
 		from DataInGeneric D 
@@ -956,6 +1187,10 @@ Join (
 		) CP /* COMP File */
 	On PF.Field3 = CP.Field2 -- EmployeeID
 
+	Left Join #Tmp_Ref_5353 TRef
+	ON  TRef.StatusCode = EF.Field8 
+    and	TRef.EmploymentClass = EF.Field9
+
 Where PF.mapjobsid = @intJobID and PF.mapFileLoadLogId = @PERSONALFile_LoadLogId
 /********* Do not Filter Termed records for Record-08  ********* 
 and isnull(PF.Field53, Convert(VarChar, @dteRunDate, 112) ) >= @Filtertermdate 
@@ -964,6 +1199,9 @@ and PF.Field1 = 'D'
 
 SET @varLogMsg = @varLogMsg + ' (RowCount: ' + Cast(@@RowCount as varchar) + ')'
 EXEC sp_dp_LogDataProcessorState @intJobID, @intJobRunLogID, 0, @varStoredProc, @varLogMsg  
+
+
+Drop Table #Tmp_Ref_5353
 
 End Try
 
@@ -984,3 +1222,8 @@ Begin Catch
 	RaisError(@varMessage, 16, 1) 
 End Catch
 End
+
+
+go
+dba.stagetodbo
+go

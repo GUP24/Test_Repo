@@ -1,4 +1,4 @@
-create procedure stage.sp_auto_ASO_Wizard
+create procedure [dbo].[sp_auto_ASO_Wizard]
 (
 @mapJobsID int,
 @activeEmail bit,

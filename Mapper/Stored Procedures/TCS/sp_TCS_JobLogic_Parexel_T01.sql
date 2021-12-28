@@ -1,4 +1,4 @@
-Create Procedure stage.sp_TCS_JobLogic_Parexel_T01 (
+Create Procedure [dbo].[sp_TCS_JobLogic_Parexel_T01] (
 	@intClientID as int,
 	@intJobID as int,
 	@intSystemID as int,

@@ -1,11 +1,4 @@
-   
-if exists (select * from sysobjects where id = object_id(N'[dbo].[sp_get_pb_JobSchedulerStatus]') and OBJECTPROPERTY(id, N'IsProcedure') = 1)
-drop procedure [dbo].[sp_get_pb_JobSchedulerStatus]
-GO
-
-
-
-CREATE PROCEDURE [dbo].[sp_get_pb_JobSchedulerStatus]
+CREATE PROCEDURE [Stage].[sp_get_pb_JobSchedulerStatus]
 								(
 									@bitActive		as bit OUTPUT
 								)
@@ -57,6 +50,6 @@ ELSE
 
 
 	RETURN
-
 GO
-
+EXEC dba.StageToDBO
+GO

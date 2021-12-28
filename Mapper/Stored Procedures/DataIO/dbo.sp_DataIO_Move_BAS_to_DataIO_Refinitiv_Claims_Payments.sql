@@ -1606,8 +1606,10 @@ IF @@ERROR != 0
 RETURN  
   
 ERRORHANDLER:  
- 	--Get the SP name
-	SELECT	@varSPName = object_name(@@procid)
+ 	--Get the SP Name from the SysObjects Table
+	SELECT	@varSPName = Name
+	FROM	SysObjects
+	WHERE	ID = @@PROCID
 
 	-- Store the Error Message in the var
 	SELECT @varMessage = 
@@ -1629,8 +1631,8 @@ ERRORHANDLER:
 
 	RETURN
 End	
+GO
 
 
-go
-dba.stagetodbo
-go
+EXEC	dba.StageToDBO
+GO

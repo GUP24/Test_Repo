@@ -120,12 +120,12 @@ From dwMapRecord8ArchiveHistory R08
 	
 	Join (
 		Select 
-			Max(HR08.mapDataChangeDate) as MaxDataChangeDate, HR08.TaxpayerIdentifier 
+			Max(cast(HR08.mapDataChangeDate as DateTime)) as MaxDataChangeDate, HR08.EmployeeIdentifier 
 		From	dwMapRecord8ArchiveHistory HR08
 		Where	HR08.mapJobId = @dw8LoadJob
-		Group by HR08.TaxpayerIdentifier
+		Group by HR08.EmployeeIdentifier
 	) MaxR08 
-	On MaxR08.TaxpayerIdentifier = R08.TaxpayerIdentifier
+	On MaxR08.EmployeeIdentifier = R08.EmployeeIdentifier
 	and MaxR08.MaxDataChangeDate = R08.mapDataChangeDate
 Where	R08.mapJobId = @dw8LoadJob
 
@@ -140,7 +140,7 @@ Declare @LastWeek as Date
 Declare @StartWeek as Date 
 
 Set @LastWeek = DATEADD(wk, DATEDIFF(wk,0,@dteRunDate), 0) -- MondayOfCurrentWeek
---Set @LastWeek = DATEADD(WEEK, -1, @LastWeek)  -- MondayOfLastWeek
+Set @LastWeek = DATEADD(WEEK, -1, @LastWeek)  -- MondayOfLastWeek
 
 /*****************************************************
 Weekly Hours Worked Past 12 Months 
@@ -464,10 +464,52 @@ Select
 	'H',											-- KeyField2
 	'1',											-- KeyField3
 	
-	'H',
+	'Hours File Run Date:',
 	REPLACE(CONVERT (CHAR(10), @dteRunDate, 101),'/',''),
-	REPLACE(CONVERT (CHAR(10), DATEADD(WEEK, -1, @LastWeek), 101),'/',''),
-	REPLACE(CONVERT (CHAR(10), DATEADD(DAY,6, DATEADD(WEEK, -1, @LastWeek)), 101),'/','')
+	Null,
+	Null
+
+union
+
+Select 
+	@intJobID,										-- mapJobID
+	@intJobRunLogID,								-- mapJobRunLogID
+	0,												-- mapDirectionFlag
+	@intSystemID,									-- mapSystemID
+	@intClientID,									-- mapClientID
+	'H',											-- mapRecordType
+	NULL,											-- mapActionCode
+	NULL,											-- mapErrorCode
+
+	@varCustomerNumber,								-- KeyField1
+	'H',											-- KeyField2
+	'2',											-- KeyField3
+	
+	'Weekly file Scheduled Hours through date:',
+	REPLACE(CONVERT (CHAR(10), (Select Max(HoursBeginDate) From carCostcoSCHHours), 101),'/',''),
+	Null,
+	Null
+
+union
+
+Select 
+	@intJobID,										-- mapJobID
+	@intJobRunLogID,								-- mapJobRunLogID
+	0,												-- mapDirectionFlag
+	@intSystemID,									-- mapSystemID
+	@intClientID,									-- mapClientID
+	'H',											-- mapRecordType
+	NULL,											-- mapActionCode
+	NULL,											-- mapErrorCode
+
+	@varCustomerNumber,								-- KeyField1
+	'H',											-- KeyField2
+	'3',											-- KeyField3
+	
+	'Bi-Weekly file Worked/Paid Hours through date:  ',
+	REPLACE(CONVERT (CHAR(10), (Select Max(HoursEndDate) From carCostcoTCSHours ), 101),'/',''),
+	Null,
+	Null
 	
 Set @varLogMsg = @varLogMsg + ', Row(s): ' + convert(varchar, @@RowCount)
 EXEC sp_dp_LogDataProcessorState @intJobID, @intJobRunLogID, 0, @varStoredProc, @varLogMsg 
@@ -520,7 +562,7 @@ Select
 
 	@varCustomerNumber,								-- KeyField1
 	'H',											-- KeyField2
-	'2',											-- KeyField3
+	'4',											-- KeyField3
 	
 	'Employee SSN',
 	'Employee ID',

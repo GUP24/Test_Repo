@@ -1,4 +1,4 @@
-CREATE PROCEDURE stage.sp_update_mapJobCurrentProcessOrder
+CREATE PROCEDURE [STAGE].[sp_update_mapJobCurrentProcessOrder]
 (
 	@intJobID int,
 	@intCurrentPO int
@@ -50,7 +50,6 @@ BEGIN CATCH
 	RAISERROR(@varMessage, 16, 1)
 
 END CATCH;
-
-go
-dba.stagetodbo
-go
+GO
+EXEC dba.StageToDBO
+GO

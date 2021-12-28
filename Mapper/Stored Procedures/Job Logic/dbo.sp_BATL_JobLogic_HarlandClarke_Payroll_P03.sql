@@ -23,7 +23,7 @@ As Begin
 
 	Authors : Larry Huse - TASK0251008
 	
-	History : 
+	History : Gopala	TASK0304104 - Updated logic to remove mapping for Field8 (Effective Date)
 
 	Notes : 
 
@@ -153,7 +153,7 @@ EXEC sp_Util_BAS_PayPeriodDates @intClientID,
 
 
 
-
+/*  TASK0304104 - Updated logic to remove mapping for Field8 (Effective Date)
 	Set @varLogMsg = 'Update Effective Date field.'
 
 	UPDATE DI  
@@ -167,8 +167,9 @@ EXEC sp_Util_BAS_PayPeriodDates @intClientID,
 	FROM DataIOGenericBSWIFT DI 
 	WHERE DI.mapJobID = @intJobID  
 
-	Exec sp_dp_LogDataProcessorState @intJobID, @intJobRunLogID, 0, @varStoredProc, @varLogMsg
 
+	Exec sp_dp_LogDataProcessorState @intJobID, @intJobRunLogID, 0, @varStoredProc, @varLogMsg
+*/
 
 
 
@@ -176,7 +177,7 @@ EXEC sp_Util_BAS_PayPeriodDates @intClientID,
 
 	Begin Catch
 
-		--Get the SP name
+		--Get the SP Name from the SysObjects Table
 		Select @varSPName = object_name(@@PROCID)
 
 		-- Store the Error Message in the var
@@ -199,7 +200,6 @@ EXEC sp_Util_BAS_PayPeriodDates @intClientID,
 	End Catch
 
 End
-
 
 
 

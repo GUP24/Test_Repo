@@ -7,7 +7,8 @@ CREATE PROCEDURE stage.sp_get_TCS_Aging_Email_Info
  @varEmailFrom varchar(1000) output,                      
  @varEmailSubject varchar(1000) output,                      
  @varEmailServer varchar(255) output,                
- @varClmOffice varchar(3),                
+ ---@varClmOffice varchar(3),                
+ @varFieldOffice varchar(25),
  @varCustExtDT varchar(26),                
  @varCustomerName varchar(40),                
  @varCustomerNumber varchar(9),                
@@ -28,7 +29,8 @@ Returns :   None
                       
 Authors : Jay Buckley 05/13/2013                    
                       
-History :                     
+History : Jay 7/9/2021 TASK0448119 changed ClmOffice to FieldOffice and increased
+            size from 3 to 25
                       
 Notes :                      
                       

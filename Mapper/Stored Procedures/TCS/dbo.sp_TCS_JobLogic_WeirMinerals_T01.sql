@@ -21,7 +21,10 @@ Returns :   None
 Authors : Jay Buckley 	06/23/2014   	QC# 193337    
                     
 History:  Gopala	06/15/2016	QC# 204693 	Any coverage record for Product 469 please default the PEG to 002 
-							no matter what ADP sends on the coverage record		                  
+							no matter what ADP sends on the coverage record		
+							
+							
+	 Gopala		12/21/2020     TASK0454199	Removed logic to update FMLA2 Manager Information
                    
 Notes:                    
                    
@@ -191,7 +194,7 @@ IF @@ERROR != 0
 /******************************************************************                    
   Update Manager information for report groups 2, 7, 9 & 10 
 *******************************************************************/   
-
+/*
 SET @varLogMsg = 'Update CustomerNumber on FMLA2 Records'                     
                  
 UPDATE F2
@@ -214,7 +217,7 @@ IF @@ERROR != 0
   SET @intError = 1                      
   GOTO ERRORHANDLER                      
  END                      
-
+*/
 /******************************************************************                    
   Update customer number on all FMLA2 records
 *******************************************************************/   

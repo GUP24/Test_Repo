@@ -1,4 +1,4 @@
-CREATE PROCEDURE stage.sp_JobLogic_ICW_C01_834_BCCA_Medical
+CREATE PROCEDURE [Stage].[sp_JobLogic_ICW_C01_834_BCCA_Medical]
 	(  
 		@intEmployersID  	as int,   
 		@intJobsID    		as int,  
@@ -429,7 +429,6 @@ IF IsNull(@OEFlag, 0) = 1
 	END
 
 
-
 IF @@ERROR != 0 
 	BEGIN
 		SET		@intError = 10
@@ -536,9 +535,9 @@ RETURN
 
 ERRORHANDLER:
 	--Get the SP Name
-SELECT @varSPName = OBJECT_NAME(@@PROCID)
-
-
+	SELECT @varSPName = OBJECT_NAME(@@PROCID)
+	
+	
 
 	-- Store the Error Message in the var
 	SELECT @varMessage = 
@@ -559,7 +558,3 @@ SELECT @varSPName = OBJECT_NAME(@@PROCID)
 	RAISERROR(@varMessage, 16, 1)
 
 	RETURN
-
-go
-dba.stagetodbo
-go

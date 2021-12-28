@@ -1,4 +1,4 @@
-create procedure stage.sp_834_InsertDuplicateFileEffDate
+create procedure [dbo].[sp_834_InsertDuplicateFileEffDate]
 						(
 						@intJobsID 	int,
 						@intSourceStID 	int,

@@ -1,4 +1,4 @@
-Create procedure stage.sp_br_eTemplate_UpdateEmailBody_NewDivReport_Success
+Create procedure [stage].[sp_br_eTemplate_UpdateEmailBody_NewDivReport_Success]
 (
 	@intJobsID 	 as int,
 	@emailBodyID as int
@@ -13,7 +13,7 @@ Inputs  :   @intJobsID					=	Mapper Job ID
 					
 Returns :   None
 
-Authors	:	SÃ©amus Cunningham		08/27/2019
+Authors	:	Séamus Cunningham		08/27/2019
 
 History:	
 
@@ -57,14 +57,14 @@ if @eTemplateFileDropLocation is not null
 	set @TmpFileDropLocation = Replace(Replace( 
 	'</br><p>
 	When this file has been updated, </br> it should be placed in the following folder for automated processing: </br> 
-	<a href="file:<!â€“â€“FilePath1â€“â€“>"><!â€“â€“FilePath2â€“â€“></a> 
-	</p>','<!â€“â€“FilePath1â€“â€“>',  Replace(@eTemplateFileDropLocation,'\','/')),'<!â€“â€“FilePath2â€“â€“>',@eTemplateFileDropLocation) 
+	<a href="file:<!––FilePath1––>"><!––FilePath2––></a> 
+	</p>','<!––FilePath1––>',  Replace(@eTemplateFileDropLocation,'\','/')),'<!––FilePath2––>',@eTemplateFileDropLocation) 
 else 
 	set @TmpFileDropLocation = '' 
 
 if @eTemplateCurrentMaxDIV is not null
 	set @TmpMaxDiv = Replace(
-	'</br><p> NOTE: The current max Division Number in the config table is <!â€“â€“MaxDivâ€“â€“> </p>','<!â€“â€“MaxDivâ€“â€“>',@eTemplateCurrentMaxDIV)
+	'</br><p> NOTE: The current max Division Number in the config table is <!––MaxDiv––> </p>','<!––MaxDiv––>',@eTemplateCurrentMaxDIV)
 else 
 	set @eTemplateCurrentMaxDIV = ''
 
@@ -74,7 +74,7 @@ Update Email Body
 Set @varLogMsg = 'Update Email Body'
 
 UPDATE EB          
-	SET Content = replace(replace(@eTemplate,'<!â€“â€“FileDropLocationâ€“â€“>',@TmpFileDropLocation),'<!â€“â€“MaxDivisionNumberâ€“â€“>',@TmpMaxDiv)  
+	SET Content = replace(replace(@eTemplate,'<!––FileDropLocation––>',@TmpFileDropLocation),'<!––MaxDivisionNumber––>',@TmpMaxDiv)  
 From mapJobsEmailBody EB
 Join mapJobsEmailBodySubjectToMappings EM 
 	on EB.emailBodyID = EM.emailBodyID
@@ -107,7 +107,6 @@ SELECT @varSPName = OBJECT_NAME(@@PROCID)
  
 End Catch 
 End
-
-go
-dba.stagetodbo
-go
+Go
+DBA.StagetoDBO
+GO

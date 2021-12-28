@@ -1,4 +1,4 @@
-CREATE PROCEDURE stage.sp_JobLogic_Sprint_Nextel_C01_Unum_LTC
+CREATE PROCEDURE [Stage].[sp_JobLogic_Sprint_Nextel_C01_Unum_LTC]
         (  
 		        @intEmployersID  as int,   
 		        @intJobsID    as int,  
@@ -258,7 +258,9 @@ IF @intTrackChanges = 1
 		SET @varLogMsg = 'Update Term Reason - Opt-Out'	
 		
 		UPDATE		DO
-		SET			[BenefitTermDate]	=	CASE WHEN Month(DateAdd(d,-1,PC.[AssignmentDate])) = 12 THEN '1-1-' + Cast(Year(DateAdd(d,-1,PC.[AssignmentDate]))+1 as varchar) ELSE Cast(Month(DateAdd(d,-1,PC.[AssignmentDate]))+1 as varchar) + '-1-' + Cast(Year(DateAdd(d,-1,PC.[AssignmentDate])) as varchar) END,
+		SET			[BenefitTermDate]	=	CASE 
+											WHEN Month(DateAdd(d,-1,PC.[AssignmentDate])) = 12 THEN '1-1-' + Cast(Year(DateAdd(d,-1,PC.[AssignmentDate]))+1 as varchar) 
+											ELSE Cast(Month(DateAdd(d,-1,PC.[AssignmentDate]))+1 as varchar) + '-1-' + Cast(Year(DateAdd(d,-1,PC.[AssignmentDate])) as varchar) END,
 					[BenefitTermReason]	=	'TC'
 		FROM		DataOutSprintC02UnumLTC DO
 						INNER JOIN ArchiveDataOutSprintC02UnumLTC ADO
@@ -410,8 +412,10 @@ RETURN
 
 
 ERRORHANDLER:
-	--Get the SP name
-	SELECT	@varSPName = object_name(@@procid)
+	--Get the SP Name
+	Select @varSPName = OBJECT_NAME(@@PROCID)
+	
+	
 
 	-- Store the Error Message in the var
 	SELECT @varMessage = 
@@ -432,11 +436,3 @@ ERRORHANDLER:
 	RAISERROR(@varMessage, 16, 1)
 
 	RETURN
-
-
-
-
-
-go
-dba.stagetodbo
-go

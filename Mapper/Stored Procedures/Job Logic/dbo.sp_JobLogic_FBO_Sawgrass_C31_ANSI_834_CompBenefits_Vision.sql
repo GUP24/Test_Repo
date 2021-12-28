@@ -1,4 +1,4 @@
-CREATE PROCEDURE stage.sp_JobLogic_FBO_Sawgrass_C31_ANSI_834_CompBenefits_Vision
+CREATE PROCEDURE [Stage].[sp_JobLogic_FBO_Sawgrass_C31_ANSI_834_CompBenefits_Vision]
 	(  
 		@intEmployersID  	as int,   
 		@intJobsID    		as int,  
@@ -289,14 +289,12 @@ IF @@ERROR != 0
 
 EXEC sp_dp_LogDataProcessorState @intJobsID, @intLogLoadID, 0, @varStoredProc, @varLogMsg 						
 
-							
+
 /************************************************
 	***************************************
 		Insert the Dynamic Mapping Group 1
 	***************************************
-************************************************/
-
-SET @varLogMsg = 'Dynamic Mapping'
+************************************************/ SET @varLogMsg = 'Dynamic Mapping'
 
 EXEC sp_br_DynamicMapping	@intEmployersID, 
 							@intJobsID, 
@@ -497,9 +495,9 @@ RETURN
 
 ERRORHANDLER:
 	--Get the SP Name
-SELECT @varSPName = OBJECT_NAME(@@PROCID)
-
-
+	Select @varSPName = OBJECT_NAME(@@PROCID)
+	
+	
 
 	-- Store the Error Message in the var
 	SELECT @varMessage = 
@@ -520,7 +518,3 @@ SELECT @varSPName = OBJECT_NAME(@@PROCID)
 	RAISERROR(@varMessage, 16, 1)
 
 	RETURN
-
-go
-dba.stagetodbo
-go

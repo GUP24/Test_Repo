@@ -26,7 +26,7 @@ Inputs : ClientID
  
 Returns : None 
  
-Authors : SÃ©amus Cunningham 2019-08-30 
+Authors : Séamus Cunningham 2019-08-30 
  
 History : 
  
@@ -390,7 +390,7 @@ Begin
 		Set @varErrorMsg = @varErrorMsg +  CHAR(13) + CHAR(10) + CHAR(13) + CHAR(10) + ' Please review the Load file.'
 
 		Update JEB
-		Set JEB.Content = Replace(JEB.Content,'<!â€“â€“ERROR MESSAGEâ€“â€“>',Replace(@varErrorMsg,CHAR(13)+CHAR(10), '</br>'))
+		Set JEB.Content = Replace(JEB.Content,'<!––ERROR MESSAGE––>',Replace(@varErrorMsg,CHAR(13)+CHAR(10), '</br>'))
 		from mapJobsEmailBody JEB
 		Join mapJobsEmailBodySubjectToMappings EM
 		On EM.mapJobsId = @intJobID
@@ -440,7 +440,7 @@ SELECT @varSPName = OBJECT_NAME(@@PROCID)
  
 End Catch 
 End
+Go
+DBA.stagetodbo
+Go
 
-go
-dba.stagetodbo
-go

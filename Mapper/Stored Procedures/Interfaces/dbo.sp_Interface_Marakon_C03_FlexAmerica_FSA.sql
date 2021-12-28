@@ -349,10 +349,8 @@ RETURN
 
 
 ERRORHANDLER:
-	--Get the SP Name
-SELECT @varSPName = OBJECT_NAME(@@PROCID)
-
-
+	--Get the SP name
+	SELECT	@varSPName = object_name(@@procid)
 
 	-- Store the Error Message in the var
 	SELECT @varMessage = 
@@ -376,6 +374,8 @@ SELECT @varSPName = OBJECT_NAME(@@PROCID)
 	RAISERROR(@varMessage, 16, 1)
 
 	RETURN
+
+
 
 go
 dba.stagetodbo

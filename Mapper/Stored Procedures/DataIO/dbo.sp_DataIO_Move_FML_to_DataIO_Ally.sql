@@ -132,7 +132,8 @@ Begin Try
 		CreateUserID,
 		UpdateUserID,
 		CreateDate,
-		UpdateDate)
+		UpdateDate,
+		CompleteClosedReasonCode)
 	Select
 		@intJobID,
 		@intJobRunLogID,
@@ -168,7 +169,8 @@ Begin Try
 		EV.CreateUserID,
 		EV.UpdateUserID,
 		EV.CreateDate,
-		EV.UpdateDate
+		EV.UpdateDate,
+		CompleteClosedReasonCode
 	From FMLEvent EV
 	Where	EV.mapJobID = @intJobID
 		And Convert(VarChar,EV.mapJobRunDate,112) = @dteRunDate
@@ -1528,7 +1530,8 @@ Move FML data into the DataIOFMLRefProtectionStatusReason table
 		C.ExtractDate							--ExtractDate
 	From basComponentPayee C
 	Inner join DataIOClaim Cl
-		On CL.ClaimID = C.ClaimId
+		On	CL.mapJobId = C.mapJobId
+		And	CL.ClaimID = C.ClaimId
 	Where
 			C.mapJobId = @intJobID
 		And (	C.PayeeCustomerID Is Not Null
@@ -1607,8 +1610,9 @@ Move BAS data Into the DataIOComponentPayeeHist table
 		C.AssignorInternalSequenceID,
 		C.ExtractDate
 	From basComponentPayeeHst C
-	Inner join DataIOClaim Cl
-		On CL.ClaimID = C.ClaimId
+	Inner Join basClaim CL
+	On CL.mapJobId = C.mapJobId
+		And CL.ClaimId = C.ClaimId
 	Where
 		C.mapJobId = @intJobID
 

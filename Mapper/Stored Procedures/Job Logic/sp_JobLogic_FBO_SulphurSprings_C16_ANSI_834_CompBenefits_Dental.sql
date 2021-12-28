@@ -1,4 +1,4 @@
-CREATE PROCEDURE stage.sp_JobLogic_FBO_SulphurSprings_C16_ANSI_834_CompBenefits_Dental
+CREATE PROCEDURE [dbo].[sp_JobLogic_FBO_SulphurSprings_C16_ANSI_834_CompBenefits_Dental]
 	(  
 		@intEmployersID  	as int,   
 		@intJobsID    		as int,  

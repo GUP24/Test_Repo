@@ -75,6 +75,31 @@ Notes	:
 		Exec sp_dp_LogDataProcessorState @intJobID, @intJobRunLogID, 0, @varStoredProc, @varLogMsg
 
 		/*************************************************************************
+		SISTD - Set Closed claims to Open if they have never reported as Open
+		*************************************************************************/	
+		Set  @varLogMsg = 'SISTD - Set Closed claims to Open if they have never reported as Open'
+
+		Update D
+			Set KeyField3 = 'OP',
+				Field23 = 'Open'
+,Field69 = 'Set Closed claims to Open if they have never reported as Open'
+		From DataIOGenericFMLA D
+		Left Join ArchiveDataIOGenericFMLA A
+			On	A.KeyField1 = D.KeyField1
+			And	A.KeyField2 = D.KeyField2
+			And	A.KeyField3 = 'OP'
+		Where	D.mapJobID = @intJobID
+			And D.mapRecordType = 'CLM'
+			And D.mapDirectionFlag = 0
+			And D.mapErrorCode Is Null
+			And IsNull (D.mapActionCode,'') = 'N'
+			And D.KeyField3 = 'CL'
+			And A.KeyField1 Is Null
+			
+		Set  @varLogMsg = @varLogMsg + ' - ' + Convert (VarChar, @@RowCount)
+		Exec sp_dp_LogDataProcessorState @intJobID, @intJobRunLogID, 0, @varStoredProc, @varLogMsg
+
+		/*************************************************************************
 		SISTD - Error out reported Closed Claims
 		*************************************************************************/	
 		Set  @varLogMsg = 'SISTD - Error out reported Closed Claims'
@@ -354,11 +379,29 @@ Notes	:
 		Set  @varLogMsg = @varLogMsg + ' - ' + Convert (VarChar, @@RowCount)
 		Exec sp_dp_LogDataProcessorState @intJobID, @intJobRunLogID, 0, @varStoredProc, @varLogMsg
 
+
+		/*************************************************************************
+		FMLA - Error out reported Closed Claims
+		*************************************************************************/	
+		Set  @varLogMsg = 'SISTD - Error out reported Closed Claims'
+
+		Update D
+			Set mapErrorCode = 50
+		From DataIOGenericFMLA D
+		Where	D.mapJobID = @intJobID
+			And D.mapRecordType = 'EV'
+			And D.mapDirectionFlag = 0
+			And D.mapErrorCode Is Null
+			and keyfield1 in (10254625,12000465,12113178)
+			
+		Set  @varLogMsg = @varLogMsg + ' - ' + Convert (VarChar, @@RowCount)
+		Exec sp_dp_LogDataProcessorState @intJobID, @intJobRunLogID, 0, @varStoredProc, @varLogMsg
+
 	End Try
 
 	Begin Catch
-	   --Get the SP Name
-	   SELECT @varSPName = OBJECT_NAME(@@PROCID)
+	   --Get the SP name
+	   SELECT @varSPName = object_name(@@procid)
 
 	   -- Store the Error Message in the var
 	   SELECT @varMessage = ERROR_MESSAGE()
@@ -374,6 +417,8 @@ Notes	:
 	   RAISERROR(@varMessage, 16, 1)
 	End Catch
 End
+
+
 
 go
 dba.stagetodbo

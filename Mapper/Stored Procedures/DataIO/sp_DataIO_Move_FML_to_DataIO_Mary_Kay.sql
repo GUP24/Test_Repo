@@ -1,4 +1,4 @@
-create procedure stage.sp_DataIO_Move_FML_to_DataIO_Mary_Kay (
+create procedure [dbo].[sp_DataIO_Move_FML_to_DataIO_Mary_Kay] (
  @intClientID int,
  @intJobID int,
  @intSystemID int,

@@ -1,4 +1,4 @@
-Create Procedure stage.sp_TCS_JobLogic_Norton_P01_Payroll
+Create Procedure STAGE.sp_TCS_JobLogic_Norton_P01_Payroll
 	(
 		@intClientID    as int,
 		@intJobID      as int,
@@ -376,7 +376,7 @@ Exec sp_dp_LogDataProcessorState   @intJobID, @intJobRunLogID, 0, @varStoredProc
 End Try
 
 Begin Catch
-	--Get the SP name
+	--Get the SP Name
 	SELECT @varSPName = OBJECT_NAME(@@PROCID)
 
 	-- Store the Error Message in the var
@@ -394,8 +394,7 @@ Begin Catch
 
 End Catch
 End
+Go
 
-
-go
-dba.stagetodbo
-go
+Exec DBA.STAGETODBO
+Go

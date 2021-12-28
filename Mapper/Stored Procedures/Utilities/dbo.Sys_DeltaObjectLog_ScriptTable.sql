@@ -1,4 +1,5 @@
-CREATE PROCEDURE stage.Sys_DeltaObjectLog_ScriptTable 
+
+CREATE PROCEDURE stage.[Sys_DeltaObjectLog_ScriptTable] 
 (     @TableName SYSNAME,     
 		@IncludeConstraints BIT = 1,     
 		@IncludeIndexes BIT = 1,     
@@ -313,7 +314,9 @@ BEGIN
 	END 
 	
 
+GO
 
-go
+
 dba.stagetodbo
+
 go

@@ -1,4 +1,4 @@
-CREATE PROCEDURE stage.sp_dp_Interface_Activision_C07_ADP_COBRA
+CREATE PROCEDURE [dbo].[sp_dp_Interface_Activision_C07_ADP_COBRA]
 								(
 								  	@intEmployersID  as int,   
         							@intJobsID    as int,  

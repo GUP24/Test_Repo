@@ -1,4 +1,6 @@
-CREATE PROCEDURE stage.sp_Sync_Delete_Job              
+-- exec dba.stagetodbo    
+  
+CREATE PROCEDURE [STAGE].[sp_Sync_Delete_Job]              
         (              
         @intEmployersID as int,               
         @intJobsID  as int              
@@ -251,7 +253,7 @@ WHERE mapJobsID=  @intJobsID
               
 --Delete the mapJobsPrefs              
 DELETE              
-FROM mapJobsPrefs            
+FROM mapJobsPrefs              
 WHERE mapJobsID=  @intJobsID              
               
               
@@ -418,10 +420,10 @@ RETURN
               
               
 ERRORHANDLER:              
- --Get the SP Name              
-SELECT @varSPName = OBJECT_NAME(@@PROCID)
-
-
+ --Get the SP Name from the SysObjects Table              
+ SELECT @varSPName = Name              
+ FROM SysObjects              
+ WHERE ID = @@PROCID              
            
  -- Store the Error Message in the var              
  SELECT @varMessage =               
@@ -435,6 +437,6 @@ SELECT @varSPName = OBJECT_NAME(@@PROCID)
               
  RETURN 
 
-go
-dba.stagetodbo
-go
+ go
+ dba.stagetodbo
+ go

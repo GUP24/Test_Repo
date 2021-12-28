@@ -1,13 +1,4 @@
-SET QUOTED_IDENTIFIER  OFF    SET ANSI_NULLS  ON 
-GO
-
-/****** Object:  Stored Procedure dbo.sp_DATAOUT_PLIC_C01_UHC    Script Date: 4/5/2002 10:25:33 AM ******/
-if exists (select * from sysobjects where id = object_id(N'[dbo].[sp_DATAOUT_PLIC_C01_UHC]') and OBJECTPROPERTY(id, N'IsProcedure') = 1)
-drop procedure [dbo].[sp_DATAOUT_PLIC_C01_UHC]
-GO
-
-
-CREATE PROCEDURE [dbo].[sp_DATAOUT_PLIC_C01_UHC] (	@intEmployersID int,
+CREATE PROCEDURE stage.sp_DATAOUT_PLIC_C01_UHC (	@intEmployersID int,
 						@intJobsID as int)
 AS
 
@@ -659,8 +650,8 @@ INSERT 	INTO DataOutPLICC01UHCDetail(
 		FROM 	Persons40 P 
 				INNER JOIN PersonCoverage40 PC	ON P.PersonsID = PC.PersonsID
 				INNER JOIN Dependents40	D	ON P.PersonsID = D.PersonsID
-				-- LEFT JOIN DependentCoverage40 DC ON D.DependentsID = DC.DependentsID
-				INNER JOIN DependentCoverage40 DC ON D.DependentsID = DC.DependentsID
+				LEFT JOIN DependentCoverage40 DC ON D.DependentsID = DC.DependentsID
+				-- INNER JOIN DependentCoverage40 DC ON D.DependentsID = DC.DependentsID
 												AND PC.PersonsCoverageID = DC.PersonsCoverageID
 				INNER JOIN camProducts PROD ON PC.ProductsID = PROD.ProductsID
 				INNER JOIN camOptions OPT ON PC.OptionsID = OPT.OptionsID
@@ -1145,8 +1136,7 @@ WHERE	UHC.mapJobsID = @intJobsID
 AND		P.eePersonStatusID IN (3,9,11,12)
 AND		UHC.RecordType = 'E'
 
-GO
 
-SET QUOTED_IDENTIFIER  OFF    SET ANSI_NULLS  ON 
-GO
-
+go
+dba.stagetodbo
+go

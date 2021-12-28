@@ -355,7 +355,7 @@ END TRY
 BEGIN CATCH                       
                       
 	--Get the SP Name
-	Select @varSPName = OBJECT_NAME(@@PROCID)                     
+	Select @varSPName = OBJECT_NAME(@@PROCID)
                       
    -- Store the Error Message in the var                      
    SELECT @varMessage = 'Error Number is:' + + Cast(ERROR_NUMBER()  as varchar) + ';Error Message is: ' + ERROR_MESSAGE() + ';Error At Line:' + Cast(ERROR_LINE()  as varchar)                      
@@ -373,4 +373,3 @@ BEGIN CATCH
                       
 END CATCH                      
 END
-

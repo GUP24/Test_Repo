@@ -26,7 +26,7 @@ As Begin
 				even when there is no EE on ADP.
 		Jay Buckley & Rachel Farris November 23, 2016 QC #206919 update to add Division from Config table and default repoting group to 000001.
 		Jay Buckley December 29, 2016 added code to set mapErrorCode on Coverage record for Choice 01 when matching 02 record found.
-			
+		Jay Buckley June 20, 2018 TASK0253376 changed earnings calculation to use Benefit Earnings instead of Earnings from the Mercer file. 
 	Notes :
 
 	*******************************************************************/
@@ -188,8 +188,10 @@ As Begin
 		Convert(VarChar,Cast(Generic.Field23 As DateTime),101),		-- CoverageTerminationDate,
 		Case								-- Earnings,
 			When carSKPrdPEG.Field7 = 'WK '
-				Then Replace(Right('000000000'+ Convert(Varchar,Cast(Generic.Field24 as Money)/52),9),'.','')
-				Else Replace(Right('000000000'+ Convert(Varchar,Cast(Generic.Field24 as Money)/12),9),'.','')
+				---Then Replace(Right('000000000'+ Convert(Varchar,Cast(Generic.Field24 as Money)/52),9),'.','') TASK0253376
+				---Else Replace(Right('000000000'+ Convert(Varchar,Cast(Generic.Field24 as Money)/12),9),'.','') TASK0253376
+				Then Replace(Right('000000000'+ Convert(Varchar,Cast(Generic.Field25 as Money)/52),9),'.','')		---TASK0253376
+				Else Replace(Right('000000000'+ Convert(Varchar,Cast(Generic.Field25 as Money)/12),9),'.','')		---TASK0253376
 			End,
 		carSKPrdPEG.Field7,						-- EarningsPeriod,
 		carSKPrdPEG.Field8						-- EmployeePostTaxContribution
@@ -263,10 +265,10 @@ As Begin
 	
 	Begin Catch
 	
-	--Get the SP Name
-SELECT @varSPName = OBJECT_NAME(@@PROCID)
-
-
+	--Get the SP Name from the SysObjects Table
+	Select @varSPName = Name
+	From SysObjects
+	Where ID = @@PROCID
 
 	-- Store the Error Message in the var
 	Select @varMessage =
@@ -287,7 +289,7 @@ SELECT @varSPName = OBJECT_NAME(@@PROCID)
 	End Catch
 	
 End
+Go
 
-go
-dba.stagetodbo
-go
+Exec dba.stagetodbo
+Go

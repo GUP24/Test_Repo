@@ -1,4 +1,4 @@
-create procedure stage.sp_DATAOUT_NISD_C04_Cole
+create procedure [dbo].[sp_DATAOUT_NISD_C04_Cole]
 								(
 								@intEmployersID 	as int, 
 								@intJobsID 			as int,

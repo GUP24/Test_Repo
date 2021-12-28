@@ -1,12 +1,4 @@
-SET QUOTED_IDENTIFIER  OFF    SET ANSI_NULLS  ON 
-GO
-
-/****** Object:  Stored Procedure dbo.sp_Interface_PLIC_C06_UHC_FSA    Script Date: 4/5/2002 10:25:42 AM ******/
-if exists (select * from sysobjects where id = object_id(N'[dbo].[sp_Interface_PLIC_C06_UHC_FSA]') and OBJECTPROPERTY(id, N'IsProcedure') = 1)
-drop procedure [dbo].[sp_Interface_PLIC_C06_UHC_FSA]
-GO
-
-CREATE PROCEDURE [dbo].[sp_Interface_PLIC_C06_UHC_FSA](	@intEmployersID as int,
+CREATE PROCEDURE  stage.eeMapper.[sp_Interface_PLIC_C06_UHC_FSA](	@intEmployersID as int,
 														@intJobsID 		as int)
 							
 AS
@@ -410,8 +402,7 @@ UPDATE 	mapFileLoadLog
 SET 	CompletedDateTime = GetDate(), LoadSuccess = 1
 WHERE 	mapFileLoadLogID = @intLogLoadID	
 
-GO
 
-SET QUOTED_IDENTIFIER  OFF    SET ANSI_NULLS  ON 
-GO
-
+go
+dba.stagetodbo
+go

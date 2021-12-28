@@ -873,7 +873,7 @@ Move FML data into the DataIOFMLRefProtectionStatusReason table
 		On Individual.CustomerID = TaxPayer.CustomerID		
 	Inner Join basIndividualName IName
 		On Individual.CustomerID = IName.CustomerID
-		And IName.BeginRowDate = (Select Max (N2.BeginRowDate) From basIndividualName N2 Where N2.CustomerID = IName.CustomerID)
+		And IName.BeginRowDate = (Select Max (N2.BeginRowDate) From basIndividualName N2 Where N2.CustomerID = IName.CustomerID and N2.mapJobID = @intJobID)
 	Left Join basIndividualAddress IAddress
 		On Individual.CustomerID = IAddress.CustomerID		
 	Where	IAddress.LocationStatusCode = 'PMN'

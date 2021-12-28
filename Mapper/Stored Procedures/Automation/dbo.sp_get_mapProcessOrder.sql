@@ -1,5 +1,5 @@
-Create Procedure stage.sp_get_mapProcessOrder	
-	@mapJobsID	int
+CREATE procedure [Stage].sp_get_mapProcessOrder
+		@mapJobsID	int
 as
 BEGIN
 
@@ -7,7 +7,7 @@ BEGIN
 ** PRODUCTION DATE:
 **
 ** CREATION DATE:		03/17/2002
-** AUTHOR: 				Steven Cudd
+** AUTHOR: 			Steven Cudd
 ** PURPOSE: 			The Process Order for a Job.
 **
 ** MODIFICATION HISTORY:	
@@ -21,7 +21,6 @@ BEGIN
 	ORDER BY	ProcessOrder
 
 END
-
-go
-dba.stagetodbo
-go
+GO
+EXEC dba.StageToDBO
+GO

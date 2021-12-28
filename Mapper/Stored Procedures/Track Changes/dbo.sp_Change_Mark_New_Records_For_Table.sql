@@ -292,6 +292,7 @@ END
 
 
 
-GO
+
+go
 dba.stagetodbo
 go

@@ -1,4 +1,4 @@
-Create Function [stage].[mapFormatDate] (@DateHolder VarChar(1000),@dDate DateTime)
+Create Function [dbo].[mapFormatDate] (@DateHolder VarChar(1000),@dDate DateTime)
 
 /******************************************************************
 Purpose :   This Proc will return a Date Value based on a format string

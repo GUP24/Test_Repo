@@ -319,7 +319,7 @@ Exec sp_dp_LogDataProcessorState   @intJobID, @intJobRunLogID, 0, @varStoredProc
 RETURN
 
 ErrorHandler:
-	--Get the SP name
+	--Get the SP Name from the SysObjects Table
 	Select	@varSPName = object_name(@@procid)
 
 	-- Store the Error Message in the var
@@ -343,8 +343,8 @@ ErrorHandler:
 	Return
 
 End
+Go
 
 
-go
-dba.stagetodbo
-go
+Exec dba.StageToDBO
+Go

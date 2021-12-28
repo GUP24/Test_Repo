@@ -306,6 +306,8 @@ Begin
 			  + Case 
 				When Prot.LongDescription = 'MSK Medical Leave' Then 'CORP MEDICAL'
 				When Prot.LongDescription = 'MSK Parental Leave for Research Scholars and Research Fellows Only' Then 'CORP PARENTAL'
+				When Prot.LongDescription = 'MSK RS/RF Parental Leave for Research Scholars and Research Fellows Only' Then 'CORP PARENTAL'
+				When Prot.LongDescription = 'MSK Graduate Medical Education' Then 'GME'
 				When Prot.LongDescription Like 'MSK Paid Parental%' Then 'CORP PAID'
 				When Prot.LongDescription Like '%FML%' And Lv.PeriodTypeCode = 'FULL' Then 'FML'
 				When Prot.LongDescription Like '%FML%' And Lv.PeriodTypeCode <> 'FULL' Then 'FML'
@@ -341,6 +343,8 @@ Begin
 			  + Case 
 				When Prot.LongDescription = 'MSK Medical Leave' Then 'CORP MEDICAL'
 				When Prot.LongDescription = 'MSK Parental Leave for Research Scholars and Research Fellows Only' Then 'CORP PARENTAL'
+				When Prot.LongDescription = 'MSK RS/RF Parental Leave for Research Scholars and Research Fellows Only' Then 'CORP PARENTAL'
+				When Prot.LongDescription = 'MSK Graduate Medical Education' Then 'GME'
 				When Prot.LongDescription Like 'MSK Paid Parental%' Then 'CORP PAID'
 				When Prot.LongDescription Like '%FML%' And Lv.PeriodTypeCode = 'FULL' Then 'FML'
 				When Prot.LongDescription Like '%FML%' And Lv.PeriodTypeCode <> 'FULL' Then 'FML'
@@ -434,8 +438,7 @@ Begin
 	End Catch
 
 End
-Go
 
-
-Exec dba.StageToDBO
-Go
+go
+dba.stagetodbo
+go

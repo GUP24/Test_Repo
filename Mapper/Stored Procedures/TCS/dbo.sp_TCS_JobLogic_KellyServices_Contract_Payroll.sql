@@ -1171,7 +1171,7 @@ where DaysInIndexWeek < 0
 	group by TaxpayerIdentifier
 	having count(*) > 1
 
-	select convert(int,mapRecordID) as mapRecordID,
+	select convert(bigint,mapRecordID) as mapRecordID,
 		TaxPayerIdentifier
 	into #Record8RecordsToRemove
 	from #Record8

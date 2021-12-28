@@ -1,4 +1,4 @@
-CREATE PROCEDURE stage.sp_DataIO_Move_FML_to_DataIO_Avery 
+CREATE PROCEDURE [dbo].[sp_DataIO_Move_FML_to_DataIO_Avery] 
        ( 
         @intClientID  int, 
         @intJobID    int, 

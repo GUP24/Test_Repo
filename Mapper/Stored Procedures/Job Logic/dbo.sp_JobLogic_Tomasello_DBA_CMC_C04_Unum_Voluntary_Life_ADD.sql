@@ -1,16 +1,21 @@
-CREATE PROCEDURE stage.sp_JobLogic_Tomasello_DBA_CMC_C04_Unum_Voluntary_Life_ADD
-        ( 
-		        @intEmployersID  as int, 
-		        @intJobsID    as int, 
-		        @intLogLoadID  as int, 
-		        @intTestMode  as int, 
-		        @intAuditMode  as int, 
-		        @intTrackChanges  as int 
-        ) 
+CREATE PROCEDURE [Stage].[sp_JobLogic_Tomasello_DBA_CMC_C04_Unum_Voluntary_Life_ADD]
+        (  
+		        @intEmployersID  as int,   
+		        @intJobsID    as int,  
+		        @intLogLoadID  as int,  
+		        @intTestMode  as int,  
+		        @intAuditMode  as int,  
+		        @intTrackChanges  as int  
+        )  
+
+
 AS
+
+
 /******************************************************************
 Purpose :	This Proc will run Job specific logic for the Proprietary data feed
 			for CMC from Campus Voluntary Life and AD&D CMC to Unum iServices
+
 Inputs  :   EmployersID
 			JobID
 			LoadLogID
@@ -19,27 +24,35 @@ Inputs  :   EmployersID
 			TrackChanges
 		
 Returns :   None
+
 Authors	:	Richard W Collins		02/28/2006		Created		TD #1067 (BAEDI) and ITG #37427
+
 History:	Richard W Collins		05/17/2006		Modified	
 			Updated to use DP.NET prior to production deployment
 			
 			Richard W Collins		07/24/2006	Modified	TD #922 (BAEDI) 
 			Removed call to ZeroPad, fixed potential bug in term add back with eEnroll2 count
 				
+
 Notes:		
+
 Sample:
+
 DECLARE	@intEmployersID		int
 DECLARE	@intJobsID			int
 DECLARE	@intLogLoadID		int
 DECLARE	@intTestMode		int
 DECLARE	@intAuditMode		int
 DECLARE	@intTrackChanges	int
+
 SET 	@intEmployersID		= 85
 SET		@intJobsID 			= 857
 SET		@intLogLoadID 		= -1
 SET		@intTestMode 		= 1
 SET		@intAuditMode		= 0
 SET		@intTrackChanges	= 0
+
+
 EXEC 	[dbo].[sp_JobLogic_Tomasello_DBA_CMC_C04_Unum_Voluntary_Life_ADD]	@intEmployersID, 
 																			@intJobsID,
 																			@intLogLoadID,
@@ -47,11 +60,14 @@ EXEC 	[dbo].[sp_JobLogic_Tomasello_DBA_CMC_C04_Unum_Voluntary_Life_ADD]	@intEmpl
 																			@intAuditMode,
 																			@intTrackChanges
 *******************************************************************/
+
 DECLARE	@intError				int
 DECLARE	@varMessage				varchar(255)
 DECLARE	@varSPName				varchar(50)
 DECLARE @varStoredProc			varchar(200)
 DECLARE @varLogMsg				varchar(200)
+
+
 /*
 	DECLARE	@intEmployersID		int
 	DECLARE	@intJobsID			int
@@ -59,6 +75,7 @@ DECLARE @varLogMsg				varchar(200)
 	DECLARE	@intTestMode		int
 	DECLARE	@intAuditMode		int
 	DECLARE	@intTrackChanges	int
+
 	SET 	@intEmployersID		= 85
 	SET		@intJobsID 			= 857
 	SET		@intLogLoadID 		= -1
@@ -66,8 +83,13 @@ DECLARE @varLogMsg				varchar(200)
 	SET		@intAuditMode		= 0
 	SET		@intTrackChanges	= 0
 */
+
+
 SET NOCOUNT ON
+
 SET @varStoredProc = 'sp_JobLogic_Tomasello_DBA_CMC_C04_Unum_Voluntary_Life_ADD'
+
+
 /*************************************************************************
 CLIENT SPECIFIC TABLES
 Move the information to the CLIENT SPECIFIC TABLES
@@ -78,18 +100,24 @@ EXEC sp_br_DynamicMapping	@intEmployersID,
 							1
 							
 SET @varLogMsg = 'Dynamic Mapping'
+
 IF @@ERROR != 0 
 	BEGIN
 		SET		@intError = 10
 		GOTO 	ERRORHANDLER
 	END
+
 EXEC sp_dp_LogDataProcessorState @intJobsID, @intLogLoadID, 0, @varStoredProc, @varLogMsg
+
+
 /*************************************************************************
 		Additional Mapping (if any)
 *************************************************************************/
+
 /***********************************************************
 	Update Spouse Fields
 ***********************************************************/
+
 UPDATE		DO
 SET			[SpouseFirstName]	=	D.[FirstName],
 			[SpouseGDR]			=	D.[eeGenderID],
@@ -103,6 +131,8 @@ FROM		DataOutCMCC04UnumVolLifeADD DO
 											AND		D.[PersonsID]	=	P.[PersonsID]
 WHERE		DO.[mapJobsID]	=	@intJobsID
 AND			D.[eeDependentRelationID] in (2,8)
+
+
 /*************************************************************************
 CONVERSION
 *************************************************************************/
@@ -117,10 +147,14 @@ IF @@ERROR != 0
 		SET		@intError = 10
 		GOTO 	ERRORHANDLER
 	END
+
 EXEC sp_dp_LogDataProcessorState @intJobsID, @intLogLoadID, 0, @varStoredProc, @varLogMsg
+
+
 /*************************************************************************
 	Tobacco Use
 *************************************************************************/
+
 UPDATE	DO
 SET		[Tobacco]	=	CASE WHEN OPT.[EmployerKey] = '2' THEN 'Y'
 							ELSE 'N'
@@ -143,6 +177,8 @@ FROM		DataOutCMCC04UnumVolLifeADD DO
 											AND 	OPT.[OptionsID] 	= 	PC.[OptionsID]							
 WHERE		DO.[mapJobsID]	=	@intJobsID
 	EXEC sp_dp_LogDataProcessorState @intJobsID, @intLogLoadID, 0, @varStoredProc, 'Tobacco Use', 1
+
+
 /*************************************************************************
 	Signature Date
 		Most recent Assignment date from Products 8,10,12,14,16,18
@@ -152,6 +188,7 @@ CREATE TABLE #tmpAssignment
 	PersonsID int,
 	AssignmentDate datetime
 )
+
 INSERT INTO #tmpAssignment
 SELECT DO.[PersonsID], Max(PC.[AssignmentDate]) as MaxAssignmentDate
 FROM	DataOutCMCC04UnumVolLifeADD DO
@@ -174,18 +211,23 @@ FROM	DataOutCMCC04UnumVolLifeADD DO
 WHERE	DO.[mapJobsID]	=	@intJobsID
 GROUP BY
 		DO.[PersonsID]
+
 	EXEC sp_dp_LogDataProcessorState @intJobsID, @intLogLoadID, 0, @varStoredProc, 'Signature Date - #tmpAssignment Insert', 1
+
 UPDATE		DO
 SET			[SignatureDate] =	t.AssignmentDate
 FROM		DataOutCMCC04UnumVolLifeADD DO
 				INNER JOIN	#tmpAssignment AS t	
 											ON		t.[PersonsID]			=	DO.[PersonsID]
 WHERE	DO.[mapJobsID]	=	@intJobsID
+
 DROP TABLE #tmpAssignment		
 	EXEC sp_dp_LogDataProcessorState @intJobsID, @intLogLoadID, 0, @varStoredProc, 'Signature Date - Update', 1
+
 /*************************************************************************
 	Spouse Coverage Product 10, Option 1
 *************************************************************************/
+
 UPDATE	DO
 SET		[SpouseCoverage]	=	'Y'
 FROM		DataOutCMCC04UnumVolLifeADD DO
@@ -207,6 +249,7 @@ FROM		DataOutCMCC04UnumVolLifeADD DO
 											AND		OPT.[OptOutFlag]	=	0
 WHERE		DO.[mapJobsID]	=	@intJobsID
 	EXEC sp_dp_LogDataProcessorState @intJobsID, @intLogLoadID, 0, @varStoredProc, 'Spouse Coverage - Y', 1
+
 -- If there is no Option 1 for either Product 10 or 16 then set to N
 UPDATE	DO
 SET		[SpouseCoverage] = 'N'
@@ -214,6 +257,7 @@ FROM	DataOutCMCC04UnumVolLifeADD DO
 WHERE	DO.[mapJobsID]	=	@intJobsID
 AND		ISNULL([SpouseCoverage],'') = ''
 	EXEC sp_dp_LogDataProcessorState @intJobsID, @intLogLoadID, 0, @varStoredProc, 'Spouse Coverage - N', 1
+
 /*************************************************************************
 	Child Coverage
 *************************************************************************/
@@ -246,6 +290,9 @@ FROM	DataOutCMCC04UnumVolLifeADD DO
 WHERE	DO.[mapJobsID]	=	@intJobsID
 AND		ISNULL([ChildCoverage],'') = ''
 	EXEC sp_dp_LogDataProcessorState @intJobsID, @intLogLoadID, 0, @varStoredProc, 'Child Coverage - N', 1
+
+
+
 /***********************************************************
 	Add Type - Fill in with 'O' if this is a rehire
 	Rehire is defined as having a termination record previous 
@@ -267,11 +314,13 @@ AND			Cast(ADO.[TermDate] as datetime) >= DateAdd(d,-31,P.[HireDate])
 	EXEC sp_dp_LogDataProcessorState @intJobsID, @intLogLoadID, 0, @varStoredProc, 'Add Type', 1
 	
 	
+
 /***********************************************************
 	Product Specific fields
 	Employee Voluntary Life
 	Product 14, Non Opt Out
 ***********************************************************/
+
 UPDATE	DO	
 SET		[EELifeBenefitID]				=	'LM',
 		[EELifePlanCode]				=	'5.0N02',
@@ -304,6 +353,7 @@ WHERE	DO.[mapJobsID] = @intJobsID
 	Spouse Voluntary Life
 	Product 16, Non Opt Out
 ***********************************************************/
+
 UPDATE	DO	
 SET		[SpouseLifeBenefitID]				=	'LS',
 		[SpouseLifePlanCode]				=	'5.0N69',
@@ -336,6 +386,7 @@ WHERE	DO.[mapJobsID] = @intJobsID
 	Child Voluntary Life
 	Product 18, Non Opt Out
 ***********************************************************/
+
 UPDATE	DO	
 SET		[ChildLifeBenefitID]				=	'LC',
 		[ChildLifePlanCode]					=	'5.AN12',
@@ -363,17 +414,18 @@ FROM	DataOutCMCC04UnumVolLifeADD	DO
 											AND		OPT.[OptOutFlag]	= 	0
 WHERE	DO.[mapJobsID] = @intJobsID
 	EXEC sp_dp_LogDataProcessorState @intJobsID, @intLogLoadID, 0, @varStoredProc, 'Product 18 Updates to DO', 1
+
 /***********************************************************
 	Product Specific fields
 	Employee Voluntary AD&D
 	Product 8, Non Opt Out
 ***********************************************************/
+
 UPDATE	DO	
 SET		[EEADDBenefitID]				=	'AM',
 		[EEADDPlanCode]					=	'5.0s17',
 		[EEADDBenefitEffectiveDate] 	=	PC.[CoverageBeginDate],
-		[EEADDBenefitQualifyingDate]	=	PC.[EventDate],
-		[EEADDBenefitSignatureDate]		=	PC.[AssignmentDate],
+		[EEADDBenefitQualifyingDate]	=	PC.[EventDate],		[EEADDBenefitSignatureDate]		=	PC.[AssignmentDate],
 		[EEADDBenefitTermDate]			=	PC.[CoverageEndDate],
 		[EEADDBenefitSelectionAmount]	=	PC.[Volume]
 FROM	DataOutCMCC04UnumVolLifeADD	DO
@@ -395,10 +447,12 @@ FROM	DataOutCMCC04UnumVolLifeADD	DO
 											AND		OPT.[OptOutFlag]	= 	0
 WHERE	DO.[mapJobsID] = @intJobsID
 	EXEC sp_dp_LogDataProcessorState @intJobsID, @intLogLoadID, 0, @varStoredProc, 'Product 8 Updates to DO', 1
+
 /***********************************************************
 	Spouse Voluntary AD&D
 	Product 10, Non Opt Out
 ***********************************************************/
+
 UPDATE	DO	
 SET		[SpouseADDBenefitID]				=	'AS',
 		[SpouseADDPlanCode]					=	'5.0s37',
@@ -426,10 +480,12 @@ FROM	DataOutCMCC04UnumVolLifeADD	DO
 											AND		OPT.[OptOutFlag]	= 	0
 WHERE	DO.[mapJobsID] = @intJobsID
 	EXEC sp_dp_LogDataProcessorState @intJobsID, @intLogLoadID, 0, @varStoredProc, 'Product 8 Updates to DO', 1
+
 /***********************************************************
 	Child Voluntary AD&D
 	Product 12, Non Opt Out
 ***********************************************************/
+
 UPDATE	DO	
 SET		[ChildADDBenefitID]					=	'AC',
 		[ChildADDPlanCode]					=	'5.0N78',
@@ -457,46 +513,63 @@ FROM	DataOutCMCC04UnumVolLifeADD	DO
 											AND		OPT.[OptOutFlag]	= 	0
 WHERE	DO.[mapJobsID] = @intJobsID
 	EXEC sp_dp_LogDataProcessorState @intJobsID, @intLogLoadID, 0, @varStoredProc, 'Product 12 Updates to DO', 1
+
 /*************************************************************************
 BUSINESS RULE
 *************************************************************************/
+
+
 exec sp_br_ChangeDateFormat 	@intEmployersID, @intJobsID, 'DataOutCMCC04UnumVolLifeADD', 'DOH',				101
 exec sp_br_ChangeDateFormat 	@intEmployersID, @intJobsID, 'DataOutCMCC04UnumVolLifeADD', 'DOB',				101
 exec sp_br_ChangeDateFormat 	@intEmployersID, @intJobsID, 'DataOutCMCC04UnumVolLifeADD', 'EffectiveDate',	101
 exec sp_br_ChangeDateFormat 	@intEmployersID, @intJobsID, 'DataOutCMCC04UnumVolLifeADD', 'TermDate',			101
 exec sp_br_ChangeDateFormat 	@intEmployersID, @intJobsID, 'DataOutCMCC04UnumVolLifeADD', 'SpouseDOB',		101
 exec sp_br_ChangeDateFormat 	@intEmployersID, @intJobsID, 'DataOutCMCC04UnumVolLifeADD', 'SignatureDate',	101
+
 exec sp_br_ChangeDateFormat 	@intEmployersID, @intJobsID, 'DataOutCMCC04UnumVolLifeADD', 'EELifeBenefitEffectiveDate',	101
 exec sp_br_ChangeDateFormat 	@intEmployersID, @intJobsID, 'DataOutCMCC04UnumVolLifeADD', 'EELifeBenefitQualifyingDate',	101
 exec sp_br_ChangeDateFormat 	@intEmployersID, @intJobsID, 'DataOutCMCC04UnumVolLifeADD', 'EELifeBenefitSignatureDate',	101
 exec sp_br_ChangeDateFormat 	@intEmployersID, @intJobsID, 'DataOutCMCC04UnumVolLifeADD', 'EELifeBenefitTermDate',	101
+
 exec sp_br_ChangeDateFormat 	@intEmployersID, @intJobsID, 'DataOutCMCC04UnumVolLifeADD', 'SpouseLifeBenefitEffectiveDate',	101
 exec sp_br_ChangeDateFormat 	@intEmployersID, @intJobsID, 'DataOutCMCC04UnumVolLifeADD', 'SpouseLifeBenefitQualifyingDate',	101
 exec sp_br_ChangeDateFormat 	@intEmployersID, @intJobsID, 'DataOutCMCC04UnumVolLifeADD', 'SpouseLifeBenefitSignatureDate',	101
 exec sp_br_ChangeDateFormat 	@intEmployersID, @intJobsID, 'DataOutCMCC04UnumVolLifeADD', 'SpouseLifeBenefitTermDate',	101
+
 exec sp_br_ChangeDateFormat 	@intEmployersID, @intJobsID, 'DataOutCMCC04UnumVolLifeADD', 'ChildLifeBenefitEffectiveDate',	101
 exec sp_br_ChangeDateFormat 	@intEmployersID, @intJobsID, 'DataOutCMCC04UnumVolLifeADD', 'ChildLifeBenefitQualifyingDate',	101
 exec sp_br_ChangeDateFormat 	@intEmployersID, @intJobsID, 'DataOutCMCC04UnumVolLifeADD', 'ChildLifeBenefitSignatureDate',	101
 exec sp_br_ChangeDateFormat 	@intEmployersID, @intJobsID, 'DataOutCMCC04UnumVolLifeADD', 'ChildLifeBenefitTermDate',	101
+
 exec sp_br_ChangeDateFormat 	@intEmployersID, @intJobsID, 'DataOutCMCC04UnumVolLifeADD', 'EEADDBenefitEffectiveDate',	101
 exec sp_br_ChangeDateFormat 	@intEmployersID, @intJobsID, 'DataOutCMCC04UnumVolLifeADD', 'EEADDBenefitQualifyingDate',	101
 exec sp_br_ChangeDateFormat 	@intEmployersID, @intJobsID, 'DataOutCMCC04UnumVolLifeADD', 'EEADDBenefitSignatureDate',	101
 exec sp_br_ChangeDateFormat 	@intEmployersID, @intJobsID, 'DataOutCMCC04UnumVolLifeADD', 'EEADDBenefitTermDate',	101
+
 exec sp_br_ChangeDateFormat 	@intEmployersID, @intJobsID, 'DataOutCMCC04UnumVolLifeADD', 'SpouseADDBenefitEffectiveDate',	101
 exec sp_br_ChangeDateFormat 	@intEmployersID, @intJobsID, 'DataOutCMCC04UnumVolLifeADD', 'SpouseADDBenefitQualifyingDate',	101
 exec sp_br_ChangeDateFormat 	@intEmployersID, @intJobsID, 'DataOutCMCC04UnumVolLifeADD', 'SpouseADDBenefitSignatureDate',	101
 exec sp_br_ChangeDateFormat 	@intEmployersID, @intJobsID, 'DataOutCMCC04UnumVolLifeADD', 'SpouseADDBenefitTermDate',	101
+
 exec sp_br_ChangeDateFormat 	@intEmployersID, @intJobsID, 'DataOutCMCC04UnumVolLifeADD', 'ChildADDBenefitEffectiveDate',	101
 exec sp_br_ChangeDateFormat 	@intEmployersID, @intJobsID, 'DataOutCMCC04UnumVolLifeADD', 'ChildADDBenefitQualifyingDate',	101
 exec sp_br_ChangeDateFormat 	@intEmployersID, @intJobsID, 'DataOutCMCC04UnumVolLifeADD', 'ChildADDBenefitSignatureDate',	101
 exec sp_br_ChangeDateFormat 	@intEmployersID, @intJobsID, 'DataOutCMCC04UnumVolLifeADD', 'ChildADDBenefitTermDate',	101
+
 SET @varLogMsg = 'Business Rules'
+
 IF @@ERROR != 0 
 	BEGIN
+	
 		SET		@intError = 10
+		
 		GOTO 	ERRORHANDLER
+		
 	END
+
 EXEC sp_dp_LogDataProcessorState @intJobsID, @intLogLoadID, 0, @varStoredProc, @varLogMsg
+
+
 /***********************************************************
 UPDATE THE TERMINATION RECORDS
 ***********************************************************/
@@ -510,6 +583,8 @@ IF @intTrackChanges = 1
 											@vcAdditionalClause	= '',
 											@intAddBackTerm		= 1,
 											@intAddBackChange	= 0
+
+
 		SET @varLogMsg = 'sp_Change_Mark_New_Records'
 											
 		IF @@ERROR != 0 
@@ -517,7 +592,10 @@ IF @intTrackChanges = 1
 				SET @intError = 10
 				GOTO ERRORHANDLER
 			END
+
 		EXEC sp_dp_LogDataProcessorState @intJobsID, @intLogLoadID, 0, @varStoredProc, @varLogMsg, 1
+
+
 		/*********************************************
 			Clear Product Specific Fields for Terminated records added back
 			Track changes will be done on those fields seperately.
@@ -591,6 +669,7 @@ IF @intTrackChanges = 1
 													@intFileFormatsID		= 636,					-- mapFileFormatsID 
 													@intTablesID			= 625,					-- mapTablesID	
 													@intAddBackTerm			= 1
+
 		-- Product 12  Child Voluntary AD&D 
 		EXEC sp_Change_Mark_New_Records_Per_Product @intEmployersID, 
 													@intJobsID, 
@@ -608,6 +687,7 @@ IF @intTrackChanges = 1
 													@intFileFormatsID		= 636,					-- mapFileFormatsID 
 													@intTablesID			= 625,					-- mapTablesID	
 													@intAddBackTerm			= 1
+
 		-- Product 16  Spouse Voluntary Life
 		EXEC sp_Change_Mark_New_Records_Per_Product @intEmployersID, 
 													@intJobsID, 
@@ -617,6 +697,7 @@ IF @intTrackChanges = 1
 													@intTablesID			= 625,					-- mapTablesID	
 													@intAddBackTerm			= 1
 													
+
 		-- Product 18  Child Voluntary Life
 		EXEC sp_Change_Mark_New_Records_Per_Product @intEmployersID, 
 													@intJobsID, 
@@ -629,6 +710,7 @@ IF @intTrackChanges = 1
 			EXEC sp_dp_LogDataProcessorState @intJobsID, @intLogLoadID, 0, @varStoredProc, 'Mark Product Specific Action Flags', 1																	
 			
 			
+
 			
 		/**********************************************************************************************	
 				Set Coverage End Date for termed records
@@ -768,7 +850,6 @@ IF @intTrackChanges = 1
 															AND	PSV.[PersonsID]		=	P.[PersonsID]
 		WHERE		DO.[mapJobsID]	=	@intJobsID
 		AND			DO.[ActionFlag]	=	'T'
-
 			EXEC sp_dp_LogDataProcessorState @intJobsID, @intLogLoadID, 0, @varStoredProc, 'Update Records added back from Archive to have most recent Demographic data', 1
 			
 		/**********************************************************************************************	
@@ -794,6 +875,7 @@ IF @intTrackChanges = 1
 		*************************************************************************/
 		EXEC sp_Conversion_ForJobTables	@intEmployersID, 
 										@intJobsID
+
 			EXEC sp_dp_LogDataProcessorState @intJobsID, @intLogLoadID, 0, @varStoredProc, 'CONVERSION -- For Spouse Gender', 1
 			
 		/***********************************************************
@@ -918,6 +1000,8 @@ IF @intTrackChanges = 1
 		AND		DO.[ActionFlag8] IS NULL
 		AND		DO.[ActionFlag] IS NOT NULL
 			EXEC sp_dp_LogDataProcessorState @intJobsID, @intLogLoadID, 0, @varStoredProc, 'Send EE Coverage Records regardless of whether or not they change - Product #8', 1																
+
+
 		/**********************************************************************************************	
 				For Termed Records, Add any Changed coverage +  from above
 		**********************************************************************************************/
@@ -943,12 +1027,14 @@ IF @intTrackChanges = 1
 		AND		ISNULL(DO.[ActionFlag], '') = 'T'
 		AND		ISNULL(ADO.[ActionFlag],'') != 'T'
 			EXEC sp_dp_LogDataProcessorState @intJobsID, @intLogLoadID, 0, @varStoredProc, 'For Termed Records, Add any Changed coverage', 1																
+
 		/**********************************************************************************************	
 				For Termed Records, Add any Changed coverage +  from above
 				for opt-outs
 				
 				Product 14
 		**********************************************************************************************/
+
 		UPDATE	DO
 		SET		[EELifeBenefitTermDate]		=	CASE WHEN OPT.[OptOutFlag] = 1 
 													THEN Dateadd(d,-1,PC.[CoverageBeginDate])
@@ -977,12 +1063,14 @@ IF @intTrackChanges = 1
 		AND		ISNULL(DO.[ActionFlag], '') = 'T'
 		AND		ISNULL(ADO.[ActionFlag],'') != 'T'
 		AND		DO.[EELifeBenefitEffectiveDate] IS NOT NULL
+
 		/**********************************************************************************************	
 				For Termed Records, Add any Changed coverage +  from above
 				for opt-outs
 				
 				Product 8
 		**********************************************************************************************/
+
 		UPDATE	DO
 		SET		[EEADDBenefitTermDate]		=	CASE WHEN OPT.[OptOutFlag] = 1 
 													THEN Dateadd(d,-1,PC.[CoverageBeginDate])
@@ -1022,38 +1110,51 @@ IF @intTrackChanges = 1
 			SET		@intError = 10
 			GOTO 	ERRORHANDLER
 		END
+
 		EXEC sp_dp_LogDataProcessorState @intJobsID, @intLogLoadID, 0, @varStoredProc, @varLogMsg, 1
+
 	END
 	
+
 /*************************************************************************
 	Date Formatting for Terms added back (if needed)
 *************************************************************************/
 EXEC sp_br_ChangeDateFormat 	@intEmployersID, @intJobsID, 'DataOutCMCC04UnumVolLifeADD', 'EELifeBenefitTermDate',	101
 EXEC sp_br_ChangeDateFormat 	@intEmployersID, @intJobsID, 'DataOutCMCC04UnumVolLifeADD', 'EEADDBenefitTermDate',		101
+
+
 SET @varLogMsg = 'Term add-back Formatting'
+
 IF @@ERROR != 0 
 	BEGIN
 		SET		@intError = 10
 		GOTO 	ERRORHANDLER
 	END
+
 EXEC sp_dp_LogDataProcessorState @intJobsID, @intLogLoadID, 0, @varStoredProc, 'Term add-back Formatting'
+
 /*************************************************************************
 HEADER / TRAILER
 *************************************************************************/
+
 /*************************************************************************
 	Populate eEnroll2 on 1st record only
 *************************************************************************/
+
 UPDATE	DO
 SET		[eEnroll2] = NULL
 FROM	DataOutCMCC04UnumVolLifeADD DO
 WHERE	DO.[mapJobsID] = @intJobsID
+
 DECLARE @intRecordCount int
 DECLARE @intTopRecordID int
+
 SELECT	@intRecordCount = Count(*)
 FROM	DataOutCMCC04UnumVolLifeADD DO
 WHERE	DO.[mapJobsID] = @intJobsID
 AND		DO.[ErrorFlag] IS NULL
 AND		DO.[ActionFlag] IS NOT NULL
+
 SELECT	top 1 @intTopRecordID = RecordID
 FROM	DataOutCMCC04UnumVolLifeADD DO
 WHERE	DO.[mapJobsID] = @intJobsID
@@ -1068,11 +1169,16 @@ SET		[eEnroll2] = @intRecordCount
 FROM	DataOutCMCC04UnumVolLifeADD DO
 WHERE	DO.[mapJobsID] 	= 	@intJobsID
 AND		DO.[RecordID]	=	@intTopRecordID	
+
+
 RETURN
+
+
 ERRORHANDLER:
 	--Get the SP Name
-SELECT @varSPName = OBJECT_NAME(@@PROCID)
-
+	Select @varSPName = OBJECT_NAME(@@PROCID)
+	
+	
 
 	-- Store the Error Message in the var
 	SELECT @varMessage = 
@@ -1080,6 +1186,7 @@ SELECT @varSPName = OBJECT_NAME(@@PROCID)
 			WHEN 10 THEN 'Error at ' + @varLogMsg
 			ELSE 'General Error at #' + Cast(@intError as varchar)
 		END
+
 	--This will Raise the Error with the SP Name :: Error Message Set Above
 	SET	@varMessage = @varSPName + ' :: ' + ISNULL(@varMessage,'')
 	
@@ -1090,8 +1197,5 @@ SELECT @varSPName = OBJECT_NAME(@@PROCID)
 	
 	
 	RAISERROR(@varMessage, 16, 1)
-	RETURN
 
-go
-dba.stagetodbo
-go
+	RETURN

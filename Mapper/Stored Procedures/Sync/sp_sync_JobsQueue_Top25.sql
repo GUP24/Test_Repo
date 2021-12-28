@@ -1,4 +1,4 @@
-CREATE PROCEDURE stage.sp_sync_JobsQueue_Top25
+CREATE PROCEDURE [dbo].[sp_sync_JobsQueue_Top25]
 				(
 				@intJobsID 	as int
 				)

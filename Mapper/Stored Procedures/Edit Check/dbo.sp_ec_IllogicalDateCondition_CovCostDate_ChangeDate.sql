@@ -1,12 +1,4 @@
-SET QUOTED_IDENTIFIER  OFF    SET ANSI_NULLS  ON 
-GO
-
-/****** Object:  Stored Procedure dbo.sp_ec_IllogicalDateCondition_BegDate_ChangeDate    Script Date: 4/5/2002 10:25:40 AM ******/
-if exists (select * from sysobjects where id = object_id(N'[dbo].[sp_ec_IllogicalDateCondition_CovCostDate_ChangeDate]') and OBJECTPROPERTY(id, N'IsProcedure') = 1)
-drop procedure [dbo].[sp_ec_IllogicalDateCondition_CovCostDate_ChangeDate]
-GO
-
-CREATE procedure [dbo].[sp_ec_IllogicalDateCondition_CovCostDate_ChangeDate]
+CREATE procedure stage.sp_ec_IllogicalDateCondition_CovCostDate_ChangeDate
 	@intJobsId 						int,
 	@varTableName 					varchar(255),
 	@varBeginOrChangeDateFieldName 	varchar(255),
@@ -48,16 +40,14 @@ SET @varSelect =
 	UPDATE tn
 	SET 	ErrorFlag = 1
 	FROM 	' + @varTableName + ' AS tn
-			INNER JOIN [dbo].[mapfn_ValidBAFFEmployeeDates](' + CONVERT(varchar, @intJobsId) + ') AS fn
-				ON fn.[RecordID] = tn.[RecordID]
-	WHERE 	tn.[mapJobsID] = ' + CONVERT(varchar(10), @intJobsId) + '
-	AND		((tn.[ERRORFLAG] = 0) OR (tn.[ERRORFLAG] IS NULL))
-	AND		fn.[' + @varEndDateFieldName + '] IS NOT NULL
-	AND		fn.[' + @varBeginOrChangeDateFieldName + '] IS NOT NULL
+	WHERE 	[mapJobsID] = ' + CONVERT(varchar(10), @intJobsId) + '
+	AND		(([ERRORFLAG] = 0) OR ([ERRORFLAG] IS NULL))
+	AND		[' + @varEndDateFieldName + '] IS NOT NULL
+	AND		[' + @varBeginOrChangeDateFieldName + '] IS NOT NULL
 	AND		(	
-				ISDATE(fn.[' + @varEndDateFieldName + ']) = 1
-				AND ISDATE(fn.[' + @varBeginOrChangeDateFieldName + ']) = 1
-				AND CAST(ISNULL(fn.[' + @varEndDateFieldName + '], '''') as datetime) < CAST(ISNULL(fn.[' + @varBeginOrChangeDateFieldName + '], '''') as datetime)
+				ISDATE([' + @varEndDateFieldName + ']) = 1
+				AND ISDATE([' + @varBeginOrChangeDateFieldName + ']) = 1
+				AND CAST(ISNULL([' + @varEndDateFieldName + '], '''') as datetime) < CAST(ISNULL([' + @varBeginOrChangeDateFieldName + '], '''') as datetime)
 			)
 	'
 		
@@ -91,15 +81,13 @@ SET @varSelect =
 	SELECT 	' + CONVERT(varchar(20), @intJobsID) + ', ' + CONVERT(varchar(20), @intmapErrorCodesID) + ', tn.RecordID, ''' + @varEndDateFieldName + ''', ''' + @varTableName + ''', Null, ''' +
 			@varErrorType + ''', ' + CONVERT(varchar(10), @intInternalReview) + ', ' + CONVERT(varchar(10), @intExternalReview) + '
 	FROM 	' + @varTableName + ' AS tn
-			INNER JOIN [dbo].[mapfn_ValidBAFFEmployeeDates](' + CONVERT(varchar, @intJobsId) + ') AS fn
-				ON fn.[RecordID] = tn.[RecordID]
-	WHERE 	tn.[mapJobsID] = ' + CONVERT(varchar(10), @intJobsId) + '
-	AND		fn.[' + @varEndDateFieldName + '] IS NOT NULL
-	AND		fn.[' + @varBeginOrChangeDateFieldName + '] IS NOT NULL
+	WHERE 	[mapJobsID] = ' + CONVERT(varchar(10), @intJobsId) + '
+	AND		[' + @varEndDateFieldName + '] IS NOT NULL
+	AND		[' + @varBeginOrChangeDateFieldName + '] IS NOT NULL
 	AND		(	
-				ISDATE(fn.[' + @varEndDateFieldName + ']) = 1
-				AND ISDATE(fn.[' + @varBeginOrChangeDateFieldName + ']) = 1
-				AND CAST(ISNULL(fn.[' + @varEndDateFieldName + '], '''') as datetime) < CAST(ISNULL(fn.[' + @varBeginOrChangeDateFieldName + '], '''') as datetime)
+				ISDATE([' + @varEndDateFieldName + ']) = 1
+				AND ISDATE([' + @varBeginOrChangeDateFieldName + ']) = 1
+				AND CAST(ISNULL([' + @varEndDateFieldName + '], '''') as datetime) < CAST(ISNULL([' + @varBeginOrChangeDateFieldName + '], '''') as datetime)
 			)
 	'
 		
@@ -136,8 +124,7 @@ ERRORHANDLER:
 
 
 
-GO
 
-SET QUOTED_IDENTIFIER  OFF    SET ANSI_NULLS  ON 
-GO
-
+go
+dba.stagetodbo
+go

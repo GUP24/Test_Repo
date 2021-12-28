@@ -28,7 +28,8 @@ History:  P Killalea QC#198130 12/12/2014
        P Killalea 02/04/2015  
  Added logic to handle STD Coverage codes of 4 per updated requirements document               
      
- Updates: per QC207648 S Cunningham 10/10/2017                 
+ Updates: per QC207648 S Cunningham 10/10/2017               
+          per TASK0328594 Gopala 3/20/2019 (removed Garnishment Flag - Field27)
 
 Notes:                      
                     
@@ -298,7 +299,8 @@ SELECT DISTINCT
 	,@intFileLoadLogID
 	,'02'
 	,@varCustomerNumber
-	,ISNULL(DI2.Field27 + '-','') + DI.Field21
+--	,ISNULL(DI2.Field27 + '-','') + DI.Field21
+	,DI.Field21
 	,'EEID'
 	,DI.Field7
 	,DI.Field6
@@ -371,7 +373,8 @@ SELECT DISTINCT
 	,@intFileLoadLogID
 	,'05'
 	,@varCustomerNumber
-	,ISNULL(DI2.Field27 + '-','') + DI.Field21
+--	,ISNULL(DI2.Field27 + '-','') + DI.Field21
+	,DI.Field21
 	,CASE WHEN DI.Field15='0000000000' THEN '9999999999'
 	ELSE ISNULL(DI.Field15,'9999999999')
 	END, DI.Field16
@@ -432,7 +435,8 @@ SELECT DISTINCT
 	,@intFileLoadLogID
 	,'06'
 	,@varCustomerNumber
-	,ISNULL(DI2.Field27 + '-','') + DI.Field21
+--	,ISNULL(DI2.Field27 + '-','') + DI.Field21
+	,DI.Field21
 	,DI.Field23
 	,ISNULL(RIGHT(DI.Field28,6),'000000')
 	,DI.Field25
@@ -591,10 +595,11 @@ SELECT DISTINCT
  ,@intJobsID                        --mapJobsID          
  ,'03'                         --RecordType          
  ,@varCustomerNumber                 --CustomerNumber          
- ,CASE          
-  WHEN Field27 IS NULL THEN  DI.Field23          
-  ELSE DI.Field27 + '-' + DI.Field23          
- END                                 
+ ,DI.Field23
+-- ,CASE          
+--  WHEN Field27 IS NULL THEN  DI.Field23          
+--  ELSE DI.Field27 + '-' + DI.Field23          
+-- END                                 
  ,'0031'       --Product          
  ,'00530432'                        --Policy          
 																																				
@@ -672,10 +677,11 @@ INSERT INTO DataOutTCSCoverage
  ,@intJobsID                        --mapJobsID          
  ,'03'                         --RecordType          
  ,@varCustomerNumber                 --CustomerNumber          
- ,CASE          
-  WHEN Field27 IS NULL THEN  DI.Field23          
-  ELSE DI.Field27 + '-' + DI.Field23          
- END                                 
+ ,DI.Field23
+-- ,CASE          
+--  WHEN Field27 IS NULL THEN  DI.Field23          
+--  ELSE DI.Field27 + '-' + DI.Field23          
+-- END                                 
  ,'0469'                         --Product          
  ,'00467566'                        --Policy          
  --,REPLACE(STR(DI.Field22,4),' ','0')                  --Division    
@@ -753,10 +759,11 @@ SELECT DISTINCT
  ,@intJobsID                         --mapJobsID          
  ,'03'                          --RecordType          
  ,@varCustomerNumber    --CustomerNumber          
- ,CASE          
-   WHEN Field27 IS NULL THEN  DI.Field23          
-   ELSE DI.Field27 + '-' + DI.Field23          
- END            
+ ,DI.Field23
+-- ,CASE          
+--   WHEN Field27 IS NULL THEN  DI.Field23          
+--   ELSE DI.Field27 + '-' + DI.Field23          
+-- END            
  ,'0008'                          --Product          
  ,'00590140'                         --Policy          
  --,REPLACE(STR(DI.Field22,4),' ','0')                   --Division PK Modified 12/12/2014 QC#198130        
@@ -822,10 +829,11 @@ SELECT DISTINCT
  ,@intJobsID                         --mapJobsID  
  ,'03'                    --RecordType          
  ,@varCustomerNumber                  --CustomerNumber          
- ,CASE          
-   WHEN Field27 IS NULL THEN  DI.Field23          
-   ELSE DI.Field27 + '-' + DI.Field23          
- END            
+ ,DI.Field23
+-- ,CASE          
+--   WHEN Field27 IS NULL THEN  DI.Field23          
+--   ELSE DI.Field27 + '-' + DI.Field23          
+-- END            
  ,'0043'                          --Product          
  ,'00467775'     --Policy          
  --,REPLACE(STR(DI.Field22,4),' ','0')        --Division   PK Modified 12/12/2014 QC#198130        
@@ -888,10 +896,11 @@ SELECT DISTINCT
  ,@intJobsID                        --mapJobsID          
  ,'03'                         --RecordType          
  ,@varCustomerNumber                 --CustomerNumber          
- ,CASE          
-  WHEN DI.Field27 IS NULL THEN  DI.Field23          
-  ELSE DI.Field27 + '-' + DI.Field23          
-  END            
+ ,DI.Field23
+-- ,CASE          
+--  WHEN DI.Field27 IS NULL THEN  DI.Field23          
+--  ELSE DI.Field27 + '-' + DI.Field23          
+--  END            
  ,'0015'                         --Product          
  ,'00530432'     
 																																			
@@ -981,10 +990,11 @@ SELECT DISTINCT
  ,@intJobsID                        --mapJobsID          
  ,'03'                         --RecordType          
  ,@varCustomerNumber                --CustomerNumber          
- ,CASE          
-  WHEN Field27 IS NULL THEN  DI.Field23          
-  ELSE DI.Field27 + '-' + DI.Field23          
-  END            
+ ,DI.Field23
+-- ,CASE          
+--  WHEN Field27 IS NULL THEN  DI.Field23          
+--  ELSE DI.Field27 + '-' + DI.Field23          
+--  END            
  ,'0038'          
  ,'00580784'          
  --,REPLACE(STR(DI.Field22,4),' ','0')                  --Division   PK Modified 12/12/2014 QC#198130        

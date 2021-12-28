@@ -1,12 +1,12 @@
-CREATE PROCEDURE stage.sp_JobLogic_Brevard_County_C11_834_Walgreens_RX
-        ( 
-        @intEmployersID  as int, 
-        @intJobsID    as int, 
-        @intLogLoadID  as int, 
-        @intTestMode  as int, 
-        @intAuditMode  as int, 
-        @intTrackChanges  as int 
-        ) 
+CREATE PROCEDURE [Stage].[sp_JobLogic_Brevard_County_C11_834_Walgreens_RX]
+        (  
+        @intEmployersID  as int,   
+        @intJobsID    as int,  
+        @intLogLoadID  as int,  
+        @intTestMode  as int,  
+        @intAuditMode  as int,  
+        @intTrackChanges  as int  
+        )  
 
 
 AS
@@ -77,7 +77,7 @@ DECLARE	@varBGN08				varchar(2)
 
 DECLARE @varStoredProc			varchar(200)
 DECLARE @varLogMsg				varchar(200)
-DECLARE @intSTCount    			int 
+DECLARE @intSTCount    			int  
 
 /*
 	DECLARE	@intEmployersID		int
@@ -95,7 +95,7 @@ DECLARE @intSTCount    			int
 	SET		@intTrackChanges	= 0
 */
 
-DECLARE @varGS03    varchar(60) 
+DECLARE @varGS03    varchar(60)  
 
 SET NOCOUNT ON
 
@@ -105,7 +105,7 @@ SET @varLogMsg = 'sp_834_GetInterchangeCtrlNumber'
 
 EXEC sp_834_GetInterchangeCtrlNumber 	@intEmployersID, 
 					@intJobsID, 
-					@varIsaID OUTPUT 
+					@varIsaID OUTPUT       
 					
 					
 IF @@ERROR != 0 
@@ -130,69 +130,69 @@ ELSE
 	IF @intAuditMode = 0
 		SET @varBGN08 = '2'
 		
-SET @varGS03 = '' 
-IF @intTestMode = 1 
- SET @varGS03 = 'BCBCC' 
-ELSE 
-  IF @intTestMode = 0 
-  SET @varGS03 = 'Brevard Commissioners' 
- 
- 
+SET @varGS03 = ''  
+IF @intTestMode = 1  
+ SET @varGS03 = 'BCBCC'  
+ELSE  
+  IF @intTestMode = 0  
+  SET @varGS03 = 'Brevard Commissioners'  
+    
+    
 /*******************************
 		ISA
 *******************************/
 SET @varLogMsg = '834 Header Mapping'		
 
-EXEC @numIsaRecordID = sp_834_InsertISA @intEmployersID, @intJobsID, @intLogLoadID, @intTestMode, 
-          @varISA01 = '00', 
-          @varISA02 = '', 
-          @varISA03 = '00', 
-          @varISA04 = '', 
-          @varISA05 = 'ZZ', 
-          @varISA06 = '6201CTYBRE', 
-          @varISA07 = 'ZZ', 
-          @varISA08 = '03WHI834', 
-          @varISA11 = 'U', 
-          @varISA12 = '00401', 
-          @varISA13 = @varIsaID, 
-          @varISA14 = '1', 
-          @varISA16 = '>' 
+EXEC @numIsaRecordID = sp_834_InsertISA @intEmployersID, @intJobsID, @intLogLoadID, @intTestMode,   
+          @varISA01 = '00',   
+          @varISA02 = '',   
+          @varISA03 = '00',   
+          @varISA04 = '',   
+          @varISA05 = 'ZZ',   
+          @varISA06 = '6201CTYBRE',   
+          @varISA07 = 'ZZ',   
+          @varISA08 = '03WHI834',  
+          @varISA11 = 'U',   
+          @varISA12 = '00401',   
+          @varISA13 = @varIsaID,   
+          @varISA14 = '1',   
+          @varISA16 = '>'  
 
 
 
-/************************ 
- GS 
-************************/ 
-EXEC @numGsRecordID = sp_834_InsertGS @intEmployersID, @intJobsID, @intLogLoadID, @intTestMode, 
-          @varGS01 = 'BE', 
-          @varGS02 = '01-0278678', 
-          @varGS03 = 'WHI', 
-          @varGS06 = @varGsID, 
-          @varGS07 = 'X', 
-          @varGS08 = '004010X095A1', 
-          @numIsaRecordID = @numIsaRecordID, 
-          @numParentRecordID = @numIsaRecordID 
- 
-/*********************** 
- ST 
-***********************/ 
-EXEC @numStRecordID = sp_834_InsertST @intEmployersID, @intJobsID, @intLogLoadID, @intTestMode, 
-          @varST02 = @varStID, 
-          @numIsaRecordID = @numIsaRecordID, 
-          @numGsRecordID = @numGsRecordID, 
-          @numParentRecordID = @numGsRecordID 
- 
-/********************* 
- BGN 
-*********************/ 
-EXEC sp_834_InsertBGN @intEmployersID, @intJobsID, @intLogLoadID, @intTestMode, 
-      @varBGN01 = '00', 
-      @varBGN08 = @varBGN08, 
-      @intSendTimeCode = 1, 
-      @numIsaRecordID = @numIsaRecordID, 
-      @numGsRecordID = @numGsRecordID, 
-      @numStRecordID = @numStRecordID, 
-      @numParentRecordID = @numStRecordID 
+/************************  
+ GS  
+************************/  
+EXEC @numGsRecordID = sp_834_InsertGS @intEmployersID, @intJobsID, @intLogLoadID, @intTestMode,   
+          @varGS01 = 'BE',   
+          @varGS02 = '01-0278678',   
+          @varGS03 = 'WHI',   
+          @varGS06 = @varGsID,   
+          @varGS07 = 'X',   
+          @varGS08 = '004010X095A1',   
+          @numIsaRecordID = @numIsaRecordID,   
+          @numParentRecordID = @numIsaRecordID  
+  
+/***********************  
+ ST  
+***********************/  
+EXEC @numStRecordID = sp_834_InsertST @intEmployersID, @intJobsID, @intLogLoadID, @intTestMode,   
+          @varST02 = @varStID,   
+          @numIsaRecordID = @numIsaRecordID,   
+          @numGsRecordID = @numGsRecordID,   
+          @numParentRecordID = @numGsRecordID  
+  
+/*********************  
+ BGN  
+*********************/  
+EXEC sp_834_InsertBGN @intEmployersID, @intJobsID, @intLogLoadID, @intTestMode,   
+      @varBGN01 = '00',   
+      @varBGN08 = @varBGN08,   
+      @intSendTimeCode = 1,   
+      @numIsaRecordID = @numIsaRecordID,   
+      @numGsRecordID = @numGsRecordID,   
+      @numStRecordID = @numStRecordID,   
+      @numParentRecordID = @numStRecordID  
 
 	
 
@@ -213,12 +213,12 @@ EXEC sp_dp_LogDataProcessorState @intJobsID, @intLogLoadID, 0, @varStoredProc, @
 *********************/
 SET @varLogMsg = '834 Transaction Set Policy'	
 
-EXEC sp_834_InsertREF_TransactionSetPolicyNumber @intEmployersID, @intJobsID, 
-             @intLogLoadID, @intTestMode, 
-             @varREF02 = '6201', 
-             @numIsaRecordID = @numIsaRecordID, 
-             @numGsRecordID = @numGsRecordID, 
-             @numStRecordID = @numStRecordID, 
+EXEC sp_834_InsertREF_TransactionSetPolicyNumber @intEmployersID, @intJobsID,   
+             @intLogLoadID, @intTestMode,   
+             @varREF02 = '6201',   
+             @numIsaRecordID = @numIsaRecordID,   
+             @numGsRecordID = @numGsRecordID,   
+             @numStRecordID = @numStRecordID,   
              @numParentRecordID = @numStRecordID      					
 
 
@@ -269,33 +269,33 @@ EXEC sp_dp_LogDataProcessorState @intJobsID, @intLogLoadID, 0, @varStoredProc, 	
 *******************/
 SET @varLogMsg = '834 Loop 1000 Mapping'
 
-EXEC sp_834_InsertN1_1000A_SponsorName @intEmployersID, @intJobsID, @intLogLoadID, @intTestMode, 
-          'P5',    --@varN101, 
-          'Brevard County, BOCC', --@varN102, 
-          'ZZ',    --@varN103, 
-          '59-6000523',  --@varN104, 
-          @numIsaRecordID, @numGsRecordID, @numStRecordID, @numStRecordID 
+EXEC sp_834_InsertN1_1000A_SponsorName @intEmployersID, @intJobsID, @intLogLoadID, @intTestMode,   
+          'P5',    --@varN101,   
+          'Brevard County, BOCC', --@varN102,   
+          'ZZ',    --@varN103,   
+          '59-6000523',  --@varN104,   
+          @numIsaRecordID, @numGsRecordID, @numStRecordID, @numStRecordID  
 					
 	
-/******************* 
- 1000 B - Payer Name 
-*******************/ 
-EXEC sp_834_InsertN1_1000B_PayerName @intEmployersID, @intJobsID, @intLogLoadID, @intTestMode, 
-          'IN',    --@varN101, 
-          '',  --@varN102, 
-          'FI',   --@varN103, 
-          '36-4049815', --@varN104, 
-          @numIsaRecordID, @numGsRecordID, @numStRecordID, @numStRecordID 
- 
-/******************* 
- 1000 C - TPA / Broker Name 
-*******************/ 
-EXEC @num1000C = sp_834_InsertN1_1000C_TPABrokerName @intEmployersID, @intJobsID, @intLogLoadID, @intTestMode, 
-         'TV',     --@varN101, 
-              'UNUMPROVIDENT CAMPUS', --@varN102, 
-              'FI',     --@varN103, 
-              '01-0278678',   --@varN104, 
-              @numIsaRecordID, @numGsRecordID, @numStRecordID, @numStRecordID 
+/*******************  
+ 1000 B - Payer Name  
+*******************/  
+EXEC sp_834_InsertN1_1000B_PayerName @intEmployersID, @intJobsID, @intLogLoadID, @intTestMode,   
+          'IN',    --@varN101,   
+          '',  --@varN102,   
+          'FI',   --@varN103,   
+          '36-4049815', --@varN104,   
+          @numIsaRecordID, @numGsRecordID, @numStRecordID, @numStRecordID  
+  
+/*******************  
+ 1000 C - TPA / Broker Name  
+*******************/  
+EXEC @num1000C = sp_834_InsertN1_1000C_TPABrokerName @intEmployersID, @intJobsID, @intLogLoadID, @intTestMode,   
+              'TV',     --@varN101,   
+              'UNUMPROVIDENT CAMPUS', --@varN102,   
+              'FI',     --@varN103,   
+              '01-0278678',   --@varN104,   
+              @numIsaRecordID, @numGsRecordID, @numStRecordID, @numStRecordID  
 										
 
 
@@ -378,12 +378,12 @@ EXEC sp_dp_LogDataProcessorState @intJobsID, @intLogLoadID, 0, @varStoredProc, @
 
 SET @varLogMsg = '834 Pre Track Changes Job Logic'
 
-UPDATE DO 
-SET  REF03_Description = NULL 
-FROM DataOut834REF DO 
-WHERE mapJobsID = @intJobsID 
+UPDATE DO  
+SET  REF03_Description = NULL  
+FROM DataOut834REF DO  
+WHERE mapJobsID = @intJobsID  
 	EXEC sp_dp_LogDataProcessorState @intJobsID, @intLogLoadID, 0, @varStoredProc, 'Update REF03 = NULL', 1, -1, @@ERROR
- 
+  
 /*****************************************
 	Write Update and Insert
 *****************************************/
@@ -762,7 +762,7 @@ EXEC sp_dp_LogDataProcessorState @intJobsID, @intLogLoadID, 0, @varStoredProc, @
 
 SET @varLogMsg = 'When optionID = 24,26,28,30, dependents need to be excluded from the feed' 
 
-UPDATE 	INS 
+UPDATE 	INS  
 SET 	INS.IncludeInFile = 188
 FROM 	DataOut834INS INS
 	INNER JOIN	DataOut834HD HD
@@ -774,7 +774,7 @@ WHERE 	HD.OptionBAFFCode IN ('24','26','28','30')
 	AND	INS.IsSubscriber = 0
 	AND	INS.IncludeInFile = 1
 
--- Propagate flag to all segments. 
+-- Propagate flag to all segments.  
 EXEC sp_834_ChangeIncludeInFileFlag @intEmployersID, @intJobsID, 'DataOut834INS', 188
 
 
@@ -925,9 +925,9 @@ RETURN
 
 ERRORHANDLER:
 	--Get the SP Name
-SELECT @varSPName = OBJECT_NAME(@@PROCID)
-
-
+	Select @varSPName = OBJECT_NAME(@@PROCID)
+	
+	
 
 	-- Store the Error Message in the var
 	SELECT @varMessage = 
@@ -948,7 +948,3 @@ SELECT @varSPName = OBJECT_NAME(@@PROCID)
 	RAISERROR(@varMessage, 16, 1)
 
 	RETURN
-
-go
-dba.stagetodbo
-go

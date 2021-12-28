@@ -1,4 +1,4 @@
-CREATE PROCEDURE stage.sp_JobLogic_Friedkin_S20_ESO_Confirmation_Mailers
+CREATE PROCEDURE [Stage].[sp_JobLogic_Friedkin_S20_ESO_Confirmation_Mailers]
 (  
 	@intEmployersID  	as int,   
 	@intJobsID    		as int,  
@@ -585,9 +585,9 @@ RETURN
 
 ERRORHANDLER:
 	--Get the SP Name
-SELECT @varSPName = OBJECT_NAME(@@PROCID)
-
-
+	SELECT @varSPName = OBJECT_NAME(@@PROCID)
+	
+	
 
 	-- Store the Error Message in the var
 	SELECT @varMessage = 
@@ -608,7 +608,3 @@ SELECT @varSPName = OBJECT_NAME(@@PROCID)
 	RAISERROR(@varMessage, 16, 1)
 
 	RETURN
-
-go
-dba.stagetodbo
-go

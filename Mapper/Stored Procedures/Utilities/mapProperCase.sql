@@ -1,4 +1,4 @@
-Create Function stage.mapProperCase (@str VarChar(max))
+Create Function [dbo].[mapProperCase] (@str VarChar(max))
 
 /******************************************************************
 Purpose :   This Proc will return a character string in mixed case.

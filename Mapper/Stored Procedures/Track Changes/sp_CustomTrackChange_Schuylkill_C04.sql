@@ -1,4 +1,4 @@
-create procedure stage.sp_CustomTrackChange_Schuylkill_C04                    
+create procedure [dbo].[sp_CustomTrackChange_Schuylkill_C04]                    
       (                        
        @intClientID    as int,                         
        @intJobID      as int,                      

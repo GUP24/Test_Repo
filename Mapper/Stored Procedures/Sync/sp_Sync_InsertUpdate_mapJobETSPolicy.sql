@@ -1,4 +1,4 @@
-CREATE PROCEDURE stage.sp_Sync_InsertUpdate_mapJobETSPolicy
+CREATE PROCEDURE [dbo].[sp_Sync_InsertUpdate_mapJobETSPolicy]
 					(
 						@mapJobID int,
 						@PolicyNumber varchar(10),

@@ -219,8 +219,8 @@ RETURN
 ERRORHANDLER:
 	--Get the SP Name
 	SELECT @varSPName = OBJECT_NAME(@@PROCID)
-	
-	
+
+
 
 	-- Store the Error Message in the var
 	SELECT @varMessage = 
@@ -234,6 +234,6 @@ ERRORHANDLER:
 	RAISERROR(@varMessage, 16, 1)
 
 	RETURN
-
 GO
-
+Exec DBA.StagetoDBO
+GO

@@ -1,4 +1,4 @@
-CREATE PROCEDURE stage.sp_JobLogic_FBO_Holman_C05_ANSI_834_Metlife
+CREATE PROCEDURE [stage].[sp_JobLogic_FBO_Holman_C05_ANSI_834_Metlife]
         (  
         @intEmployersID  as int,   
         @intJobsID    as int,  
@@ -315,7 +315,6 @@ EXEC sp_br_DynamicMapping	@intEmployersID,
 							@intJobsID, 
 							@intLogLoadID, 
 							1
-
 
 IF @@ERROR != 0 
 	BEGIN
@@ -720,9 +719,9 @@ RETURN
 
 ERRORHANDLER:
 	--Get the SP Name
-SELECT @varSPName = OBJECT_NAME(@@PROCID)
-
-
+	Select @varSPName = OBJECT_NAME(@@PROCID)
+	
+	
 
 	-- Store the Error Message in the var
 	SELECT @varMessage = 
@@ -743,7 +742,3 @@ SELECT @varSPName = OBJECT_NAME(@@PROCID)
 	RAISERROR(@varMessage, 16, 1)
 
 	RETURN
-
-go
-dba.stagetodbo
-go

@@ -1,4 +1,4 @@
-create procedure stage.sp_CustomTrackChange_Northside_C06
+create procedure [dbo].[sp_CustomTrackChange_Northside_C06]
       (
        @intClientID    as int,
        @intJobID      as int,

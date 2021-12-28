@@ -1,6 +1,6 @@
       --sp_BATL_CustomTrackChange                                    
     --EXEC DBA.STAGETODBO                                           
-CREATE PROCEDURE [stage].[sp_CustomTrackChange_PEBB_eEnroll_4010]                                            
+CREATE PROCEDURE [dbo].[sp_CustomTrackChange_PEBB_eEnroll_4010]                                            
       (                                              
        @intClientID    as int,                                              
        @intJobID      as int,                                              
@@ -403,3 +403,6 @@ BEGIN CATCH
                                               
  END CATCH; 
 
+go
+dba.stagetodbo
+go

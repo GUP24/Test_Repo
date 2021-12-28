@@ -1,4 +1,4 @@
-CREATE PROCEDURE stage.sp_JobLogic_bSwift_Praxis_E01_Unum_eEnroll2
+CREATE PROCEDURE [stage].[sp_JobLogic_bSwift_Praxis_E01_Unum_eEnroll2]
 	(  
 		@intClientID  		as int,   
 		@intJobID    		as int,
@@ -100,9 +100,9 @@ RETURN
 
 ERRORHANDLER:
 	--Get the SP Name
-SELECT @varSPName = OBJECT_NAME(@@PROCID)
-
-
+	Select @varSPName = OBJECT_NAME(@@PROCID)
+	
+	
 
 	-- Store the Error Message in the var
 	SELECT @varMessage = 
@@ -115,7 +115,3 @@ SELECT @varSPName = OBJECT_NAME(@@PROCID)
 	RAISERROR(@varMessage, 16, 1)
 
 	RETURN
-
-go
-dba.stagetodbo
-go

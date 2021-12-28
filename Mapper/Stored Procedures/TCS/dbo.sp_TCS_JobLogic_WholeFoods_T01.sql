@@ -37,7 +37,10 @@ History:  P Killalea 04/04/2012
  
    Gopala 4/3/2017 QC # 207370
    WF is terming the STD policy number 467873 product code 31 effective 4/1 and is not able to remove the STD records. 
-   They are keeping the LTD and DBL products. 
+   They are keeping the LTD and DBL products.
+   
+   Jay 11/13/2020 TASK0475203
+   Post-Tax Contribution needs to be updated to reflect "099999" rather than "100000" for LTD.  
  
 
  
@@ -285,7 +288,8 @@ SELECT DISTINCT
  ,REPLACE(REPLACE(STR((CONVERT    --Earnings 
  (MONEY,D.Field29,2)/1200),9,2),'.',''),' ','0') 
  ,'MO '          --EarningsPeriod 
- ,'100000'         --EmployeePostTaxContribution 
+ ---,'100000'         --EmployeePostTaxContribution Jay commented this out 11/13/2020
+ ,'099999'         --EmployeePostTaxContribution --- Jay added 11/13/2020
  
 FROM 
  DataIOGeneric_5 D 

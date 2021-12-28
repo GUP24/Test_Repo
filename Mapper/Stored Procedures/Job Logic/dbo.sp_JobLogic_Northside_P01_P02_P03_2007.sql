@@ -1,4 +1,4 @@
-CREATE PROCEDURE stage.sp_JobLogic_Northside_P01_P02_P03_2007
+CREATE PROCEDURE [Stage].[sp_JobLogic_Northside_P01_P02_P03_2007]
 	(  
 		@intEmployersID		as int,   
 		@intJobsID    		as int,  
@@ -263,8 +263,7 @@ EXEC sp_dp_LogDataProcessorState @intJobsID, @intLogLoadID, 0, @varStoredProc, '
 /*****************************
 --This is the First Feed
 *****************************/
-IF	@intFirstFeed = 1 OR @intSecondFeed = 1
-	BEGIN
+IF	@intFirstFeed = 1 OR @intSecondFeed = 1	BEGIN
 		-- 2) All the effective date must be 1/1/2004. 
 		-- Please put in the logic, if the effective date is prior to 1/1/2004 then set to 1/1/2004.
 		UPDATE	DO
@@ -314,9 +313,9 @@ RETURN
 
 ERRORHANDLER:
 	--Get the SP Name
-SELECT @varSPName = OBJECT_NAME(@@PROCID)
-
-
+	Select @varSPName = OBJECT_NAME(@@PROCID)
+	
+	
 
 	-- Store the Error Message in the var
 	SELECT @varMessage = 
@@ -341,7 +340,3 @@ SELECT @varSPName = OBJECT_NAME(@@PROCID)
 	RAISERROR(@varMessage, 16, 1)
 
 	RETURN
-
-go
-dba.stagetodbo
-go

@@ -1,4 +1,4 @@
-CREATE PROCEDURE stage.sp_JobLogic_Marakon_C03_FlexAmerica_FSA
+CREATE PROCEDURE [Stage].[sp_JobLogic_Marakon_C03_FlexAmerica_FSA]
         (  
 		        @intEmployersID  as int,   
 		        @intJobsID    as int,  
@@ -147,7 +147,6 @@ EXEC sp_br_ChangeDateFormat 	@intEmployersID, @intJobsID, 'DataOutMarakonC03Flex
 EXEC sp_br_ChangeDateFormat 	@intEmployersID, @intJobsID, 'DataOutMarakonC03FlexAmericaFSA', 'CoverageEndDate',	112
 
 
-
 IF @@ERROR != 0 
 	BEGIN
 		SET		@intError = 10
@@ -269,9 +268,9 @@ RETURN
 
 ERRORHANDLER:
 	--Get the SP Name
-SELECT @varSPName = OBJECT_NAME(@@PROCID)
-
-
+	SELECT @varSPName = OBJECT_NAME(@@PROCID)
+	
+	
 
 	-- Store the Error Message in the var
 	SELECT @varMessage = 
@@ -292,7 +291,3 @@ SELECT @varSPName = OBJECT_NAME(@@PROCID)
 	RAISERROR(@varMessage, 16, 1)
 
 	RETURN
-
-go
-dba.stagetodbo
-go

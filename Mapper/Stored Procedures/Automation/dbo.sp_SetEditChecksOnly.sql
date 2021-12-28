@@ -1,4 +1,4 @@
-CREATE procedure stage.sp_SetEditChecksOnly	@mapJobsID int,
+CREATE procedure [Stage].sp_SetEditChecksOnly	@mapJobsID int,
 							@mapJobsQueueID int,
 							@DisableFTPStep Bit
 
@@ -43,7 +43,6 @@ if @DisableFTPStep=1
 		and	mapFunctionsID In (17, 19, 24, 25, 29)
 	End
 END
-
-go
-dba.stagetodbo
-go
+GO
+EXEC dba.StageToDBO
+GO

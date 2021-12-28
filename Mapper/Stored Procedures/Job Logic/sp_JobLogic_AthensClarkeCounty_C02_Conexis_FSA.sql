@@ -1,4 +1,4 @@
-create procedure stage.sp_JobLogic_AthensClarkeCounty_C02_Conexis_FSA
+create procedure [dbo].[sp_JobLogic_AthensClarkeCounty_C02_Conexis_FSA]
       (
        @intClientID     as int,
        @intJobID  as int,

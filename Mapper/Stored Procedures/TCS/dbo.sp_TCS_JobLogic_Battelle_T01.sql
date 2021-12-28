@@ -21,7 +21,12 @@ Returns :   None
 Authors : Jay Buckley 11/07/2013   QC# 185954      
                     
 History:  Gopala 5/4/2017          QC #207303        Modified Header and Trailer updates to error out all except one.
-                   
+		  Jay 3/23/2020            TASK0425047      Commented out all code except for udpating the timestamp and
+													record counts on the trailer record.
+		Jay 3/25/2020				TASK0425047		Pull work state from Businessolver file if there is a match.
+		Jay 3/26/2020				TASK0425047		Update Country Code to FO when Residence or Work State not a
+													US State
+ 
 Notes:                    
                    
 *******************************************************************/                    
@@ -62,9 +67,11 @@ DECLARE @vcRegValue   varchar(255)
                   
 SET  @varSPName = 'sp_TCS_JobLogic_Battelle_T01'                   
                   
+
 /******************************************************************                    
   Error Out One of the Header Records                  
-*******************************************************************/                     
+*******************************************************************/
+/* commented out for TASK0425047                    
 SET @varLogMsg = 'Error Out One of the Header Records'                     
 
 UPDATE H            
@@ -92,6 +99,7 @@ IF @@ERROR != 0
   SET @intError = 1                     
   GOTO ERRORHANDLER                      
  END                 
+*/ ---end comment out for TASK0425047
              
 /******************************************************************              
   Update Timestamp in Header              
@@ -112,10 +120,12 @@ IF @@ERROR != 0
   SET  @intError = 1              
   GOTO  ERRORHANDLER              
  END              
-     
+
+
 /******************************************************************                    
 Delete duplicate Demo records                
-*******************************************************************/                     
+*******************************************************************/  
+/* addtional code commented out for TASK0425047              
 SET @varLogMsg = 'Delete duplicate Demo records'                     
                 
 Update D1
@@ -138,10 +148,67 @@ IF @@ERROR != 0
   SET  @intError = 1              
   GOTO  ERRORHANDLER              
  END              
+ */ ---end comment out for TASK0425047  
+
+/******************************************************************                    
+Update Work State/Province      Jay 3/25/2020          
+*******************************************************************/  
+SET @varLogMsg = 'Update Work State'                     
                 
+Update D
+Set D.WorkStateProvince = Field15
+From DataIOTCSDemo D
+Left Join DataIOGeneric_200 DG
+    on (DG.mapClientID = D.mapClientID           
+        and DG.mapJobID = D.mapJobID
+        and DG.Field4 = D.EmployeeID
+	)   
+Where D.mapClientID = @intClientID
+	and D.mapJobID = @intJobID
+	and D.mapDirectionFlag = '0'
+---	and D.EmployeeID = DG.Field4
+	
+EXEC sp_dp_LogDataProcessorState   @intJobID, @intJobRunLogID, 0, @varSPName, @varLogMsg              
+            
+IF @@ERROR != 0               
+ BEGIN              
+  SET  @intError = 1              
+  GOTO  ERRORHANDLER              
+ END                   
+
+/******************************************************************                    
+Update Country Code      Jay 3/26/2020          
+*******************************************************************/  
+SET @varLogMsg = 'Update CountryCode'                     
+                
+Update D
+Set D.CountryCode = 'FO'
+From DataIOTCSDemo D
+Left Join TCS_JuristictionCode JC1
+	on (JC1.JuristictionType = 'ST'
+		and JC1.JuristictionCode = D.ResidenceStateProvince
+		)
+Left Join TCS_JuristictionCode JC2
+	on (JC2.JuristictionType = 'ST'
+		and JC2.JuristictionCode = D.WorkStateProvince
+		)   	
+Where D.mapClientID = @intClientID
+	and D.mapJobID = @intJobID
+	and D.mapDirectionFlag = '0'
+	and (JC1.JuristictionCode is NULL or JC2.JuristictionCode is NULL)
+	
+EXEC sp_dp_LogDataProcessorState   @intJobID, @intJobRunLogID, 0, @varSPName, @varLogMsg              
+            
+IF @@ERROR != 0               
+ BEGIN              
+  SET  @intError = 1              
+  GOTO  ERRORHANDLER              
+ END
+ 
 /******************************************************************                    
   Upodate EEID and Customer Number on Coverage            
 *******************************************************************/            
+/* addtional code commented out for TASK0425047
 SET @varLogMsg = 'Update EEID and Customer Number on Coverage'                     
                 
 Update Cov                
@@ -160,12 +227,14 @@ IF @@ERROR != 0
  BEGIN              
   SET  @intError = 1              
   GOTO  ERRORHANDLER              
- END               
+ END 
+ */ ---end comment out for TASK0425047
       
 /*              
 /******************************************************************                    
   Upodate EEID and Customer Number on FMLA1            
 *******************************************************************/            
+/* addtional code commented out for TASK0425047
 SET @varLogMsg = 'Update EEID on FMLA1'                     
                 
 Update FML1              
@@ -185,11 +254,13 @@ IF @@ERROR != 0
  BEGIN              
   SET  @intError = 1              
   GOTO  ERRORHANDLER              
- END   
+ END 
+ */ ---end comment out for TASK0425047
                 
 /******************************************************************                    
   Upodate EEID and Customer Number on FMLA2            
 *******************************************************************/            
+/* addtional code commented out for TASK0425047
 SET @varLogMsg = 'Update EEID on FMLA2'                     
                 
 Update FML2              
@@ -210,11 +281,12 @@ IF @@ERROR != 0
   SET  @intError = 1              
   GOTO  ERRORHANDLER              
  END               
-*/         
-    
+*/ ---end comment out for TASK0425047
+
 /******************************************************************                    
   Error Out Trailer Records that are not custno 330948994                  
 *******************************************************************/                     
+/* addtional code commented out for TASK0425047
 SET @varLogMsg = 'Error Out One of the Trailer Records'                     
                  
 UPDATE T                  
@@ -244,7 +316,8 @@ IF @@ERROR != 0
  BEGIN                      
   SET @intError = 1                      
   GOTO ERRORHANDLER                      
- END                 
+ END  
+*/ ---end comment out for TASK0425047 */
                  
 /******************************************************************                                                                      
   Update Trailer Counts                                                                      
@@ -253,13 +326,13 @@ SET @varLogMsg = 'Update Trailer Counts'
                                                                       
 EXEC sp_TCS_DataIO_Update_TrailerCounts @intClientID, @intJobID, @intJobRunLogID                                              
                                                
-EXEC sp_dp_LogDataProcessorState   @intJobID, @intJobRunLogID, 0, @varSPName, @varLogMsg            
+EXEC sp_dp_LogDataProcessorState   @intJobID, @intJobRunLogID, 0, @varSPName, @varLogMsg              
             
-IF @@ERROR != 0                       
- BEGIN                      
-  SET @intError = 1                      
-  GOTO ERRORHANDLER                      
- END                                                       
+IF @@ERROR != 0               
+ BEGIN              
+  SET  @intError = 1              
+  GOTO  ERRORHANDLER              
+ END                                                                
 RETURN                                                                      
             
 /******************************************************************                                                                      

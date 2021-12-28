@@ -1,4 +1,5 @@
-create procedure stage.sp_get_EmailBodySubjectIDs(	@intMapJobsID as int,
+
+create procedure [dbo].[sp_get_EmailBodySubjectIDs](	@intMapJobsID as int,
 														@intEmailType		as int
 														)
 										

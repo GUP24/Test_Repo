@@ -140,7 +140,9 @@ Insert Into DataIOGeneric (
 ,Field6
 ,Field7
 ,Field8
-,Field9)
+,Field9
+,Field10
+,Field11)
       
 
 Select @intJobID,              -- mapJobID                      
@@ -159,7 +161,7 @@ Select @intJobID,              -- mapJobID
 	c.FileCreator, 
 	h.mapRecordType, 
 	h.EmployeeID, 
-	h.ErrorDescription, 
+	dbo.fnReplaceAll(dbo.fnReplaceAll(dbo.fnReplaceAll(dbo.fnReplaceAll(dbo.fnReplaceAll(dbo.fnReplaceAll(dbo.fnReplaceAll(dbo.fnReplaceAll(dbo.fnReplaceAll(dbo.fnReplaceAll(h.ErrorDescription, '%[0-9][0-9]/[0-9][0-9]/[0-9][0-9][0-9][0-9]%', 10, ''),'%[0-9][0-9][0-9][0-9][-][0-9][0-9][-][0-9][0-9][T][0-9][0-9][:][0-9][0-9][:][0-9][0-9]%', 19, ''),'%[0-9][0-9][0-9][0-9][-][0-9][0-9][-][0-9][0-9][ ][0-9][0-9][:][0-9][0-9][:][0-9][0-9][.][0-9][0-9][0-9][0-9][0-9][0-9]%', 26, ''),'%[(][.][0-9][0-9][0-9][)]%', 6, ''),'%[(][0-9][)]%',3,''),'%[(][0-9][0-9][)]%',4,''),'%[(][0-9][0-9][0-9][)]%',5,''),'%[(][0-9][0-9][0-9][0-9][)]%',6,''),'%[(][0-9][0-9][0-9][0-9][0-9][)]%',7,''),'%[(][0-9][0-9][0-9][0-9][0-9][0-9][)]%',8,''), 
 	case
 		when h.uniquevalue like '%/%' then
 			substring(h.uniquevalue, charindex('/',h.uniquevalue) + 1,len(h.uniquevalue) - (charindex('/',h.uniquevalue) + 1)+1)
@@ -167,10 +169,14 @@ Select @intJobID,              -- mapJobID
 			null
 	end as Product,
 	h.Severity, 
-	convert(varchar(10),h.PreEditRunDate,101)
+	convert(varchar(10),h.PreEditRunDate,101),
+	h.FieldName,
+	a.TCSVersionNumber
 from maptcserrorhistoricallog h
 	inner join mapTCSCustomerConfig c
 		on h.TCSCustomerNumber = c.CustomerNumber
+	left join mapTCSAuditLog a
+		on h.mapauditlogid = a.mapauditlogid
 where h.PreEditRunDate >= @BeginDate and PreEditRunDate <= @EndDate 
 	and h.mapJobID = @PreEditJobID
 

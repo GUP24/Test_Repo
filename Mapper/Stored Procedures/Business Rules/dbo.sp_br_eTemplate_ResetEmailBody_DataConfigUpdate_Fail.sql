@@ -1,4 +1,4 @@
-Create Procedure stage.sp_br_eTemplate_ResetEmailBody_DataConfigUpdate_Fail
+Create Procedure [stage].[sp_br_eTemplate_ResetEmailBody_DataConfigUpdate_Fail]
 (
 	@intJobsID 	 as int,
 	@emailBodyID as int
@@ -13,7 +13,7 @@ Inputs  :   @intJobsID					=	Mapper Job ID
 					
 Returns :   None
 
-Authors	:	SÃ©amus Cunningham		08/27/2019
+Authors	:	Séamus Cunningham		08/27/2019
 
 History:	
 
@@ -61,7 +61,7 @@ Set @varLogMsg = 'Update Email Body to the base template - Failure Email'
 		<table width="100%" cellpadding="0" cellspacing="0">
 		<tr><td class="con-b">
 		The automated update to DataConfig Table, has <strong> FAILED! </strong> </br> 
-		<!â€“â€“ERROR MESSAGEâ€“â€“> 
+		<!––ERROR MESSAGE––> 
 		</td></tr>
 		</table>
 	
@@ -111,7 +111,6 @@ SELECT @varSPName = OBJECT_NAME(@@PROCID)
  
 End Catch 
 End
-
-go
-dba.stagetodbo
-go
+Go
+DBA.StageTODBO
+GO

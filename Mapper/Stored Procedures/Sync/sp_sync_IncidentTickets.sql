@@ -1,4 +1,4 @@
-CREATE PROCEDURE stage.sp_sync_IncidentTickets  
+CREATE PROCEDURE [dbo].[sp_sync_IncidentTickets]  
 (  
  @intJobsID  as int  
 )  

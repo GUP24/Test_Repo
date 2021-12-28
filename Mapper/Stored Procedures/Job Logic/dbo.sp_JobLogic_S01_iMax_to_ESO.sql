@@ -778,7 +778,7 @@ ErrorHandler:
  Return  
   
 End
+Go
 
-go
-dba.stagetodbo
-go
+Exec dba.stagetodbo
+Go

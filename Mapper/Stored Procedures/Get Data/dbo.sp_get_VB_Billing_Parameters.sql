@@ -1,3 +1,4 @@
+
 CREATE PROCEDURE stage.sp_get_VB_Billing_Parameters
        (
 		@intJobID int,        
@@ -7,7 +8,7 @@ CREATE PROCEDURE stage.sp_get_VB_Billing_Parameters
 		@VBViewFrequencyCode varchar(255) = NULL output,
 		@VBChangesOnly varchar(255) = NULL output,
 		@VBGrouping varchar(255) = NULL output,
-		@TDWhereClause varchar(max) = NULL output
+		@TDWhereClause varchar(max) = Null output
        )  
   
 AS  
@@ -115,9 +116,9 @@ WHERE mapJobID = @intJobID
 
   
 IF (@VBUseChangeView = '1')  
- SET @TDWhereClause = 'WHERE C.SORCE_GROUP_ID IN (' + @TDWhereClause + ')' + ' AND C.CHNGE_TYPE_CD IN ''' + @VBViewFrequencyCode + ''''  
+ SET @TDWhereClause = 'WHERE C.SORCE_GROUP_ID IN (' + IsNull (@TDWhereClause,'-1') + ')' + ' AND C.CHNGE_TYPE_CD IN ''' + @VBViewFrequencyCode + ''''  
 ELSE IF (@VBFilterNoTakes = '1')  
- SET @TDWhereClause = 'WHERE PC.SORCE_GROUP_ID IN (' + @TDWhereClause + ') And'  
+ SET @TDWhereClause = 'WHERE PC.SORCE_GROUP_ID IN (' + IsNull (@TDWhereClause,'-1') + ') And'  
       + ' PC.PREM_COLCT_CD=''LIST'' AND'  
       + ' PC.POLCY_STAT_GROUP_CD IN (''I'',''P'') AND'  
       + ' PC.POLCY_STAT_CD IN (''prmpy'',''pend'') AND'  
@@ -126,7 +127,7 @@ ELSE IF (@VBFilterNoTakes = '1')
       + ' OR (PC.ORGNL_POLCY_ISSUE_DT<=ADD_MONTHS((SEL MAX(calendar_date) FROM sys_calendar.CALENDAR WHERE EXTRACT(YEAR FROM(DATE))=year_of_calendar AND EXTRACT(MONTH FROM(DATE))=month_of_year),1)'  
       + ' AND PC.ASGN_SORCE_SYST_CD=''clone''))'  
 Else
-	SET @TDWhereClause = 'WHERE SORCE_GROUP_ID IN (' + @TDWhereClause + ')'  
+	SET @TDWhereClause = 'WHERE SORCE_GROUP_ID IN (' + IsNull (@TDWhereClause,'-1') + ')'  
   
   
   
@@ -223,10 +224,10 @@ END
 RETURN  
   
 ERRORHANDLER:  
- 	--Get the SP Name
-SELECT @varSPName = OBJECT_NAME(@@PROCID)
-
-
+ 	--Get the SP Name from the SysObjects Table
+	SELECT	@varSPName = Name
+	FROM	SysObjects
+	WHERE	ID = @@PROCID
 
 	-- Store the Error Message in the var
 	SELECT @varMessage = 
@@ -247,7 +248,10 @@ SELECT @varSPName = OBJECT_NAME(@@PROCID)
 	RAISERROR(@varMessage, 16, 1)
 
 	RETURN
+	
+GO
 
-go
-dba.stagetodbo
-go
+
+EXEC	dba.StageToDBO
+
+GO

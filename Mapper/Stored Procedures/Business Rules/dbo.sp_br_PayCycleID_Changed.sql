@@ -1,13 +1,4 @@
-/****** Object:  Stored Procedure dbo.sp_br_PayCycleID_Changed    Script Date: 2002-06-14 3:15:01 PM ******/
-if exists (select * from sysobjects where id = object_id(N'[dbo].[sp_br_PayCycleID_Changed]') and OBJECTPROPERTY(id, N'IsProcedure') = 1)
-drop procedure [dbo].[sp_br_PayCycleID_Changed]
-GO
-
-SET QUOTED_IDENTIFIER  ON    SET ANSI_NULLS  ON 
-GO
-
-/****** Object:  Stored Procedure dbo.sp_br_PayCycleID_Changed    Script Date: 2002-04-30 10:55:29 AM ******/
-CREATE procedure [dbo].[sp_br_PayCycleID_Changed](	@intmapEmployersID	AS int,
+CREATE procedure  stage.eeMapper.[sp_br_PayCycleID_Changed](	@intmapEmployersID	AS int,
 													@intmapJobsID		AS int)
 
 as
@@ -112,8 +103,7 @@ END
 
 
 
-GO
 
-SET QUOTED_IDENTIFIER  OFF    SET ANSI_NULLS  ON 
-GO
-
+go
+dba.stagetodbo
+go

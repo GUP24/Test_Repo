@@ -1,4 +1,4 @@
-Create Procedure stage.sp_JobLogic_ADI_Connect_iMax (
+Create Procedure [stage].[sp_JobLogic_ADI_Connect_iMax] (
 	@intClientID as int,
 	@intJobID as int,
 	@intJobRunLogID as int,
@@ -148,7 +148,7 @@ As Begin
 
 	Begin Catch
 		--Get the SP Name
-		SELECT @varSPName = OBJECT_NAME(@@PROCID)
+		Select @varSPName = OBJECT_NAME(@@PROCID)
 
 		-- Store the Error Message in the var
 		Select @varMessage = 'Error Number is:' + + Cast(ERROR_NUMBER() as varchar) + ';Error Message is: ' + ERROR_MESSAGE() + ';Error At Line:' + Cast(ERROR_LINE() as varchar)
@@ -165,7 +165,3 @@ As Begin
 	End Catch
 
 End
-
-go
-dba.stagetodbo
-go

@@ -1,4 +1,4 @@
-CREATE PROCEDURE stage.[sp_Populate_mapFieldFormats]
+CREATE PROCEDURE stage.sp_Populate_mapFieldFormats
 	@iFileFormatsID		int,
 	@vcTableName		varchar(30)
 
@@ -141,6 +141,7 @@ ERRORHANDLER:
 	RETURN
 
 
-GO
+
+go
 dba.stagetodbo
 go

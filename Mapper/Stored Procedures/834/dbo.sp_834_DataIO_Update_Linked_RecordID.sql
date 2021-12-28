@@ -281,8 +281,10 @@ WHILE (@recordPositionLoop <= @recordCountLoop)
            
          IF (@intReCurse = 0)  
           BEGIN  
-           SET @varLogMsg = 'Update ParentRecordID and STRecordID where ParentRecordID is null'  
+           SET @varLogMsg = 'Update ParentRecordID and STRecordID where ParentRecordID is null'
            EXEC sp_dp_LogDataProcessorState @intJobID, @intJobRunLogID, 0, @varSPName, @varLogMsg  
+           SET @varLogMsg = 'TableA=' + @varTableA + ', TableB=' + @varTableB + ', SegmentID =' + CAST(@intSegmentID as varchar)  + ' TempSegmentID=' + CAST(@intTempSegmentID as varchar)
+           EXEC sp_dp_LogDataProcessorState @intJobID, @intJobRunLogID, 0, @varSPName, @varLogMsg 
            
            SET @varSQL = ' UPDATE  A  
                SET  [ParentRecordID] = B.[RecordID],  
@@ -311,6 +313,8 @@ WHILE (@recordPositionLoop <= @recordCountLoop)
            *************************************************************************************************/  
            SET @varLogMsg = 'Mark IncludeInFile flag for child record.'  
            EXEC sp_dp_LogDataProcessorState @intJobID, @intJobRunLogID, 0, @varSPName, @varLogMsg  
+           SET @varLogMsg = 'TableA=' + @varTableA + ', TableB=' + @varTableB + ', SegmentID =' + CAST(@intSegmentID as varchar)  + ' TempSegmentID=' + CAST(@intTempSegmentID as varchar)
+           EXEC sp_dp_LogDataProcessorState @intJobID, @intJobRunLogID, 0, @varSPName, @varLogMsg 
            
            SET @varSQL = ' UPDATE  A  
                SET  [IncludeInFile]  = B.[IncludeInFile]  
@@ -559,7 +563,7 @@ IF @intReCurse = 0
                   @intSourceStID  = @minStID,   
                   @intCopyStID  = @numStRecordID  
     END  
-  
+ 
    -- Drop the temp Table  
    DROP TABLE #tmpINS  
   
@@ -733,10 +737,10 @@ RETURN
   
   
 ERRORHANDLER:  
-	--Get the SP Name
-	SELECT @varSPName = OBJECT_NAME(@@PROCID)
+ --Get the SP Name  
+SELECT @varSPName = OBJECT_NAME(@@PROCID)
 
-	
+
   
  -- Store the Error Message in the var  
  SELECT @varMessage =   
@@ -748,4 +752,8 @@ ERRORHANDLER:
  SET @varMessage = @varSPName + ' :: ' + ISNULL(@varMessage,'')  
  RAISERROR(@varMessage, 16, 1)  
   
- RETURN
+ RETURN  
+
+go
+dba.stagetodbo
+go

@@ -1,12 +1,4 @@
-SET QUOTED_IDENTIFIER  ON    SET ANSI_NULLS  ON 
-GO
-
-/****** Object:  Stored Procedure dbo.sp_get_MapperNextYearPersonCoveragesInfo    Script Date: 4/5/2002 10:25:41 AM ******/
-if exists (select * from sysobjects where id = object_id(N'[dbo].[sp_get_MapperNextYearPersonCoveragesInfo]') and OBJECTPROPERTY(id, N'IsProcedure') = 1)
-drop procedure [dbo].[sp_get_MapperNextYearPersonCoveragesInfo]
-GO
-
-CREATE PROCEDURE [dbo].[sp_get_MapperNextYearPersonCoveragesInfo]
+CREATE PROCEDURE  stage.eeMapper.[sp_get_MapperNextYearPersonCoveragesInfo]
 							@intMapEmpID	int,
 							@intMapJobID	int
 
@@ -37,7 +29,7 @@ IF	@varSPMapperData IS NOT NULL
 		SELECT 	DISTINCT
 				[PersonsID] = PC.[CampusPersonsID]
 		FROM	AppPersonCoverage50 AS pc 
-		WHERE	pc.[mapJobsID] = @intMapJobID
+		WHERE	pc.mapJobsID = @intMapJobID
 		/*
 		AND		(
 					(pc.ChangeFlag IS NULL) OR 
@@ -45,8 +37,8 @@ IF	@varSPMapperData IS NOT NULL
 				)
 		*/
 		AND		(
-					pc.[ChangeFlag] IS NULL OR 
-					pc.[ChangeFlag] = 'S'
+					pc.ChangeFlag IS NULL OR 
+					pc.ChangeFlag = 'S'
 				)
 		AND		pc.[CampusPersonsID] IS NOT NULL
 	END
@@ -79,8 +71,7 @@ ELSE
 RETURN
 
 
-GO
 
-SET QUOTED_IDENTIFIER  OFF    SET ANSI_NULLS  ON 
-GO
-
+go
+dba.stagetodbo
+go

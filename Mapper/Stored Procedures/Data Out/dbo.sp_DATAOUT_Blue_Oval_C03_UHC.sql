@@ -1,4 +1,4 @@
-CREATE PROCEDURE  stage.sp_DATAOUT_Blue_Oval_C03_UHC  
+CREATE PROCEDURE stage.sp_DATAOUT_Blue_Oval_C03_UHC  
 										(	
 										@intEmployersID 	as int, 
 										@intJobsID 			as int
@@ -454,7 +454,8 @@ INSERT 	INTO DataOutBlueOvalUHCC03Detail
 		--[COBDate],
 		--[Language],
 		[PermanentStreetAddress],
-		[PermanentStreetAddress2],
+		[PermanentStreetAddress2],
+
 		[PermanentCity],
 		[PermanentState],
 		[PermanentZipcode],

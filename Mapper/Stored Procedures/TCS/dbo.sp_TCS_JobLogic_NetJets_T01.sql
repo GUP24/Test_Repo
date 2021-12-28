@@ -22,7 +22,9 @@ As Begin
     
  Authors : Rachel Farris November 12, 2020  
  History :    
- RRF-11/12/2020 - TASK0474603  New Mapper Job for NetJets  
+ RRF-11/12/2020 - TASK0474603  New Mapper Job for NetJets 
+  Jay Buckley November 10, 2021 TASK0592312 remove code to error out FMLA records
+    for Business Unit EJM2.
        
  Notes :    
     
@@ -186,6 +188,8 @@ inner join dataiogeneric_200 Gen
   
  Set @varLogMsg = @varLogMsg + ' - ' + Cast (@@RowCount As VarChar)    
     Exec sp_dp_LogDataProcessorState @intJobID, @intJobRunLogID, 0, @varStoredProc, @varLogMsg   
+
+/* Per TASK0592312 the following 2 queries are being comment out.
    /******************************************************************  
  Error FMLA2 for BusinessUnit of EJM-2 
  ******************************************************************/            
@@ -226,7 +230,7 @@ inner join dataiogeneric_200 Gen
 	Set @varLogMsg = @varLogMsg + ' - ' + Cast (@@RowCount As VarChar)  
     Exec sp_dp_LogDataProcessorState @intJobID, @intJobRunLogID, 0, @varStoredProc, @varLogMsg 
 
- 
+ End of commented out code */
    
   
  /*****************************************************************************    

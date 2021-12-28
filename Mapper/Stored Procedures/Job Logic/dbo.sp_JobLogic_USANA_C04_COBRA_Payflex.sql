@@ -1,4 +1,4 @@
-CREATE PROCEDURE stage.sp_JobLogic_USANA_C04_COBRA_Payflex
+CREATE PROCEDURE [Stage].[sp_JobLogic_USANA_C04_COBRA_Payflex]
 		(
 				@intEmployersID  as int,   
 				@intJobsID    as int,  
@@ -150,7 +150,6 @@ IF @@ERROR != 0
 	END
 
 EXEC sp_dp_LogDataProcessorState @intJobsID, @intLogLoadID, 0, @varStoredProc, @varLogMsg
-
 /***********************************************************
 		Delete People that we have already sent
 ***********************************************************/
@@ -220,9 +219,9 @@ RETURN
 
 ERRORHANDLER:
 	--Get the SP Name
-SELECT @varSPName = OBJECT_NAME(@@PROCID)
-
-
+	Select @varSPName = OBJECT_NAME(@@PROCID)
+	
+	
 
 	-- Store the Error Message in the var
 	SELECT @varMessage = 
@@ -243,7 +242,3 @@ SELECT @varSPName = OBJECT_NAME(@@PROCID)
 	RAISERROR(@varMessage, 16, 1)
 
 	RETURN
-
-go
-dba.stagetodbo
-go

@@ -1,4 +1,4 @@
-CREATE PROCEDURE stage.sp_get_Email_Body_Text_File_Info
+CREATE PROCEDURE [stage].[sp_get_Email_Body_Text_File_Info]
 (
 	@iJobID	as int,
 	@vcText	as varchar(2000)	OUTPUT
@@ -265,9 +265,9 @@ RETURN
 
 ERRORHANDLER:
 	--Get the SP Name
-SELECT @varSPName = OBJECT_NAME(@@PROCID)
-
-
+	SELECT @varSPName = OBJECT_NAME(@@PROCID)
+	
+	
 
 	-- Store the Error Message in the var
 	SELECT @varMessage = 
@@ -281,7 +281,6 @@ SELECT @varSPName = OBJECT_NAME(@@PROCID)
 	RAISERROR(@varMessage, 16, 1)
 
 	RETURN
-
-go
-dba.stagetodbo
-go
+GO
+EXEC DBA.StageToDBO
+GO

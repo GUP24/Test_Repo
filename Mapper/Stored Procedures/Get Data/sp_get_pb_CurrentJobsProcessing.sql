@@ -1,4 +1,4 @@
-CREATE PROCEDURE stage.sp_get_pb_CurrentJobsProcessing  
+CREATE PROCEDURE [dbo].[sp_get_pb_CurrentJobsProcessing]  
   
 AS  
   

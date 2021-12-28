@@ -1,4 +1,4 @@
-CREATE PROCEDURE [Stage].[sp_834_FieldConversion_Halifax]
+CREATE PROCEDURE [dbo].[sp_834_FieldConversion_Halifax]
 								(
 								@intEmployersID as int, 
 								@intJobsID 	as int
@@ -1528,3 +1528,6 @@ SELECT @varSPName = OBJECT_NAME(@@PROCID)
 	RETURN
 
 
+go
+dba.stagetodbo
+go

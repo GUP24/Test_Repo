@@ -358,7 +358,7 @@ Set CurrentLeave = 1
 From #TmpINTLeave T                                   
 Where T.EndDate = (Select max (T2.EndDate) From #TmpINTLeave T2 Where T2.EventID = T.EventID)                                                                                                
                                                                                                   
-Update #TmpINTLeave            
+Update #TmpINTLeave         
 Set EarliestLeave = 1                                                                                                      
 From #TmpINTLeave T                                                                                                      
 Where T.EndDate = (Select min (T2.EndDate) From #TmpINTLeave T2 Where T2.EventID = T.EventID) 
@@ -805,7 +805,7 @@ INSERT INTO DataIOGenericFMLA (
  Field13,                       -- STATUS     (Field13)                                           
  Field14,                       -- REDUCED HOURS   (Field14) 
  Field15,            -- WORK RELATED INDICATOR   (Field15)
- Field20                        -- Leave Change Count (Field20)  
+ Field20                        -- Leave Change Count (Field20) 
  )                                                          
 SELECT DISTINCT                                                                                          
   @intJobID														-- mapJobID           
@@ -874,7 +874,7 @@ SELECT DISTINCT
 ,0																-- LEAVE REASON COUNTER                      
 FROM DataIOFMLEvent Ev                            
  INNER JOIN DataIOFMLEmployee Emp   
-  ON Emp.mapJobID   = Ev.mapJobID     
+  ON Emp.mapJobID   = Ev.mapJobID    
   and emp.mapJobRunLogID = ev.mapJobRunLogID                     
   AND  Emp.PartyID   = Ev.EmployeePartyID
   
@@ -1618,7 +1618,7 @@ INSERT INTO DataIOGenericFMLA (
 SELECT DISTINCT                                                  
   @intJobID														-- mapJobID                                   
  ,@intJobRunLogID												-- mapJobRunLogID                                                                      
- ,0																-- mapDirectionFlag                                                        
+ ,0																-- mapDirectionFlag               
  ,@intSystemID													-- mapSystemID  
  ,@intClientID													-- mapClientID                        
  ,'D'															-- mapRecordType                                                
@@ -1746,7 +1746,7 @@ FROM DataIOFMLEvent Ev
 	AND ISNULL(Emp.TaxPayerID,'') != ''                          
 	AND CTLS.LeaveStatus = 'Approved'                          
 	AND CTLS.PeriodTypeCode NOT IN ('INT')
-	AND CL.longDescription like '%Corporate%' 
+	--AND CL.longDescription like '%Corporate%' 
 	AND LPT.LongDescription in ('Paid Military Service Leave-Non-Guild','Military Leave - Non-Guild','Paid Military Service Leave - Non-Guild','Paid Military Service Leave - Guild')
 	     
                            
@@ -1867,7 +1867,7 @@ send Leave type of I and a Leave of Absence Type USA-FMLA:Intermittent Employer 
 		--  and c.mapJobRunLogID = ev.mapJobRunLogID                                                 
  
 		-- LEFT JOIN DataIOFMLRefReasonForLeave Rfl                             
-		--  ON  Rfl.ID    = Ev.ReasonForLeaveID                                                                                                       
+		--  ON  Rfl.ID    = Ev.ReasonForLeaveID                              
 		--  AND  Rfl.mapJobID  = ev.mapJobID
 		--  and rfl.mapJobRunLogID = ev.mapJobRunLogID
  
@@ -1973,7 +1973,7 @@ SELECT DISTINCT
  ,0																-- mapDirectionFlag                                                      
  ,@intSystemID													-- mapSystemID                           
  ,@intClientID													-- mapClientID                        
- ,'D'															-- mapRecordType                                                                                                  
+ ,'D'															-- mapRecordType                                         
  ,NULL															-- mapActionCode        
  ,NULL															-- mapErrorCode                                                              
  ,CAST(L.EventID as Varchar) + '-' + CAST(L.PeriodID as Varchar)-- KeyField1                                       
@@ -2227,7 +2227,7 @@ FROM DataIOFMLEvent Ev
  
  INNER JOIN DataIOFMLLeave L                                                    
   ON L.mapJobID = Emp.mapJobID         
-  and l.mapJobRunLogID = Emp.mapJobRunLogID                                                                 
+  and l.mapJobRunLogID = Emp.mapJobRunLogID                              
   AND L.EventID = Ev.EventID   
   AND L.PeriodID = CTLS.PeriodID                                            
  
@@ -2293,7 +2293,7 @@ INSERT INTO DataIOGenericFMLA (
  KeyField1,                                                                                                
  KeyField2,  
  KeyField3,                                                  
- Field1,                        -- ADD/CORRECT  (Field1)                      
+Field1,                        -- ADD/CORRECT  (Field1)                      
  Field2,                        -- EMPLOYEE ID   (Field2)                                         
  Field3,                        -- EMPLOYEE LAST (Field3)     
  Field4,                    -- EMPLOYEE FIRST   (Field4)                                                                  
@@ -2475,7 +2475,7 @@ INSERT INTO DataIOGenericFMLA (
  )                                           
 SELECT DISTINCT                                                         
   @intJobID														-- mapJobID                                   
- ,@intJobRunLogID												-- mapJobRunLogID                                    
+,@intJobRunLogID												-- mapJobRunLogID                                    
  ,0																-- mapDirectionFlag                                                        
  ,@intSystemID													-- mapSystemID                     
  ,@intClientID													-- mapClientID                        
@@ -2539,7 +2539,7 @@ FROM DataIOFMLEvent Ev
  LEFT JOIN DataIOFMLRefReasonForLeave Rfl                                                                     
   ON  Rfl.ID    = Ev.ReasonForLeaveID                                                                                  
   AND  Rfl.mapJobID  = ev.mapJobID
-  and rfl.mapJobRunLogID = ev.mapJobRunLogID                                     
+  and rfl.mapJobRunLogID = ev.mapJobRunLogID                                    
  
  INNER JOIN #TmpLeaveStatus CTLS                        
   ON CTLS.EventID = Ev.EventID              
@@ -2592,27 +2592,6 @@ INNER JOIN DataIOFMLLeave L
     Where FD2.mapJobID = Ev.mapJobID               
     AND FD2.KeyField1 = CAST(L.EventID as Varchar) + CAST(L.PeriodID as Varchar)                                                    
     AND FD2.KeyField2 in ('USA-Guild Parental Leave','USA-Unpaid Guild Parental Leave','USA-Parental','USA-Unpaid Parental Leave','USA-Short Term Disability'))                                                                                               
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
                       
 Set @varLogMsg = @varLogMsg + ' - ' + Cast (@@RowCount As VarChar(10))                                     
 Exec sp_dp_LogDataProcessorState   @intJobID, @intJobRunLogID, 0, @varStoredProc, @varLogMsg 
@@ -2738,7 +2717,7 @@ ON  Rfl.ID    = Ev.ReasonForLeaveID
  
  INNER JOIN #TmpLeaveStatus CTLS 
   ON CTLS.EventID = Ev.EventID      
-  AND CTLS.CurrentLeave = 1                                                                                                    
+  AND CTLS.CurrentLeave = 1                                            
  
  INNER JOIN DataIOFMLLeave L                                                                                                    
   ON L.mapJobID = Emp.mapJobID              
@@ -2798,7 +2777,7 @@ Set @varLogMsg = 'USA-Unpaid Leave'
                                                
 INSERT INTO DataIOGenericFMLA (          
  mapJobID,                                                                              
- mapJobRunLogID,                                                                                                
+ mapJobRunLogID,                                                                                         
  mapDirectionFlag,                                                                    
  mapSystemID,                                                                    
  mapClientID,                                                                            
@@ -2808,15 +2787,15 @@ INSERT INTO DataIOGenericFMLA (
  KeyField1,    
  KeyField2,                  
  KeyField3,                      
- Field1,                     -- ADD/CORRECT  (Field1)                      
+ Field1,						-- ADD/CORRECT  (Field1)                      
  Field2,                        -- EMPLOYEE ID   (Field2)                            
  Field3,                        -- EMPLOYEE LAST (Field3)     
  Field4,                        -- EMPLOYEE FIRST   (Field4)                                                                  
  Field5,						-- WORK_STATE    (Field5)                                                                              
  Field6,                        -- LEAVE_ID     (Field6)                                                           
- Field7, -- LEAVE_TYPE   (Field7)   
+ Field7,						-- LEAVE_TYPE   (Field7)   
  Field8,                        -- LEAVE OF ABSENCE TYPE (Field8)                              
- Field9,                   -- FIRST DAY OF LEAVE   (Field9)            
+ Field9,						-- FIRST DAY OF LEAVE   (Field9)            
  Field10,                       -- LESTIMATED LAST DATE OF LEAVE (Field10)                                                                                                
  Field11,                       -- LAST DAY WORKED   (Field11)                                                                  
  Field12,						-- CONFIRMED RTW DATE    (Field12)                                                            
@@ -2838,7 +2817,7 @@ SELECT DISTINCT
  ,'USA-Unpaid Leave'											-- KeyField2             
  ,'USA-Unpaid Leave'											-- KeyField3                                  
  ,null															-- ADD/CORRECT					(Field1)                                                                            
- ,WS.EmployeeID	-- EMPLOYEE ID					(Field2)                                                                     
+ ,WS.EmployeeID													-- EMPLOYEE ID					(Field2)                                                                     
  ,EMP.LastName													-- EMPLOYEE LAST				(Field3)
  ,EMP.FirstName													-- EMPLOYEE FIRST				(Field4)    
  ,WS.WorkStateProvince											-- WORK_STATE					(Field4)
@@ -2946,6 +2925,159 @@ WHERE Emp.mapJobID = @intJobID
 Set @varLogMsg = @varLogMsg + ' - ' + Cast (@@RowCount As VarChar(10))                                                               
 Exec sp_dp_LogDataProcessorState   @intJobID, @intJobRunLogID, 0, @varStoredProc, @varLogMsg 
 
+--/***************************************************************************************************                                            
+--Notes: 25.	If a leave event is closed, last period denied, with no confirmed RTW date coded, send an ADD (A) row with 
+--			the leave of absence type of USA-Unpaid Leave,the begin and end date would be the end 
+--			date of the last approved period + 1
+--****************************************************************************************************/                                                                    
+--Set @varLogMsg = '25: USA-Unpaid Leave'                                   
+                                                                                           
+                       
+--INSERT INTO DataIOGenericFMLA (                                                                                                
+-- mapJobID,                                                                                                
+-- mapJobRunLogID,                                                                                                
+-- mapDirectionFlag,              
+-- mapSystemID,                                                      
+-- mapClientID,                                                                                               
+-- mapRecordType,                                                                                               
+-- mapActionCode,                                                                                                
+-- mapErrorCode,                                   
+-- KeyField1,    
+-- KeyField2,            
+-- KeyField3,                      
+-- Field1,						-- ADD/CORRECT  (Field1)                      
+-- Field2,						-- EMPLOYEE ID   (Field2)                                                                
+-- Field3,                        -- EMPLOYEE LAST (Field3)     
+-- Field4,						-- EMPLOYEE FIRST   (Field4)           
+-- Field5,						-- WORK_STATE    (Field5)                   
+-- Field6,                        -- LEAVE_ID     (Field6)  
+-- Field7,                        -- LEAVE_TYPE   (Field7) 
+-- Field8,						-- LEAVE OF ABSENCE TYPE  (Field8)     
+-- Field9,                        -- FIRST DAY OF LEAVE   (Field9)                                                  
+-- Field10,                       -- LESTIMATED LAST DATE OF LEAVE (Field10)                                                                                                
+-- Field11,                       -- LAST DAY WORKED   (Field11)                               
+-- Field12,						-- CONFIRMED RTW DATE    (Field12)   
+-- Field13,                       -- STATUS     (Field13)                                                                                                
+-- Field14,                    -- REDUCED HOURS   (Field14) 
+-- Field15,						-- WORK RELATED INDICATOR   (Field15)
+-- Field20,                       -- Leave Change Count (Field20)  
+-- Field29						-- Leave Change Field (Field29)  
+-- )                                                                          
+--SELECT DISTINCT                                       
+--  @intJobID														-- mapJobID                 
+-- ,@intJobRunLogID												-- mapJobRunLogID                        
+-- ,0																-- mapDirectionFlag         
+-- ,@intSystemID													-- mapSystemID                                                                                 
+-- ,@intClientID													-- mapClientID                        
+-- ,'D'															-- mapRecordType       
+-- ,null															-- mapActionCode        
+-- ,NULL															-- mapErrorCode                                                                   
+-- ,CAST(L.EventID as Varchar) + '-' + CAST(L.PeriodID as Varchar)-- KeyField1                                       
+-- ,'USA-Unpaid Leave'											-- KeyField2             
+-- ,'USA-Unpaid Leave'											-- KeyField3                   
+-- ,null															-- ADD/CORRECT					(Field1) Update in Track Changes (use mapActionCode)                                                                                                
+-- ,WS.EmployeeID	-- EMPLOYEE ID					(Field2)                                                                     
+--,EMP.LastName													-- EMPLOYEE LAST				(Field3)
+-- ,EMP.FirstName													-- EMPLOYEE FIRST				(Field4)             
+-- ,WS.WorkStateProvince											-- WORK_STATE					(Field4)
+-- ,L.EventID														-- LEAVE_ID						(Field5)                                                   
+ 
+-- ,CASE
+--	WHEN L.PeriodTypeCode = 'RED' THEN 'R'
+--	WHEN L.PeriodTypeCode = 'FULL' THEN 'C'
+--	WHEN L.PeriodTypeCode = 'INT' THEN '25 Error Out INT'
+--	ELSE '25' 
+-- END				                							-- LEAVE_TYPE					(Field6)                                                                                              
+ 
+-- ,'USA-Unpaid Leave'											-- LEAVE OF ABSENCE TYPE		(Field7)                           
+-- ,( SELECT Convert(VarChar(10),Cast(DateAdd(Day,1,MAX(EndDate)) AS DATETIME),101)                                                                      
+--           FROM DataIOFMLLeave DFML                        
+--           WHERE DFML.mapJobID = EV.mapJobID                 
+--    and DFML.EventID = Ev.EventID                                                                                            
+--           And DFML.CurrentStatus = 'Approved')					-- FIRST DAY OF LEAVE			(Field8)  
+-- ,( SELECT Convert(VarChar(10),Cast(DateAdd(Day,1,MAX(EndDate)) AS DATETIME),101)                                                                      
+--           FROM DataIOFMLLeave DFML                        
+--           WHERE DFML.mapJobID = EV.mapJobID                 
+--    and DFML.EventID = Ev.EventID                                                                                            
+--           And DFML.CurrentStatus = 'Approved')					-- ESTIMATED LAST DATE OF LEAVE	(Field9)                        
+-- ,Convert(VarChar(10),Cast(EV.LastWorkDate AS DATETIME),101)	-- LAST DAY WORKED				(Field10)                    
+-- ,CASE 
+--	WHEN EV.RTWDateTypeCode = 'C'
+--	THEN Convert(VarChar(10),Cast(EV.RTWDate AS DATETIME),101)	                                                                 
+-- END															-- CONFIRMED RTW DATE			(Field11)                                               
+ 
+-- ,CASE 
+-- 	WHEN EV.OpenLeaveIndicatorCode = 'O' THEN 'OPEN'
+-- 	ELSE 'CLOSED' 
+--END																-- STATUS						(Field12)  
+-- ,CASE	
+--	WHEN L.PeriodTypeCode = 'RED' 
+--		THEN  L.HoursPerWeekScheduledOffQuantity    
+-- 	ELSE '0'    
+-- END				           									-- REDUCED HOURS				(Field13)
+ 
+-- ,CASE
+--	WHEN CTLS.LeaveStatus = 'Approved' 
+--	 AND CL.LongDescription like ('%WC%') THEN 'Y'
+--	ELSE 'N'
+-- END															-- WORK RELATED INDICATOR   	(Field14)
+--,0
+--,'25: USA-Unpaid Leave'        
+--FROM DataIOFMLEvent Ev                               
+-- INNER JOIN DataIOFMLEmployee Emp        
+--  On Emp.mapJobID   = Ev.mapJobID                                                 
+--  And  Emp.PartyID   = Ev.EmployeePartyID 
+ 
+-- INNER JOIN #TmpLeaveStatus CTLS                                                                                                
+--  on CTLS.EventID = Ev.EventID      
+--  --AND CTLS.LeaveStatus in ('Denied')                                              
+--  AND CTLS.PeriodID = (SELECT MAX(CTLS2.PeriodID)                                                                                           
+--   FROM #TmpLeaveStatus CTLS2                                                                                     
+--   Where CTLS2.EventID = Ev.EventID                                                                                 
+--    AND CTLS2.LeaveStatus in ('Denied', 'Approved'))  
+ 
+-- INNER JOIN DataIOFMLLeave L       
+--  ON L.mapJobID = Emp.mapJobID                                                       
+--  AND L.EventID = Ev.EventID                                             
+--  AND L.PeriodID = CTLS.PeriodID   
+ 
+-- Inner Join DataIOFMLRefLeaveClassification CL                                                                     
+--  ON CL.mapJobId = Ev.mapJobId                
+--  and cl.mapJobRunLogID = ev.mapJobRunLogID   
+--  AND CL.ClassificationID = L.ClassificationID    
+ 
+-- LEFT JOIN DataIOFMLRefReasonForLeave Rfl                                                                              
+--  ON  Rfl.ID    = Ev.ReasonForLeaveID                                           
+--  AND  Rfl.mapJobID  = @intJobID   
+
+-- INNER JOIN #TmpFullLeave CFLS               
+--  on CFLS.EventID = Ev.EventID                                                                                           
+--  AND CFLS.LeaveStatus in ('Denied', 'Approved')                
+--  AND CFLS.CurrentLeave = 1                                                                                  
+
+-- LEFT Join DataIOTCSDemo TCSDemo
+--	ON Emp.mapJobID = TCSDemo.mapJobId
+--	and emp.mapJobRunLogID = tcsdemo.mapJobRunLogID
+--	AND Emp.TaxPayerID = TCSDemo.EmployeeTaxpayerID 
+
+-- LEFT JOIN #WorkStates WS
+--ON WS.EmployeeTaxpayerID = EMP.TaxPayerID	 
+
+--WHERE Emp.mapJobID = @intJobID
+-- AND Ev.mapJobRunLogID = @intJobRunLogID                                                                   
+-- AND ISNULL(Emp.TaxPayerID,'') != ''                                 
+-- AND Ev.OpenLeaveIndicatorCode = 'C'    
+-- AND EV.RTWDate Is  Null  
+-- AND RFL.shortDescription not in ('NEWBORN/MOTHER','PREGNANCY-RELATED')                                                                          
+-- AND L.PeriodTypeCode not in ('INT')                                          
+-- AND Exists (Select *                                               
+--    From #TmpLeaveStatus ETLS     
+--    Where ETLS.EventID = L.EventID                
+--    AND ETLS.LeaveStatus in ('Approved'))                      
+         
+--Set @varLogMsg = @varLogMsg + ' - ' + Cast (@@RowCount As VarChar(10))                                         
+--Exec sp_dp_LogDataProcessorState   @intJobID, @intJobRunLogID, 0, @varStoredProc, @varLogMsg
+
 /***************************************************************************************************                                            
 Notes: 25.	If a leave event is closed, last period denied, with no confirmed RTW date coded, send an ADD (A) row with 
 			the leave of absence type of USA-Unpaid Leave,the begin and end date would be the end 
@@ -2974,7 +3106,7 @@ INSERT INTO DataIOGenericFMLA (
  Field6,                        -- LEAVE_ID     (Field6)  
  Field7,                        -- LEAVE_TYPE   (Field7) 
  Field8,                    -- LEAVE OF ABSENCE TYPE  (Field8)     
- Field9,                        -- FIRST DAY OF LEAVE   (Field9)                                                                                                
+ Field9,                        -- FIRST DAY OF LEAVE   (Field9)                                                  
  Field10,                       -- LESTIMATED LAST DATE OF LEAVE (Field10)                                                                                                
  Field11,                       -- LAST DAY WORKED   (Field11)                               
  Field12,						-- CONFIRMED RTW DATE    (Field12)   
@@ -3095,9 +3227,10 @@ WHERE Emp.mapJobID = @intJobID
  AND ISNULL(Emp.TaxPayerID,'') != ''                                 
  AND Ev.OpenLeaveIndicatorCode = 'C'    
  AND Ev.RTWDateTypeCode != 'C'                                                                                 
- AND EV.RTWDate Is  Null  
+ AND EV.RTWDate Is Null  
  AND CTLS.LeaveStatus = 'DENIED'                                                                           
- AND L.PeriodTypeCode not in ('INT')                                          
+ AND L.PeriodTypeCode not in ('INT') 
+ AND RFL.shortDescription not in ('NEWBORN/MOTHER','PREGNANCY-RELATED') -- added 05/22                                         
  AND Exists (Select *                                               
     From #TmpLeaveStatus ETLS     
     Where ETLS.EventID = L.EventID                
@@ -3152,7 +3285,7 @@ SELECT DISTINCT
  ,0																-- mapDirectionFlag                                                                 
  ,@intSystemID													-- mapSystemID                        
  ,@intClientID													-- mapClientID                        
- ,'D'															-- mapRecordType                                                                                                  
+ ,'D'															-- mapRecordType                                                                                          
  ,NULL															-- mapActionCode   
  ,NULL															-- mapErrorCode                                                                                  
  ,CAST(L.EventID as Varchar) + '-' +  CAST(L.PeriodID as Varchar)-- KeyField1                              
@@ -3225,7 +3358,7 @@ FROM DataIOFMLEvent Ev
 
  Inner Join DataIOFMLRefLeaveClassification CL                                                                              
 	ON CL.mapJobId = L.mapJobID       
-	AND cl.mapJobRunLogID = L.mapJobRunLogID                                          
+	AND cl.mapJobRunLogID = L.mapJobRunLogID                   
 	AND CL.ClassificationID = L.ClassificationID
 
  LEFT JOIN DataIOTCSDemo TCSDemo
@@ -3241,9 +3374,9 @@ WHERE ev.mapJobID = @intJobID
 	AND ISNULL(Emp.TaxPayerID,'') != ''        
 	AND CTLS.LeaveStatus in ('Denied')
 	AND  L.PeriodTypeCode not in ('INT')  
-	--AND EV.OpenLeaveIndicatorCode = 'C'                                                                               
-	AND RTWDate is not NULL
-	AND RTWDateTypeCode = 'C' 
+	AND EV.OpenLeaveIndicatorCode = 'C'                                                                               
+	AND RTWDate is NULL
+	--AND RTWDateTypeCode = 'C' 
 		AND Not Exists (Select *          
 		From #TmpLeaveStatus ETLS                                                                                                    
 		Where ETLS.EventID = L.EventID)        
@@ -3285,7 +3418,7 @@ INSERT INTO DataIOGenericFMLA (
  Field9,   -- FIRST DAY OF LEAVE   (Field9)                                                  
  Field10,         -- LESTIMATED LAST DATE OF LEAVE (Field10)                                                                                                
  Field11,                       -- LAST DAY WORKED   (Field11)      
- Field12,						-- CONFIRMED RTW DATE    (Field12)                                   
+ Field12,						-- CONFIRMED RTW DATE    (Field12)                                
  Field13,             -- STATUS     (Field13)                  
  Field14,                       -- REDUCED HOURS   (Field14) 
  Field15,          -- WORK RELATED INDICATOR   (Field15)
@@ -3346,7 +3479,7 @@ FROM DataIOFMLEvent Ev
  INNER JOIN DataIOFMLEmployee Emp                
 	ON Emp.mapJobID   = Ev.mapJobID      
 	AND emp.mapJobRunLogID = ev.mapJobRunLogID                                                                           
-	And  Emp.PartyID   = Ev.EmployeePartyID                                                              
+	And  Emp.PartyID   = Ev.EmployeePartyID          
  
  LEFT JOIN DataIOFMLRefReasonForLeave RFL    
 	ON  RFL.ID    = Ev.ReasonForLeaveID                  
@@ -3386,9 +3519,9 @@ WHERE ev.mapJobID = @intJobID
 	AND ISNULL(Emp.TaxPayerID,'') != ''    
 	AND CTLS.LeaveStatus in ('CANCELLED')
 	AND  L.PeriodTypeCode not in ('INT')  
-	--AND EV.OpenLeaveIndicatorCode = 'C'                 
+	AND EV.OpenLeaveIndicatorCode = 'C'                 
 	AND RTWDate is not NULL
-	AND RTWDateTypeCode = 'C'                                                    
+	--AND RTWDateTypeCode = 'C'                                                    
 	AND Not Exists (Select *          
 		From #TmpLeaveStatus ETLS                              
 		Where ETLS.EventID = L.EventID)                                                                                     

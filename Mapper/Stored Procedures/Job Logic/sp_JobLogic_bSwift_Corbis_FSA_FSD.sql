@@ -1,4 +1,4 @@
-Create Procedure stage.sp_JobLogic_bSwift_Corbis_FSA_FSD (      
+Create Procedure [dbo].[sp_JobLogic_bSwift_Corbis_FSA_FSD] (      
  @intClientID  as int,      
  @intJobID   as int,    
  @intSystemID as int,      
@@ -165,3 +165,6 @@ End
     
     
 
+go
+dba.stagetodbo
+go

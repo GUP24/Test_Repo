@@ -1,4 +1,4 @@
-CREATE PROCEDURE [STAGE].[sp_BATL_TrackChange_Standard]
+CREATE PROCEDURE stage.sp_BATL_TrackChange_Standard
 (
 	@intClientID		as int,
 	@intJobID			as int,
@@ -303,8 +303,8 @@ BEGIN
 		Flag the New/Termed/Changed/ChangedTermed Records
 	**********************************************************/
 
-	IF (@intArchiveLoadLogID<>-1 AND NOT EXISTS(Select TOP 1 * FROM mapJobsLog WHERE mapFileLoadLogID= @intArchiveLoadLogID AND mapJobsId =@intJobID ) )
-		RAISERROR('The RestoreArchiveFromLoadLogId is invalid!',16,1)
+--	IF (@intArchiveLoadLogID<>-1 AND NOT EXISTS(Select TOP 1 * FROM mapJobsLog WHERE mapFileLoadLogID= @intArchiveLoadLogID AND mapJobsId =@intJobID ) )
+--		RAISERROR('The RestoreArchiveFromLoadLogId is invalid!',16,1)
 
 	SET @varSQLDel = 'DELETE FROM ' + @varArchiveTableName + ' WHERE mapJobId=' + CAST(@intJobID as varchar) + ' AND mapDirectionFlag=' + CAST(@mapDirectionFlag as varchar)
 
@@ -609,8 +609,7 @@ IF @@TRANCOUNT >0 COMMIT TRANSACTION
 
 END
 
-GO
 
-EXEC DBA.StageToDBO
-
-GO
+go
+dba.stagetodbo
+go

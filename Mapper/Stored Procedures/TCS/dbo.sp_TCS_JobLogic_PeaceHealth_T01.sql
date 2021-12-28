@@ -142,7 +142,7 @@ As Begin
 							AND g1.field43 = g.field43
 							AND g1.field44 = g.field44
 							AND g1.field47 = '2'
-			where g.mapjobid = 6639
+			where g.mapjobid = @intJobID
 			and g.field47 = '1'
 			and g.field46 IS NOT NULL
 
@@ -257,6 +257,7 @@ As Begin
 		Where MapJobID = @intJobID
 		AND   C.Field1 <> 'Partner Case Id'
 		AND   C.Field43 IS NULL
+		AND   C.Field39 NOT IN ('000998', '998')   -- PeaceHealth only
 
 	Set @varLogMsg = @varLogMsg + ' - ' + Cast (@@RowCount As VarChar)
 	Exec sp_dp_LogDataProcessorState @intJobID, @intJobRunLogID, 0, @varStoredProc, @varLogMsg 
@@ -314,6 +315,7 @@ As Begin
 		Where MapJobID = @intJobID
 			And   C.Field1 <> 'Partner Case Id'
 			AND   C.Field43 IS NOT NULL
+			AND   C.Field39 NOT IN ('000998', '998')   -- PeaceHealth only
 --			AND   C.Field46 = '2'
 
 	Set @varLogMsg = @varLogMsg + ' - ' + Cast (@@RowCount As VarChar)
@@ -325,7 +327,7 @@ As Begin
 	Set @varLogMsg = 'Update Demo record - Run 1'
 
 	UPDATE c
-	SET SickPayHours = Right(Replace('000000' + (Field25),'.',''),6)
+	SET SickPayHours = Right(Replace('000000' + (cast(cast(g.Field25 as decimal(6,2)) as varchar(10))),'.',''),6)
 	FROM DataIOTCSDemo c
 		     INNER JOIN DataIOGeneric_1 g 
 					ON  g.mapJobID = c.mapJobID
@@ -449,6 +451,7 @@ As Begin
 	Where MapJobID = @intJobID
 		And   C.Field1 <> 'Partner Case Id'
 		AND   C.Field43 IS NULL
+		AND   C.Field39 NOT IN ('000998', '998')   -- PeaceHealth only
 
 
 	Set @varLogMsg = @varLogMsg + ' - ' + Cast (@@RowCount As VarChar)
@@ -527,6 +530,7 @@ As Begin
 		Where MapJobID = @intJobID
 			And   C.Field1 <> 'Partner Case Id'
 			AND   C.Field43 IS NULL
+			AND   C.Field39 NOT IN ('000998', '998')  -- PeaceHealth only
 
 		Set @varLogMsg = @varLogMsg + ' - ' + Cast (@@RowCount As VarChar)
 		Exec sp_dp_LogDataProcessorState @intJobID, @intJobRunLogID, 0, @varStoredProc, @varLogMsg 
@@ -548,6 +552,25 @@ As Begin
 					ON	j.mapJobID = c.mapJobID
 					ANd j.mapJobDataConfigDetailID = 256
 					AND j.Field1 = g.Field2
+	where c.mapJobID = @intJobID
+
+	UPDATE c
+	SET EmployeeWorkMailStreetAddress3 =
+		CASE 
+			WHEN g.Field7 = '#N/A' THEN NULL 
+			WHEN g.Field7 IS NULL THEN NULL
+			ELSE g.Field7
+		END
+	FROM DataIOTCSFMLA2 c
+		     INNER JOIN DataIOGeneric g 
+					ON	g.mapJobID = c.mapJobID
+					AND g.mapClientID = c.mapClientID
+					AND g.Field5 = c.EmployeeID
+		     INNER JOIN DataIOTCSDemo d
+					ON	d.mapJobID = c.mapJobID
+					AND d.mapClientID = c.mapClientID
+					AND d.EmployeeID = c.EmployeeID
+					AND d.WorkStateProvince = 'WA'
 	where c.mapJobID = @intJobID
 
 	Set @varLogMsg = @varLogMsg + ' - ' + Cast (@@RowCount As VarChar)

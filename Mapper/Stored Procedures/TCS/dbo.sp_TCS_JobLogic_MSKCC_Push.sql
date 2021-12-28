@@ -90,6 +90,138 @@ Begin
 		Set @varLogMsg = @varLogMsg + ' - ' + @sRunDate
 		Exec sp_dp_LogDataProcessorState @intJobID, @intJobRunLogID, 0, @varStoredProc, @varLogMsg
 
+		/******************************************************************
+		 Build Reason For Leave table
+		*******************************************************************/
+		Set @varLogMsg = 'Build Reason For Leave table'
+
+		Declare @TmpReasonForLeave Table (Id Int, ShortDescription VarChar (255))
+
+		Insert Into @TmpReasonForLeave
+		Select 14042, 'ADA' Union All
+		Select 9845, 'ADOPTION' Union All
+		Select 9875, 'BEREAVEMENT' Union All
+		Select 9870, 'BLOOD DONOR' Union All
+		Select 9847, 'BONE MARROW DONATION' Union All
+		Select 9837, 'CHILD HEALTH' Union All
+		Select 9826, 'CHILD NSHC' Union All
+		Select 9872, 'CIVIL UNION PARTNER' Union All
+		Select 8995, 'DOMESTIC PART-CORP' Union All
+		Select 9874, 'DOMESTIC PART-STATE' Union All
+		Select 9873, 'DOMESTIC PARTNER' Union All
+		Select 9862, 'DOMESTIC VIOLENCE' Union All
+		Select 9864, 'DRUGS/ALCOHOL PROG' Union All
+		Select 9836, 'EE HEALTH' Union All
+		Select 12117, 'EMERGENCY EVACUATION' Union All
+		Select 9869, 'EMERGENCY RESPONSE' Union All
+		Select 9851, 'EXTENDED PERSONAL' Union All
+		Select 9501, 'FAMILY MILITARY' Union All
+		Select 9846, 'FOSTER CARE' Union All
+		Select 9844, 'GRANDCHILD HEALTH' Union All
+		Select 9840, 'GRANDPARENT HEALTH' Union All
+		Select 9842, 'GRPARENT IN LAW HLTH' Union All
+		Select 9849, 'JURY DUTY' Union All
+		Select 10488, 'MATERNITY' Union All
+		Select 9784, 'MILITARY' Union All
+		Select 9876, 'MILITARY CAREGIVER' Union All
+		Select 9865, 'NEWBORN RELATIVE' Union All
+		Select 9860, 'NEWBORN/MOTHER' Union All
+		Select 14062, 'NEWBORN/PATERNITY' Union All
+		Select 10763, 'ORGAN DONOR' Union All
+		Select 8188, 'OTHER' Union All
+		Select 14784, 'PAID LEAVE' Union All
+		Select 9838, 'PARENT HEALTH' Union All
+		Select 9839, 'PARENT IN LAW HEALTH' Union All
+		Select 9866, 'PREGNANCY-RELATED' Union All
+		Select 9857, 'PROF APPT-CHILD' Union All
+		Select 9859, 'PROF APPT-PAR IN LAW' Union All
+		Select 9858, 'PROF APPT-PARENT' Union All
+		Select 9861, 'PROF APPT-SPOUSE' Union All
+		Select 9871, 'PUBLIC HEALTH' Union All
+		Select 9843, 'RELATIVE HEALTH' Union All
+		Select 9850, 'SABBATICAL' Union All
+		Select 9863, 'SCHOOL DISCIPLINE' Union All
+		Select 9856, 'SCHOOL FUNCTION' Union All
+		Select 9877, 'SIBLING HEALTH' Union All
+		Select 9841, 'SPOUSE HEALTH' Union All
+		Select 9852, 'ST WELLNS - CHILD' Union All
+		Select 9855, 'ST WELLNS - ELDER' Union All
+		Select 9853, 'ST WELLNS - PARENT' Union All
+		Select 9854, 'ST WELLNS - SPOUSE' Union All
+		Select 10764, 'ST WELLNS-PRT INLAW' Union All
+		Select 14063, 'VETERAN''S DAY' Union All
+		Select 14043, 'VETERN''S APPT' Union All
+		Select 9868, 'VICTIM OF CRIME' Union All
+		Select 9848, 'VICTIM OF VIOLENCE' Union All
+		Select 14061, 'VOLTR FIREFIGHTER' Union All
+		Select 16032, 'PANDEMIC' Union All
+		Select 9867, 'WITNESS'
+
+		Set @varLogMsg = @varLogMsg + ' - ' + Cast (@@RowCount As VarChar(10))
+		Exec sp_dp_LogDataProcessorState   @intJobID, @intJobRunLogID, 0, @varStoredProc, @varLogMsg
+
+		/******************************************************************
+		 Build Protection Status table
+		*******************************************************************/
+		Set @varLogMsg = 'Build Protection Status table'
+
+		Declare @TmpRefProtectionStatusReason Table (ID Int, ShortDescription Varchar (255))
+
+		Insert Into @TmpRefProtectionStatusReason
+		Select 214835, 'Bonding Timeframe Expired' Union All
+		Select 210237, 'CERT INCOMPLETE' Union All
+		Select 210238, 'CERT NOT RECEIVED' Union All
+		Select 315003, 'Certification Grace' Union All
+		Select 115075, 'Change in Circumstances' Union All
+		Select 214834, 'Change in Circumstances' Union All
+		Select 610231, 'COMPANY POLICY' Union All
+		Select 615004, 'Concurrent Leave' Union All
+		Select 210239, 'Condition Not Qualify' Union All
+		Select 410232, 'EMPLOYEE REQUEST' Union All
+		Select 214833, 'EMPLOYER MANDATED' Union All
+		Select 210240, 'EMPLOYER REQUEST' Union All
+		Select 310228, 'EMPLOYER REQUEST' Union All
+		Select 610228, 'Employer Request' Union All
+		Select 214832, 'Family Relationship Not Qualifying' Union All
+		Select 610230, 'IMPROPER DESIGNATION' Union All
+		Select 210188, 'INELIGIBLE' Union All
+		Select 214836, 'Leave Schedule Not Permitted' Union All
+		Select 309783, 'LTD' Union All
+		Select 410233, 'No Intermittent Time' Union All
+		Select 210242, 'NOT CONCURRENT' Union All
+		Select 615005, 'Not Scheduled' Union All
+		Select 210241, 'NOTICE REQUIREMENT' Union All
+		Select 208188, 'OTHER' Union All
+		Select 108188, 'OTHER' Union All
+		Select 308188, 'OTHER' Union All
+		Select 608188, 'OTHER' Union All
+		Select 408188, 'OTHER' Union All
+		Select 615006, 'Overtime' Union All
+		Select 310226, 'PAID FAMILY LEAVE' Union All
+		Select 310229, 'PROCESS APPROVAL' Union All
+		Select 210235, 'REASON NOT QUALIFY' Union All
+		Select 310227, 'RECD DOCUMENTATION' Union All
+		Select 509793, 'SET UP IN ERROR' Union All
+		Select 309782, 'STD' Union All
+		Select 310176, 'TAKEOVER LEAVE' Union All
+		Select 210236, 'TIME EXHAUSTED' Union All
+		Select 110982, 'TRANSLATION' Union All
+		Select 110248, 'WAITING-1ST ABSENCE' Union All
+		Select 110244, 'WAITING-2ND OPINION' Union All
+		Select 110245, 'WAITING-3RD OPINION' Union All
+		Select 110247, 'Waiting - Additional Info' Union All
+		Select 110237, 'Incomplete Cert' Union All
+		Select 110851, 'Waiting - Cert Remin' Union All
+		Select 110243, 'Waiting - Certificat' Union All
+		Select 115007, 'Waiting â€“ Eligibility Information' Union All
+		Select 110246, 'Medical Review' Union All
+		Select 115008, 'Waiting - STD Claim' Union All
+		Select 115009, 'Waiting - WC Decisio' Union All
+		Select 410234, 'WC NO LOST TIME' Union All
+		Select 309471, 'WC'
+
+		Set @varLogMsg = @varLogMsg + ' - ' + Cast (@@RowCount As VarChar(10))
+		Exec sp_dp_LogDataProcessorState   @intJobID, @intJobRunLogID, 0, @varStoredProc, @varLogMsg
 
 		/******************************************************************
 		 Build Linked Claims
@@ -198,6 +330,7 @@ Begin
 				When 'MSK Paid Parental' Then 'MSK Paid Parental'
 				When 'MSK Paid Parental Part Time' Then 'MSK Paid Parental'
 				When 'MSK Parental Leave for Research Scholars and Research Fellows Only' Then 'MSK Paid Parental'
+				When 'GME Paid Parental Leave' Then 'GME'
 				When 'NEW JERSEY ANTI-DISCRIMINATION' Then 'Other' --LPT.LongDescription
 				When 'NJ Family Leave Act' Then LPT.LongDescription
 				When 'NY Military Spouses Leave Law' Then 'Other' --LPT.LongDescription
@@ -206,7 +339,7 @@ Begin
 				Else 'FMLA'
 			End As LongDescription,
 			LPPS.ProtectionStatusDescription,
-			IsNull (Replace (Replace (dbo.mapProperCase (IsNull (REF.[LeaveStatusReason],IsNull (STRSN.ShortDescription,LR.ProtectionStatusReason))),'Wc','WC'),'Std','STD'),'') as StatusReason,
+			IsNull (Replace (Replace (dbo.mapProperCase (IsNull (REF.[LeaveStatusReason],STRSN.ShortDescription)),'Wc','WC'),'Std','STD'),'') as StatusReason,
 			ROW_NUMBER() OVER (PARTITION BY LPPS.EventID, LPPS.PeriodID ORDER BY REF.[Priority]) AS Priority
 		Into #TmpProtections
 		From DataIOFMLLeaveProtectionStatus LPPS
@@ -215,24 +348,27 @@ Begin
 			And L.EventID = LPPS.EventID
 			And L.PeriodID = LPPS.PeriodID
 			And L.mapErrorCode Is Null
+		Inner Join DataIOFMLEvent Ev
+			On	Ev.mapJobId = LPPS.mapJobId
+			And Ev.EventID = LPPS.EventID
 		Inner Join DataIOFMLRefLeaveProtectionType LPT
 			On	L.mapJobId = LPT.mapJobId
 			And LPPS.ProtectionTypeID = LPT.ProtectionTypeID
-		Left  Join DataIOFMLRefProtectionStatusReason STRSN
+		Left  Join @TmpRefProtectionStatusReason STRSN
 			On	LPPS.ProtectionStatusReasonID = STRSN.ID
-			And	STRSN.mapJobID = LPPS.mapJobID
 		Left Join FMLOCIRefLeaveStatusReason REF
 			On	L.CurrentStatus= REF.LeaveStatus
 			And	STRSN.ShortDescription = REF.LeaveStatusReason
-		Left Join carMSKCCLeaveReasons LR
-			On LR.EventId = LPPS.EventId
-			And LR.PeriodId = LPPS.PeriodId
-			And LPPS.ProtectionStatusDescription In ('APPROVED','APPROVED-Non Count','Pending')
+		Left Outer Join @TmpReasonForLeave RSN
+			On	RSN.ID = Ev.ReasonForLeaveID
+--			And	RSN.mapJobID = Ev.mapJobId
 		Where	LPPS.mapJobID = @intJobID 
 			And LPT.LongDescription  <> 'NY State DBL/PFL Combined'
 			And Not (LPT.LongDescription = 'MSK Medical Leave' And LPPS.ProtectionStatusDescription = 'Denied' And L.PeriodTypeCode = 'INT')
 			And Not (LPT.LongDescription = 'FMLA MILITARY CAREGIVER' And LPPS.ProtectionStatusDescription In ('Denied','Cancelled','Cancelled-Error'))
-			And IsNull (Replace (Replace (dbo.mapProperCase (IsNull (REF.[LeaveStatusReason],IsNull (STRSN.ShortDescription,LR.ProtectionStatusReason))),'Wc','WC'),'Std','STD'),'') Not In ('Set Up In Erro','Set Up In Error')
+			And IsNull (Replace (Replace (dbo.mapProperCase (IsNull (REF.[LeaveStatusReason],STRSN.ShortDescription)),'Wc','WC'),'Std','STD'),'') Not In ('Set Up In Erro','Set Up In Error')
+			And Not (	 RSN.ShortDescription = 'Pregnancy-Related'
+					 And LPT.LongDescription In ('MSK Paid Parental Part Time','MSK Parental Leave for Research Scholars and Research Fellows Only','MSK Paid Parental'))
 
 		Set @varLogMsg = @varLogMsg + ' - ' + Cast (@@RowCount As VarChar(10))
 
@@ -270,11 +406,13 @@ Begin
 									When 'Received Documentati' Then 'Received Documentation'
 									When 'Set Up In Erro' Then 'Set Up In Error'
 									When 'STD' Then 'STD Status'
+									When 'Waiting - Additional' Then 'Waiting Additional Info'
 									When 'Waiting - Cert Remin' Then 'Certification Reminder'
 									When 'Waiting - Certificat' Then 'Certification Reminder'
+									When 'Waiting - Eligibilit' Then 'Waiting Eligibility'
 									When 'Waiting - WC Decisio' Then 'Waiting - WC Decision'
-									When 'Waiting- 1St Absenc' Then 'Waiting – 1st absence'
-									When 'Waiting-1St Absence' Then 'Waiting – 1st absence'
+									When 'Waiting- 1St Absenc' Then 'Waiting â€“ 1st absence'
+									When 'Waiting-1St Absence' Then 'Waiting â€“ 1st absence'
 									When 'Worker''Scomp' Then 'WC'
 									Else StatusReason
 								End
@@ -292,6 +430,26 @@ Begin
 		Create Index TmpIdx On #TmpProtections (EventId Asc, PeriodId Asc)
 
 		Exec sp_dp_LogDataProcessorState @intJobID, @intJobRunLogID, 0, @varStoredProc, @varLogMsg
+
+		/******************************************************************
+		 Build List of Leaves Sent In Current Year
+		*******************************************************************/
+		Set @varLogMsg = 'Build List of Leaves Sent In Current Year'
+
+		Select
+			Left (KeyField1,8) As EventId
+		Into #TmpReportedDate
+		From ArchiveDataIOGenericFMLAHistory
+		Where mapJobID = @intJobID
+			And mapRecordType = 'DT'
+			And mapDirectionFlag = 0
+			And mapErrorCode Is Null
+			And Year (mapArchiveBeginDate) = Year (@runDate)
+		Group By Left (KeyField1,8)
+
+		Set @varLogMsg = @varLogMsg + ' - ' + Cast (@@RowCount As VarChar(10))
+		Exec sp_dp_LogDataProcessorState   @intJobID, @intJobRunLogID, 0, @varStoredProc, @varLogMsg
+
 		/******************************************************************
 		 Write Detail Rcords
 		*******************************************************************/
@@ -334,7 +492,10 @@ Begin
 			Field51,
 			Field52,
 			Field53,
-			Field54)
+			Field54,
+			Field55,
+			Field22,
+			Field23)
 		Select Distinct
 			@intJobID,																															-- mapJobID
 			@intJobRunLogID,																													-- mapJobRunLogID
@@ -364,7 +525,7 @@ Begin
 			Cast (Lv.EventId As VarChar) + '-' + Cast (Lv.PeriodId As Varchar),																	-- Leave Nbr & Period/Claim Nbr
 			Case TCS.EarningTypeCode When 'S' Then 'Exempt' Else 'Non-Exempt' End,																-- FLSA (Exempt or Non-Exempt)
 			Stuff ((Select Distinct
-						',' + Prot2.LongDescription
+						',' + RTrim (Prot2.LongDescription)
 					From #TmpProtections Prot2
 					Where	Prot2.EventID = LV.EventID
 						And Prot2.PeriodID  =LV.PeriodID             
@@ -374,7 +535,8 @@ Begin
 			Replace (dbo.mapProperCase (RSN.ShortDescription),'Ee ','EE ') As 'A',																-- Leave Reason
 			Case
 				When Prot.ProtectionStatusDescription = 'Denied' And Prot.StatusReason = '' Then 'Ineligible'
-				Else  Replace (Replace(Prot.StatusReason,'CERT ','Certification '),'Certification Reminder','Certification Not Received')
+--				Else  Replace (Replace(Prot.StatusReason,'CERT ','Certification '),'Certification Reminder','Certification Not Received')
+				Else  Replace(Prot.StatusReason,'CERT ','Certification ')
 			End,																																-- Leave Status Reason
 			Case Lv.PeriodTypeCode
 				When 'INT'Then 'Intermittent' 
@@ -409,7 +571,49 @@ Begin
 			R8.ElectronicAddressText,																											-- Report 2 Grouping
 			Null,--			R8.ManagerElectronicAddressText,																					-- Report 3 Email
 			R8.DivisionName,																													-- Report 3 Grouping
-			R8.DepartmentDescriptionText
+			R8.DepartmentDescriptionText,
+			Case
+				When R8.ElectronicAddressText In ('mccormi1@mskcc.org','beguea@mskcc.org') Then 'Y'
+				When R8.DepartmentDescriptionText In ('Nursing') Then 'Y'
+				When R8.DivisionName In ('Allied RN Management',
+										'Ancillary Direct Care',
+										'Case Management',
+										'Central Processing',
+										'Clinical Fitness Specialist',
+										'Clinical Nurse I',
+										'Clinical Nurse II',
+										'Clinical Nurse III',
+										'Clinical Nurse IV',
+										'Clinical Nurse Specialist',
+										'Clinical Trials Nurse',
+										'Education',
+										'Fertility Nurse Specialist',
+										'Infection Ctl Pract',
+										'Nurse Anesthetist',
+										'Nurse Coordinator, EHS',
+										'Nurse Practitioner',
+										'Nursing Clinical Assistant Program',
+										'Nursing Fellow',
+										'Nursing Informatics',
+										'Nursing Per Diem',
+										'Nursing Professional Development',
+										'Nursing Support',
+										'Nursing Support Management',
+										'Per Diem Nursing Advanced Degree',
+										'Per Diem Nursing Support',
+										'Quality Management Nursing',
+										'RN Management',
+										'RN Non Direct Care') Then 'Y'
+				Else 'N'
+			End,
+			Case Ev.OpenLeaveIndicatorCode
+				When 'O' Then 'Open'
+				Else 'Closed'
+			End,																																	-- Leave Status
+			Case
+				When RSN.ShortDescription Like '%Health' And RSN.ShortDescription <> 'PUBLIC HEALTH' And Ev.LeaveDescription = 'Coronavirus' Then Ev.LeaveDescription
+				When RSN.ShortDescription = 'Pandemic' Then Ev.LeaveDescription
+			End																																		-- Pandemic Leave Reason
 		From DataIOFMLLeave Lv
 		Inner Join DataIOFMLEvent Ev
 			On	Ev.mapJobId= Lv.mapJobId
@@ -430,9 +634,9 @@ Begin
 		Left Outer Join DataIOFMLRefLeaveClassification CL
 			On	CL.mapJobId = Ev.mapJobId
 			And CL.ClassificationID = Lv.ClassificationID
-		Left Outer Join DataIOFMLRefReasonForLeave RSN
+		Left Outer Join @TmpReasonForLeave RSN
 			On	RSN.ID = Ev.ReasonForLeaveID
-			And	RSN.mapJobID = Ev.mapJobId
+--			And	RSN.mapJobID = Ev.mapJobId
 		Left Outer Join #TmpClaims STD
 			On	STD.EventId = Lv.EventId
 			And	STD.PeriodId = Lv.PeriodId
@@ -441,7 +645,12 @@ Begin
 			And	CS.ClaimId = STD.ClaimId
 			And Convert(VarChar, CS.BeginRowDate,112)<= @srundate
 			And Convert(VarChar, CS.EndRowDate,112)>= @srundate
-			And CS.BeginRowDate = (Select Max (CS2.BeginRowDate) From DataIOClaimStatus CS2	Where CS2.ClaimId = STD.ClaimId And	CS2.mapJobId = Ev.mapJobID And Convert(VarChar, CS2.BeginRowDate,112)<= @srundate And Convert(VarChar, CS2.EndRowDate,112)>= @srundate)
+			And CS.BeginRowDate = (	Select Max (CS2.BeginRowDate)
+									From DataIOClaimStatus CS2
+									Where CS2.ClaimId = STD.ClaimId
+										And	CS2.mapJobId = Ev.mapJobID
+										And Convert(VarChar, CS2.BeginRowDate,112)<= @srundate
+										And Convert(VarChar, CS2.EndRowDate,112)>= @srundate)
 		Left Join carOCIBASClaimStatusMapping M                                                                
 			On	M.BASEventCode = CS.ClaimStatusEventCode                                                                
 			And	M.BASTypeCode = CS.ClaimStatusTypeCode                                                                
@@ -451,7 +660,7 @@ Begin
 			And	IA.EventId = Lv.EventId
 			And IA.PeriodID = Lv.PeriodID
 			And Lv.PeriodTypeCode = 'Int'
-		Left Join dwmapRecord8 R8
+		Inner Join dwmapRecord8 R8
 			On	R8.mapJobId = Lv.mapJobId
 			And R8.EmployeeIdentifier = Ind.EmployeeID
 		Left Outer Join DataIOClaimantInfo CLI   
@@ -460,16 +669,20 @@ Begin
 		Inner Join #TmpProtections Prot
 			On	Prot.EventId = Lv.EventId
 			And Prot.PeriodID = Lv.PeriodID		
+		Left Join #TmpReportedDate RD
+			On RD.EventId = Lv.EventId
 		Where Lv.mapjobid = @intJobID 
 			And Cast (Lv.BeginDate As DateTime) >= '2017/09/11' 
-			And (  (    Year (Lv.BeginDate) >= Year (@RunDate)
-					 or Ev.OpenLeaveIndicatorCode = 'O')
-				or Year (@RunDate) = 2018)
+			And (    Year (Lv.BeginDate) >= Year (@RunDate)
+				 or Ev.OpenLeaveIndicatorCode = 'O'
+				 or RD.EventId Is Not Null)
 			And Not (Lv.PeriodTypeCode = 'Int' And IA.HoursAbsentQuantity	= 0.00)
+			And IsNull (Cast (Ind.EmploymentTerminationDate As DateTime),@RunDate) >= @RunDate
 
 		Set @varLogMsg = @varLogMsg + ' - ' + Cast (@@RowCount As VarChar(10))
 		Exec sp_dp_LogDataProcessorState @intJobID, @intJobRunLogID, 0, @varStoredProc, @varLogMsg
 
+/*
 		/******************************************************************
 		Update Fields for FileName
 		*******************************************************************/
@@ -505,11 +718,11 @@ Begin
 
 		Set @varLogMsg = @varLogMsg + ' - ' + Cast (@@RowCount As VarChar(10))
 		Exec sp_dp_LogDataProcessorState @intJobID, @intJobRunLogID, 0, @varStoredProc, @varLogMsg
-
+*/
 		/******************************************************************
-		When a leave has time exhausted – display on a separate row
+		When a leave has time exhausted â€“ display on a separate row
 		*******************************************************************/
-		Set @varLogMsg = 'When a leave has time exhausted – display on a separate row'
+		Set @varLogMsg = 'When a leave has time exhausted â€“ display on a separate row'
 
 		Update D
 			Set Field12 = Null,
@@ -529,9 +742,9 @@ Begin
 		Exec sp_dp_LogDataProcessorState @intJobID, @intJobRunLogID, 0, @varStoredProc, @varLogMsg
 /*
 		/******************************************************************
-		When a claim has Max duration – display on a separate row
+		When a claim has Max duration â€“ display on a separate row
 		*******************************************************************/
-		Set @varLogMsg = 'When a claim has Max duration – display on a separate row'
+		Set @varLogMsg = 'When a claim has Max duration â€“ display on a separate row'
 		Update D
 			Set
 --				Field8 = Null,

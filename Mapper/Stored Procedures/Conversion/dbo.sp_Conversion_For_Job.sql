@@ -1,13 +1,4 @@
-SET QUOTED_IDENTIFIER  OFF    SET ANSI_NULLS  ON 
-GO
-
-/****** Object:  Stored Procedure dbo.sp_Conversion    Script Date: 4/5/2002 10:25:32 AM ******/
-if exists (select * from sysobjects where id = object_id(N'[dbo].[sp_Conversion_For_Job]') and OBJECTPROPERTY(id, N'IsProcedure') = 1)
-drop procedure [dbo].[sp_Conversion_For_Job]
-GO
-
-
-CREATE procedure [dbo].[sp_Conversion_For_Job]
+CREATE procedure  stage.eeMapper.[sp_Conversion_For_Job]
 						(
 						@intJobsID 		int,
 				  		@varTableName 	varchar(255)
@@ -159,8 +150,7 @@ OPEN business_rule_cursor3
 CLOSE  business_rule_cursor3
 DEALLOCATE business_rule_cursor3
 
-GO
 
-SET QUOTED_IDENTIFIER  OFF    SET ANSI_NULLS  ON 
-GO
-
+go
+dba.stagetodbo
+go

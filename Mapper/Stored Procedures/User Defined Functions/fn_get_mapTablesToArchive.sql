@@ -1,5 +1,5 @@
 
-CREATE FUNCTION stage.fn_get_mapTablesToArchive
+CREATE FUNCTION [dbo].[fn_get_mapTablesToArchive]
 (
 	-- Add the parameters for the function here
 	@intJobID int	 

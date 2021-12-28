@@ -22,10 +22,12 @@ History	:
 DECLARE	@varMessage	VARCHAR(255)
 DECLARE	@varSPName	VARCHAR(50)
 DECLARE @vcRegValue VARCHAR(255)
-
+DECLARE @varLogMsg VARCHAR(255)
 DECLARE @dtRunDate DATE
 
 BEGIN TRY
+
+SELECT @varSPName = OBJECT_NAME(@@PROCID)
 
 /******************************************************************
   Get Run Date
@@ -97,6 +99,19 @@ IF (ISNULL(@bitSuppressResults, 0) = 0)
 		,DATEADD(MONTH, DATEDIFF(MONTH, 0, @dtPeriodEndDate), 0) as ReviewBeginDate
 		,DATEADD(DAY, -1, DATEADD(MONTH, DATEDIFF(MONTH, 0, @dtPeriodEndDate) + 1, 0)) as ReviewEndDate
 
+
+	Set @varLogMsg = 'BatchBeginDate: '	+ Convert (VarChar,@dtPeriodBeginDate,106)
+	Exec sp_dp_LogDataProcessorState @intJobID, -1, 0, @varSPName, @varLogMsg
+	Set @varLogMsg = 'BatchEndDate: '	+ Convert (VarChar,@dtPeriodEndDate,106)
+	Exec sp_dp_LogDataProcessorState @intJobID, -1, 0, @varSPName, @varLogMsg
+	Set @varLogMsg = 'Policies: '	+ Convert (VarChar,@vcPolicies,106)
+	Exec sp_dp_LogDataProcessorState @intJobID, -1, 0, @varSPName, @varLogMsg
+	Set @varLogMsg = 'TableName: '	+ Convert (VarChar,@vcTableName,106)
+	Exec sp_dp_LogDataProcessorState @intJobID, -1, 0, @varSPName, @varLogMsg
+	Set @varLogMsg = 'ReviewBeginDate: '	+ Convert (VarChar,DATEADD(MONTH, DATEDIFF(MONTH, 0, @dtPeriodEndDate), 0),106)
+	Exec sp_dp_LogDataProcessorState @intJobID, -1, 0, @varSPName, @varLogMsg
+	Set @varLogMsg = 'ReviewEndDate: '	+ Convert (VarChar,DATEADD(DAY, -1, DATEADD(MONTH, DATEDIFF(MONTH, 0, @dtPeriodEndDate) + 1, 0)),106)
+	Exec sp_dp_LogDataProcessorState @intJobID, -1, 0, @varSPName, @varLogMsg
 
 END TRY
 BEGIN CATCH

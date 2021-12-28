@@ -1,4 +1,4 @@
-Create Procedure stage.sp_ADP_VB_Billing_Job_Logic                                                                                                                    
+Create Procedure [dbo].[sp_ADP_VB_Billing_Job_Logic]                                                                                                                    
       (                                                                                                                    
        @intClientID  as int,                                                                                                                    
        @intJobID  as int,                                                                                                                    

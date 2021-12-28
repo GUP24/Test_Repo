@@ -354,10 +354,39 @@ IF @@ERROR != 0
       
 EXEC sp_dp_LogDataProcessorState @intJobID, @intJobRunLogID, 0, @varSPName, @varLogMsg     
   
+ 
+/*************************************************************************      
+ Update the Product codes for Stanton Optical
+*************************************************************************/      
+SET @varLogMsg = 'Update the Product codes for Stanton Optical'
+      
+Update Benefit
+	Set Benefit.Field7 =	Case Benefit.Field7
+								When '28-062' Then '28-061'
+								When '28-067' Then '28-066'
+								Else Benefit.Field7
+							End
+From DataIOGenericiMax Sponsor
+Inner Join DataIOGenericiMax Cont
+	On Cont.mapJobID = @intJobID
+	And Cont.KeyField1 = Sponsor.KeyField1
+	And Cont.mapRecordType = 'Con'
+Inner Join DataIOGenericiMax Member
+	On Member.mapJobID = @intJobID
+	And Member.KeyField2 = Cont.KeyField3
+	And Member.mapRecordType = 'Mem'
+Inner Join DataIOGenericiMax Benefit
+	On Benefit.mapJobID = @intJobID
+	And Benefit.KeyField1 = Member.KeyField1
+	And Benefit.mapRecordType = 'Ben'
+Where Sponsor.mapJobID = @intJobID
+And Sponsor.mapRecordType = 'Spon'
+And Sponsor.KeyField1 = 'STA508'
+And Benefit.Field7 In ('28-062','28-067')
   
   
-  
-
+Set @varLogMsg = @varLogMsg + ' - ' + cast (@@RowCount As varchar)
+EXEC sp_dp_LogDataProcessorState @intJobID, @intJobRunLogID, 0, @varSPName, @varLogMsg     
   
   
 RETURN  

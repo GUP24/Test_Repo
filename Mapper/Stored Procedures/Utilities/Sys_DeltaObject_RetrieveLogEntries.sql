@@ -1,4 +1,4 @@
-CREATE PROCEDURE stage.[Sys_DeltaObject_RetrieveLogEntries] 
+CREATE PROCEDURE [dbo].[Sys_DeltaObject_RetrieveLogEntries] 
      @DbServer VARCHAR(50)
 	,@DbName VARCHAR(50)
 	,@ObjectTypes VARCHAR(10)
@@ -54,3 +54,6 @@ DROP TABLE #tmpPrevious
 
 END
 
+go
+dba.stagetodbo
+go

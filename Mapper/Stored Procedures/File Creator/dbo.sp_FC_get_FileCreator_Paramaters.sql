@@ -166,7 +166,7 @@ Declare @TmpSP Table (
 		BurstSP VarChar (max))
 
 		Insert Into @TmpSP (BurstSP)
-		Select BurstSP 
+		Select Distinct BurstSP 
 		From mapFileCreator 
 		Where	mapjobsid = @intJobsID 
 			And BurstSP Is Not Null
@@ -185,7 +185,7 @@ Declare @TmpSP Table (
 
 
 if @HasBurst = 1
-	SELECT *
+	SELECT Distinct *
 	FROM #tmpFC
 	ORDER BY FileName,ProcessOrder
 else

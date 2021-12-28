@@ -101,7 +101,7 @@ create table #Notes
 (
 	ReportID int ,
 	RunDate date ,
-	ClaimID int ,
+	ClaimID VarChar (64),
 	NoteCode nvarchar(2) ,
 	NoteDescription nvarchar(35)
 )

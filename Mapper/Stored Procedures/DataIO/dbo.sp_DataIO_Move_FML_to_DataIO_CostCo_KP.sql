@@ -1,4 +1,4 @@
-Create Procedure  [STAGE].sp_DataIO_Move_FML_to_DataIO_CostCo_KP ( 
+Create Procedure  stage.sp_DataIO_Move_FML_to_DataIO_Costco_KP ( 
 	@intClientID int, 
 	@intJobID int, 
 	@intSystemID int, 
@@ -141,6 +141,14 @@ Begin Try
 		LeaveApproverName,
 		LeaveInitiatorName,
 		IntakeCompleteTimestamp,
+		ShortLeaveDescription,
+		LeaveDescription,
+		RTWType,
+		ActualDeliveryDate,
+		CompleteClosedReasonCode,
+		SpecialistFirstName,
+		SpecialistLastName,
+		CoverageType,
 		CreateUserID,
 		UpdateUserID,
 		CreateDate,
@@ -177,6 +185,14 @@ Begin Try
 		EV.LeaveApproverName,
 		EV.LeaveInitiatorName,
 		EV.IntakeCompleteTimestamp,
+		EV.ShortLeaveDescription,
+		EV.LeaveDescription,
+		EV.RTWType,
+		EV.ActualDeliveryDate,
+		EV.CompleteClosedReasonCode,
+		EV.SpecialistFirstName,
+		EV.SpecialistLastName,
+		EV.CoverageType,
 		EV.CreateUserID,
 		EV.UpdateUserID,
 		EV.CreateDate,
@@ -186,7 +202,8 @@ Begin Try
 		And EV.mapJobRunDate = @dtRunDate 
 	--  And @dteRunDate >= Convert (Char(8),Cast (Ev.BeginDate As DateTime),112)
 	--  And @dteRunDate < Convert (Char(8),Cast (Ev.EndDate As DateTime),112)
-		And ISNULL(HistoricIndicatorCode,'N') <> 'Y'
+--		And ISNULL(HistoricIndicatorCode,'N') <> 'Y'
+--		And (ISNULL(HistoricIndicatorCode,'N') <> 'Y' or @intJobID = 5602)
 
 	Set @varLogMsg = @varLogMsg + ' - ' + Cast (@@RowCount As VarChar(10))
 
@@ -252,8 +269,14 @@ Begin Try
 							When 'Approved' Then '6'+ProtectionStatusDescription
 							When 'APPROVED-NON COUNT' Then '5Approved'
 							When 'Pending' Then '4'+ProtectionStatusDescription
+/*
 							When 'Cancelled' Then '3'+ProtectionStatusDescription
 							When 'Denied' Then '2'+ProtectionStatusDescription
+*/
+
+							When 'Denied' Then '3'+ProtectionStatusDescription
+							When 'Cancelled' Then '2'+ProtectionStatusDescription
+
 							When 'Cancelled-Error' Then '1Cancelled'
 							Else '4Pending'
 						End),6,25) As LeaveStatus	
@@ -2088,6 +2111,15 @@ Move BAS data into the DataIOClaimDiagnosis table
 *************************************************************************/ 
 	Set @varLogMsg = 'Move BAS data into the dwMapRecord8 table' 
 
+	Select TaxpayerIdentifier,
+		Max (R.mapDataChangeDate) As mapDataChangeDate
+	Into #dwMapRecord8ArchiveHistory
+	From dwMapRecord8ArchiveHistory R
+	Where R.mapJobId =  @dw8LoadJob
+	Group by TaxpayerIdentifier
+
+	Create index idx1 on #dwMapRecord8ArchiveHistory (TaxpayerIdentifier)
+
 	Insert Into dwMapRecord8 (
 		mapDataChangeDate, 
 		mapJobID, 
@@ -2214,137 +2246,144 @@ Move BAS data into the DataIOClaimDiagnosis table
 		FullTimeEquivalentQuantity, 
 		HighCompensationIndicator,
 		fte) 
-	Select mapDataChangeDate, 
+	Select 
+		R8.mapDataChangeDate, 
 		@intJobID, 
-		mapJobRunLogID, 
+		R8.mapJobRunLogID, 
 		1, 
-		mapSystemID, 
-		mapClientID, 
-		mapRecordType, 
+		R8.mapSystemID, 
+		R8.mapClientID, 
+		R8.mapRecordType, 
 		NULL, 
 		NULL, 
-		CustomerIdentifier, 
-		EmployeeIdentifier, 
-		CompanyCode, 
-		RowBeginDate, 
-		RowBeginTime, 
-		AccountingCode, 
-		AccountingDescriptionText, 
-		AverageMICPEarningsAmount, 
-		BillingPropertyIdentifier, 
-		ChoiceCode, 
-		CommissionIndicator, 
-		ComponentCode, 
-		CostCenterCode, 
-		DepartmentCode, 
-		DepartmentLocationText, 
-		DivisionIdentifier, 
-		DivisionName, 
-		EmployeeTypeCode, 
-		EthnicGroupCode, 
-		FullTimePartTimeCode, 
-		FunctionalAreaDescriptionText, 
-		GradeCode, 
-		GrossBenefitAmount, 
-		HighestEducationLevelCode, 
-		HumanResourcesGeographicLocationCode, 
-		HumanResourcesRepName, 
-		LastIncreaseDate, 
-		LobIdentifier, 
-		LocationCode, 
-		ManagerElectronicAddressText, 
-		ManagerIdentifier, 
-		ManagerName, 
-		ManagerPhoneNumberText, 
-		NetPayableAmount, 
-		OccupationCode, 
-		OrganizationGroupIdentifier, 
-		PayFrequencyCode, 
-		PayGroupIdentifier, 
-		PhoneNumberText, 
-		PayrollEmployeeIdentifier, 
-		PlanCode, 
-		PositionEntryCode, 
-		ProfessionalExperienceDate, 
-		SectorCode, 
-		SubscriberIdentifier, 
-		SupervisorIdentifier, 
-		TaxLocationDescriptionText, 
-		TerminationCode, 
-		TerminationDescriptionText, 
-		WagePeriodIdentifier, 
-		WageRate, 
-		WalkerFunctionalAreaAddress, 
-		WBSCode, 
-		WorkersCompensationLocationCode, 
-		DepartmentDescriptionText, 
-		DivisionCode, 
-		JobCode, 
-		JobDescriptionText, 
-		WarehouseActionCode, 
-		WarehouseCurrentRowIndicator, 
-		WarehouseLoadTimestamp, 
-		AccidentStateCode, 
-		CaseNumberIdentifier, 
-		DiagnosisConditionDescriptionText, 
-		ElectronicAddressText, 
-		FacilityCode, 
-		FaxNumberText, 
-		FirstOfficeVisitDate, 
-		HomePhoneNumberText, 
-		LastHireDate, 
-		LastWorkedDate, 
-		LeaveStartDate, 
-		MedicalCategoryDescriptionText, 
-		MiddleInitialName, 
-		NextTreatmentDate, 
-		ProviderCityName, 
-		ProviderFaxNumberText, 
-		ProviderFirstGivenName, 
-		ProviderLastName, 
-		ProviderMiddleInitialName, 
-		ProviderPhoneNumberText, 
-		ProviderPostalCode, 
-		ProviderStateCode, 
-		SupervisorName, 
-		SupervisorPhoneNumberText, 
-		TaxpayerIdentifier, 
-		TaxpayerTypeCode, 
-		WorkPhoneNumberText, 
-		WorkedHoursQuantity, 
-		AnnualSalaryAmount, 
-		CityName, 
-		EmployeeAdjustedHireDate, 
-		EmployeeBirthDate, 
-		EmployeeGEnderCode, 
-		EmployeeOriginalHireDate, 
-		EmployeeStatusCode, 
-		FirstGivenName, 
-		FirstLineAddress, 
-		LastName, 
-		LastPayIncreaseDate, 
-		MaritalStatusCode, 
-		MedicalPlanCode, 
-		OriginalBenefitDate, 
-		PayRate, 
-		PostalCode, 
-		ProcessLevelCode, 
-		SalaryClassIdentifier, 
-		SecondLineAddress, 
-		StateCode, 
-		STDPlanCode, 
-		STDStartDate, 
-		WorkStateCode, 
-		FICATaxableIdentifier, 
-		FullTimeEquivalentQuantity, 
-		HighCompensationIndicator,
-		fte 
+		R8.CustomerIdentifier, 
+		R8.EmployeeIdentifier, 
+		R8.CompanyCode, 
+		R8.RowBeginDate, 
+		R8.RowBeginTime, 
+		R8.AccountingCode, 
+		R8.AccountingDescriptionText, 
+		R8.AverageMICPEarningsAmount, 
+		R8.BillingPropertyIdentifier, 
+		R8.ChoiceCode, 
+		R8.CommissionIndicator, 
+		R8.ComponentCode, 
+		R8.CostCenterCode, 
+		R8.DepartmentCode, 
+		R8.DepartmentLocationText, 
+		R8.DivisionIdentifier, 
+		R8.DivisionName, 
+		R8.EmployeeTypeCode, 
+		R8.EthnicGroupCode, 
+		R8.FullTimePartTimeCode, 
+		R8.FunctionalAreaDescriptionText, 
+		R8.GradeCode, 
+		R8.GrossBenefitAmount, 
+		R8.HighestEducationLevelCode, 
+		R8.HumanResourcesGeographicLocationCode, 
+		R8.HumanResourcesRepName, 
+		R8.LastIncreaseDate, 
+		R8.LobIdentifier, 
+		R8.LocationCode, 
+		R8.ManagerElectronicAddressText, 
+		R8.ManagerIdentifier, 
+		R8.ManagerName, 
+		R8.ManagerPhoneNumberText, 
+		R8.NetPayableAmount, 
+		R8.OccupationCode, 
+		R8.OrganizationGroupIdentifier, 
+		R8.PayFrequencyCode, 
+		R8.PayGroupIdentifier, 
+		R8.PhoneNumberText, 
+		R8.PayrollEmployeeIdentifier, 
+		R8.PlanCode, 
+		R8.PositionEntryCode, 
+		R8.ProfessionalExperienceDate, 
+		R8.SectorCode, 
+		R8.SubscriberIdentifier, 
+		R8.SupervisorIdentifier, 
+		R8.TaxLocationDescriptionText, 
+		R8.TerminationCode, 
+		R8.TerminationDescriptionText, 
+		R8.WagePeriodIdentifier, 
+		R8.WageRate, 
+		R8.WalkerFunctionalAreaAddress, 
+		R8.WBSCode, 
+		R8.WorkersCompensationLocationCode, 
+		R8.DepartmentDescriptionText, 
+		R8.DivisionCode, 
+		R8.JobCode, 
+		R8.JobDescriptionText, 
+		R8.WarehouseActionCode, 
+		R8.WarehouseCurrentRowIndicator, 
+		R8.WarehouseLoadTimestamp, 
+		R8.AccidentStateCode, 
+		R8.CaseNumberIdentifier, 
+		R8.DiagnosisConditionDescriptionText, 
+		R8.ElectronicAddressText, 
+		R8.FacilityCode, 
+		R8.FaxNumberText, 
+		R8.FirstOfficeVisitDate, 
+		R8.HomePhoneNumberText, 
+		R8.LastHireDate, 
+		R8.LastWorkedDate, 
+		R8.LeaveStartDate, 
+		R8.MedicalCategoryDescriptionText, 
+		R8.MiddleInitialName, 
+		R8.NextTreatmentDate, 
+		R8.ProviderCityName, 
+		R8.ProviderFaxNumberText, 
+		R8.ProviderFirstGivenName, 
+		R8.ProviderLastName, 
+		R8.ProviderMiddleInitialName, 
+		R8.ProviderPhoneNumberText, 
+		R8.ProviderPostalCode, 
+		R8.ProviderStateCode, 
+		R8.SupervisorName, 
+		R8.SupervisorPhoneNumberText, 
+		R8.TaxpayerIdentifier, 
+		R8.TaxpayerTypeCode, 
+		R8.WorkPhoneNumberText, 
+		R8.WorkedHoursQuantity, 
+		R8.AnnualSalaryAmount, 
+		R8.CityName, 
+		R8.EmployeeAdjustedHireDate, 
+		R8.EmployeeBirthDate, 
+		R8.EmployeeGEnderCode, 
+		R8.EmployeeOriginalHireDate, 
+		R8.EmployeeStatusCode, 
+		R8.FirstGivenName, 
+		R8.FirstLineAddress, 
+		R8.LastName, 
+		R8.LastPayIncreaseDate, 
+		R8.MaritalStatusCode, 
+		R8.MedicalPlanCode, 
+		R8.OriginalBenefitDate, 
+		R8.PayRate, 
+		R8.PostalCode, 
+		R8.ProcessLevelCode, 
+		R8.SalaryClassIdentifier, 
+		R8.SecondLineAddress, 
+		R8.StateCode, 
+		R8.STDPlanCode, 
+		R8.STDStartDate, 
+		R8.WorkStateCode, 
+		R8.FICATaxableIdentifier, 
+		R8.FullTimeEquivalentQuantity, 
+		R8.HighCompensationIndicator,
+		R8.fte 
 	From dwMapRecord8ArchiveHistory R8
+		Inner Join DataIOFMLEmployee Emp
+			On	Emp.mapJobID = @intJobID
+			And	Emp.TaxpayerId = R8.TaxpayerIdentifier
+		Inner Join #dwMapRecord8ArchiveHistory RA
+			On	RA.TaxpayerIdentifier = R8.TaxpayerIdentifier
+			And RA.mapDataChangeDate = R8.mapDataChangeDate 
 	Where	R8.mapJobId = @dw8LoadJob
-		And R8.mapDataChangeDate = (Select Top 1 R.mapDataChangeDate From dwMapRecord8ArchiveHistory R
-									Where	R8.mapJobId = @dw8LoadJob
-										And R.TaxpayerIdentifier = R8.TaxpayerIdentifier
-									Order By R.mapDataChangeDate Desc)
+--		And R8.mapDataChangeDate = (Select Max (R.mapDataChangeDate) From dwMapRecord8ArchiveHistory R
+--									Where	R.mapJobId = @dw8LoadJob
+--										And R.TaxpayerIdentifier = R8.TaxpayerIdentifier)
+
 
 	Set @varLogMsg = @varLogMsg + ' - ' + Cast (@@RowCount As VarChar(10))
 	Exec sp_dp_LogDataProcessorState @intJobID, @intJobRunLogID, 0, @varSPName, @varLogMsg, 1, -1, @@ERROR 
@@ -2372,9 +2411,7 @@ End Catch
  
 End
 
-GO
-exec dba.stageToDbo
-GO
 
-
-
+go
+dba.stagetodbo
+go

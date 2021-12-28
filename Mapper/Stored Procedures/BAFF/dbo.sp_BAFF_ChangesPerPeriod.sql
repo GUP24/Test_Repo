@@ -1,4 +1,4 @@
-create procedure stage.sp_BAFF_ChangesPerPeriod
+CREATE PROCEDURE Stage.sp_BAFF_ChangesPerPeriod
 								(
 								@intEmployersID as int, 
 								@intJobsID 		as int,
@@ -238,9 +238,9 @@ RETURN
 
 ERRORHANDLER:
 	--Get the SP Name
-SELECT @varSPName = OBJECT_NAME(@@PROCID)
-
-
+	SELECT @varSPName = OBJECT_NAME(@@PROCID)
+	
+	
 
 	-- Store the Error Message in the var
 	SELECT @varMessage = 
@@ -254,7 +254,6 @@ SELECT @varSPName = OBJECT_NAME(@@PROCID)
 	RAISERROR(@varMessage, 16, 1)
 
 	RETURN
-
-go
-dba.stagetodbo
-go
+GO
+DBA.StagetoDBO
+GO

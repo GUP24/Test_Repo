@@ -1,12 +1,12 @@
-CREATE PROCEDURE stage.sp_JobLogic_ICW_C05_Unum_Life
-	( 
-		@intEmployersID  	as int, 
-		@intJobsID    		as int, 
-		@intLogLoadID  		as int, 
-		@intTestMode  		as int, 
-		@intAuditMode  		as int, 
-		@intTrackChanges  	as int 
-	) 
+CREATE PROCEDURE [Stage].[sp_JobLogic_ICW_C05_Unum_Life]
+	(  
+		@intEmployersID  	as int,   
+		@intJobsID    		as int,  
+		@intLogLoadID  		as int,  
+		@intTestMode  		as int,  
+		@intAuditMode  		as int,  
+		@intTrackChanges  	as int  
+	)  
 
 AS
 
@@ -44,7 +44,7 @@ History:
 										regarding those records.  Please update code and pull a test file.
 										
 			R. Collins 	12/20/2006		TD #1900 (BAEDI) and ITG #45938					Modified	
-										Eric Vaughn <evaughn>, 12/18/2006: 
+										Eric Vaughn <evaughn>, 12/18/2006:  
 										Updated to change BAFF Product Codes (14=40, 16=74, 18=42) and corresponding BAFF Option Codes										
 
 Notes:		
@@ -725,9 +725,9 @@ RETURN
 
 ERRORHANDLER:
 	--Get the SP Name
-SELECT @varSPName = OBJECT_NAME(@@PROCID)
-
-
+	SELECT @varSPName = OBJECT_NAME(@@PROCID)
+	
+	
 
 	-- Store the Error Message in the var
 	SELECT @varMessage = 
@@ -748,7 +748,3 @@ SELECT @varSPName = OBJECT_NAME(@@PROCID)
 	RAISERROR(@varMessage, 16, 1)
 
 	RETURN
-
-go
-dba.stagetodbo
-go

@@ -1,4 +1,4 @@
-CREATE PROCEDURE stage.sp_JobLogic_Brevard_County_C10_834_BCBSF_Medical
+CREATE PROCEDURE [Stage].[sp_JobLogic_Brevard_County_C10_834_BCBSF_Medical]
         (  
         @intEmployersID  as int,   
         @intJobsID    as int,  
@@ -27,7 +27,7 @@ Returns :   None
 
 Authors	:	Richard W Collins		10/05/2006		TD #1559 (BAEDI) and ITG #43410
 
-		Bobby Viall			04/02/2007		TD #2168 (BAEDI) - Set HD05 = SPO where there is only 1 Dependent and the DependentRelationID = 2.
+			Bobby Viall				04/02/2007		TD #2168 (BAEDI) - Set HD05 = SPO where there is only 1 Dependent and the DependentRelationID = 2.
 										- Dependents shall not be included on the file for optionsid 24 and 26.
 
 
@@ -604,9 +604,9 @@ RETURN
 
 ERRORHANDLER:
 	--Get the SP Name
-SELECT @varSPName = OBJECT_NAME(@@PROCID)
-
-
+	Select @varSPName = OBJECT_NAME(@@PROCID)
+	
+	
 
 	-- Store the Error Message in the var
 	SELECT @varMessage = 
@@ -627,7 +627,3 @@ SELECT @varSPName = OBJECT_NAME(@@PROCID)
 	RAISERROR(@varMessage, 16, 1)
 
 	RETURN
-
-go
-dba.stagetodbo
-go

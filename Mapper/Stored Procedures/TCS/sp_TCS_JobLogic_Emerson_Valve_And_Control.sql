@@ -25,6 +25,8 @@ Authors	:	Seamus Cunningham	18-December-2017
 History	:	TASK0323202 - R.Farris  03/06/2019, include revised requirements for product code 8
                                     04/01/2019 - Division, PolicyElgGroup, OfficeName, FMLARecord Creation
 									04/12/2019 - Use Division and PEG from Emerson, no defaults
+		TASK0377920 - 	Gopala 9/22/2019 updated Office Name and Remote Workers
+				
 Notes	:		
 
 *******************************************************************/
@@ -194,7 +196,7 @@ SELECT DISTINCT
 	,@intSystemID
 	,'02'					as RecordType						-- RecordType
 	,@varCustomerNumber		as CustomerNumber					-- CustomerNumber
-	,Right('00000000' + D.Field4, 8) as EmployeeID   			-- EmployeeID
+	,Right('00000000000' + D.Field4, 11) as EmployeeID   			-- EmployeeID
 	,'EEID'					as EmployeeIDType					-- EmployeeIDType
 	,Upper(D.Field6)		as EmployeeFirstName				-- EmployeeFirstName
 	,Upper(D.Field7)		as EmployeeMiddleName				-- EmployeeMiddleName
@@ -208,7 +210,9 @@ SELECT DISTINCT
 	,D.Field13				 as PostalCode						-- PostalCode
 
 	,D.Field14				as CountryCode						-- CountryCode
-	,D.Field15				as WorkStateProvince				-- WorkStateProvince
+	,
+	CASE WHEN D.Field41 = 'Y' THEN D.Field12 ELSE D.Field15 END				-- WorkStateProvince
+	-- D.Field15				as WorkStateProvince				-- WorkStateProvince
 	,Convert(VarChar,Cast(D.Field16 As Date),101) as DateofBirth -- DateofBirth
 
 	,D.Field17				as Gender							-- Gender
@@ -272,7 +276,7 @@ SELECT DISTINCT
 	,@intSystemID
 	,'03'					as RecordType				-- RecordType
 	,@varCustomerNumber		as CustomerNumber			-- CustomerNumber
-	,Right('00000000' + D.Field4, 8) as EmployeeID   	-- EmployeeID
+	,Right('00000000000' + D.Field4, 11) as EmployeeID   	-- EmployeeID
 
 
 	,Field32 as PRODUCT 
@@ -305,11 +309,14 @@ SELECT DISTINCT
 		when Field32 = '0469' then 'WK '
 		when Field32 = '0038' then 'MO '
 		when field32 = '0008' then 'WK '      --TASK0323202 - R.Farris  03/06/2019
+		else Field40
 		end as EARNINGS_PRD
-	,'000000' as EE_POSTTAX_CNTRB_PCT
+--	,  Right('00' + Field36 + '000',6)    --'000000' as EE_POSTTAX_CNTRB_PCT
+	,REPLACE(STR(REPLACE(CAST(Field36 AS MONEY)*10,'.',''),6),' ' ,'0')
 
 From DataInGeneric D 
 where MapJobsId = @intJobID
+AND D.Field32 IS NOT NULL
 
 SET @varLogMsg = @varLogMsg + ' (RowCount: ' + Cast(@@RowCount as varchar) + ')'
 EXEC sp_dp_LogDataProcessorState @intJobID, @intJobRunLogID, 0, @varStoredProc, @varLogMsg  
@@ -341,7 +348,7 @@ SELECT DISTINCT
 	,@intSystemID
 	,'05'					as RecordType				-- RecordType
 	,@varCustomerNumber		as CustomerNumber			-- CustomerNumber
-	,Right('00000000' + D.Field4, 8) as EmployeeID   	-- EmployeeID
+	,Right('00000000000' + D.Field4, 11) as EmployeeID   	-- EmployeeID
 	
 	, case 
 		when isnull(Field24,'0') = '0' then '9999999999'
@@ -406,7 +413,7 @@ SELECT DISTINCT
 
 	,'06'					as RecordType				-- RecordType
 	,@varCustomerNumber		as CustomerNumber			-- CustomerNumber
-	,Right('00000000' + D.Field4, 8) as EmployeeID   	-- EmployeeID
+	,Right('00000000000' + D.Field4, 11) as EmployeeID   	-- EmployeeID
 	, Null
 	, Null
 	, Null
@@ -428,7 +435,7 @@ SELECT DISTINCT
 	, 'Y'
 	, D.Field18
 	--TASK0323202 Beg RFarris
-    , Null --'Emerson Valve and Control'
+    ,   'Emerson'   --Null --'Emerson Valve and Control'
 --	, '099999'
     , D.Field29   
 	--TASK0323202 End RFarris
@@ -444,6 +451,7 @@ EXEC sp_dp_LogDataProcessorState @intJobID, @intJobRunLogID, 0, @varStoredProc, 
 /********************************************************************************************
 Update DataIOTCSFMLA2 OFfice name
 ********************************************************************************************/
+/*
 SET @varLogMsg = 'Update OfficeName: DataIOTCSFMLA2'  
 
 Update FMLA2
@@ -458,6 +466,34 @@ and FMLA2.mapDirectionFlag = 0
 
 SET @varLogMsg = @varLogMsg + ' (RowCount: ' + Cast(@@RowCount as varchar) + ')'
 EXEC sp_dp_LogDataProcessorState @intJobID, @intJobRunLogID, 0, @varStoredProc, @varLogMsg 
+*/
+
+
+/********************************************************************************************
+Update DataIOTCSFMLA1 removal of Manager Name and Email values
+********************************************************************************************/
+
+SET @varLogMsg = 'Update ManagerFirstName/ManagerEmail: DataIOTCSFMLA2'  
+
+Update FMLA2
+Set 	FMLA2.ManagerFirstName = NULL, 
+	FMLA2.ManagerMiddleName	= NULL,
+	FMLA2.ManagerLastName = NULL,
+	FMLA2.ManagerEmail = NULL
+
+from dataiotcsfmla2 FMLA2
+	INNER JOIN mapJobDataConfig JDC    
+	    on FMLA2.ReportingGroup = JDC.Field1  
+	    AND JDC.Field3 = 1
+	    and JDC.ActiveConfiguration = 1    
+	    AND JDC.mapJobID = FMLA2.mapJobID    
+Where FMLA2.mapjobid = @intJobID
+and FMLA2.mapDirectionFlag = 0  
+
+SET @varLogMsg = @varLogMsg + ' (RowCount: ' + Cast(@@RowCount as varchar) + ')'
+EXEC sp_dp_LogDataProcessorState @intJobID, @intJobRunLogID, 0, @varStoredProc, @varLogMsg 
+
+
 
 /********************************************************************************************
 Error out DataIOTCSFMLA2 when reporting group isn't supplied

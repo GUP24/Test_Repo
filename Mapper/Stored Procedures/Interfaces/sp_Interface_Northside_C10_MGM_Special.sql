@@ -1,4 +1,4 @@
-CREATE PROCEDURE stage.sp_Interface_Northside_C10_MGM_Special
+CREATE PROCEDURE [dbo].[sp_Interface_Northside_C10_MGM_Special]
 								(
 								@intEmployersID as int, 
 								@intJobsID 	as int

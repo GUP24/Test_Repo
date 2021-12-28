@@ -1,5 +1,5 @@
 
-Create Function [stage].[mapGetWorkDaysDiff] (@BeginDate DateTime, @EndDate DateTime)  
+Create Function [dbo].[mapGetWorkDaysDiff] (@BeginDate DateTime, @EndDate DateTime)  
 
 /******************************************************************
 Purpose :   This Proc will return a Business Date based on the option provided. 

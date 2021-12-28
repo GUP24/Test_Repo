@@ -1,4 +1,7 @@
-create procedure stage.sp_BATL_JobLogic_Starwood_Marrpay_Payroll                        
+
+--EXEC sp_BATL_JobLogic_Starwood_Marrpay_Payroll 22025,4851,3,1,1,1,1                      
+
+CREATE PROCEDURE [STAGE].[sp_BATL_JobLogic_Starwood_Marrpay_Payroll]                        
       (                          
        @intClientID    as int,                           
        @intJobID      as int,                        
@@ -78,7 +81,7 @@ EXEC sp_mapGetDBRegValue @intClientID,
        'JobRunDate',                        
        @vcRegValue OUTPUT                        
                                
-IF (@vcRegValue IS NULL OR ISDATE(@vcRegValue) = 0)                     
+IF (@vcRegValue IS NULL OR ISDATE(@vcRegValue) = 0)                        
 BEGIN                        
  SET @dteCurrentDate = CONVERT(varchar(10), GetDate(), 110)                        
 END                        
@@ -317,8 +320,8 @@ END TRY
                       
 BEGIN CATCH                       
                       
-   --Get the SP Name                      
-   SELECT @varSPName = OBJECT_NAME(@@PROCID)                      
+	--Get the SP Name
+	Select @varSPName = OBJECT_NAME(@@PROCID)
                       
    -- Store the Error Message in the var                      
    SELECT @varMessage = 'Error Number is:' + + Cast(ERROR_NUMBER()  as varchar) + ';Error Message is: ' + ERROR_MESSAGE() + ';Error At Line:' + Cast(ERROR_LINE()  as varchar)                      
@@ -336,7 +339,3 @@ BEGIN CATCH
                       
 END CATCH                      
 END
-
-go
-dba.stagetodbo
-go

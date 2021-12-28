@@ -1,4 +1,4 @@
-CREATE PROCEDURE [stage].[sp_DataIO_Purge_Per_Job_DoNothing]  
+CREATE PROCEDURE [dbo].[sp_DataIO_Purge_Per_Job_DoNothing]  
 (  
  @intJobID int  
 )  
@@ -13,3 +13,6 @@ SET @i = @intJobID
 END
   
 
+go
+dba.stagetodbo
+go

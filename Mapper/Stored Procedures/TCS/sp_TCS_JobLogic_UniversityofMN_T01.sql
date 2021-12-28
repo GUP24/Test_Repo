@@ -21,10 +21,10 @@ As Begin
 	Returns : None
 
 	Authors : Gopala			12/01/2017
-	
+
 	History : 
 			INC0613616 RFarris 05/01/2018 - Adding LEFT for truncation of fields
-				
+			TASK0384398 RFarris 11/06/2019 - Correct Coverage Effective Date Logic
 	Notes :
 
 	*******************************************************************/
@@ -128,7 +128,7 @@ As Begin
 	Field9	-	645269 = University of MinnesotaADP 
 				645272 = University of MinnesotaVOL
 	***********/
-	
+
 	SELECT DISTINCT 
 	ROW_NUMBER() OVER(PARTITION BY D.Field4 ORDER BY D.Field9 ASC) AS Row#,
 
@@ -287,7 +287,10 @@ As Begin
 		Generic.Field32,						-- Division
 		CAST(Generic.Field38 as decimal),				-- PolicyEligibilityGroupClass,
 		'01',								-- Choice,
-		CONVERT(varchar,CONVERT(datetime, Generic.Field39), 101),	-- EffectiveDateofEmployeeCoverage,
+--RRF - 11/06/2019 --CONVERT(varchar,CONVERT(datetime, Generic.Field39), 101),	-- EffectiveDateofEmployeeCoverage,
+		CASE WHEN CAST(Generic.field39 as date) < CAST('01/01/2018' as date) THEN '01/01/2018'
+		      Else CONVERT(varchar,CONVERT(datetime, Field39), 101) END,
+--RRF End
 		NULL,								-- CoverageTerminationDate,
 		'00000000',							-- Earnings,
 		'MO ',								-- EarningsPeriod,
@@ -344,7 +347,10 @@ As Begin
 		Generic.Field32,						-- Division
 		CAST(Generic.Field42 as decimal),				-- PolicyEligibilityGroupClass,
 		'01',								-- Choice,
-		CONVERT(varchar,CONVERT(datetime, Generic.Field43), 101),	-- EffectiveDateofEmployeeCoverage,
+	--rrf 11-06-2019	CONVERT(varchar,CONVERT(datetime, Generic.Field43), 101),	-- EffectiveDateofEmployeeCoverage,
+	CASE WHEN CAST(Generic.field43 as date) < CAST('01/01/2018' as date) THEN '01/01/2018'
+		      Else CONVERT(varchar,CONVERT(datetime, Field43), 101) END,
+    --rrf end
 		NULL,								-- CoverageTerminationDate,
 		'00000000',							-- Earnings,
 		'MO ',								-- EarningsPeriod,
@@ -482,14 +488,15 @@ As Begin
 	/*****************************************************************************
 	Update Coverage records with new EffectiveDateofEmployeeCoverage
 	******************************************************************************/
-	Set @varLogMsg = 'Update EffectiveDateofEmployeeCoverage'													  
+	Set @varLogMsg = 'Update EffectiveDateofEmployeeCoverage'
 
-	Update COV
-		Set 	COV.EffectiveDateofEmployeeCoverage = 
-						CASE WHEN CAST(COV.EffectiveDateofEmployeeCoverage as date) < CAST('01/01/2018' as date) THEN '01/01/2018' END
-	From DataIOTCSCoverage COV
-	Where COV.mapJobID = @intjobID
-		and COV.mapDirectionFlag = 0
+--RRF - 11/06/2019	Update COV
+--		Set 	COV.EffectiveDateofEmployeeCoverage = 
+--						CASE WHEN CAST(COV.EffectiveDateofEmployeeCoverage as date) < CAST('01/01/2018' as date) THEN '01/01/2018' END
+--	From DataIOTCSCoverage COV
+--	Where COV.mapJobID = @intjobID
+--		and COV.mapDirectionFlag = 0
+--RRF End
 
 	Update COV
 		Set 	COV.EffectiveDateofEmployeeCoverage =  '01/01/2018'
@@ -501,7 +508,6 @@ As Begin
 	Set @varLogMsg = @varLogMsg + ' - ' + Cast (@@RowCount As VarChar)
 	Exec sp_dp_LogDataProcessorState @intJobID, @intJobRunLogID, 0, @varStoredProc, @varLogMsg 
 
-	
 	/*****************************************************************************
 	Update Coverage records - Remove Filler14 value
 	******************************************************************************/
@@ -581,6 +587,7 @@ SELECT @varSPName = OBJECT_NAME(@@PROCID)
 	End Catch
 	
 End
-GO
-DBA.StageToDBO
-GO
+
+go
+dba.stagetodbo
+go

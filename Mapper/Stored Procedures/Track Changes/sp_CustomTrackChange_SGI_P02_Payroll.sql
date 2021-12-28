@@ -1,4 +1,4 @@
-create procedure stage.sp_CustomTrackChange_SGI_P02_Payroll
+create procedure [dbo].[sp_CustomTrackChange_SGI_P02_Payroll]
       (
        @intClientID    as int,
        @intJobID      as int,

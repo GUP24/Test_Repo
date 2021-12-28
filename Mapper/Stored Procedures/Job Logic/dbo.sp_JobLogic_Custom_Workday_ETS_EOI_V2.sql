@@ -1,4 +1,4 @@
-CREATE PROCEDURE [Stage].[sp_JobLogic_Custom_Workday_ETS_EOI_V2]    
+CREATE PROCEDURE stage.sp_JobLogic_Custom_Workday_ETS_EOI_V2    
 (    
  @intClientID  as int,    
  @intJobID   as int,    
@@ -32,6 +32,9 @@ History : J Gannaway  07/28/2014 QC#193958
     
 	Seamus Cunningham: update EEID from ESO database DEXPSVCP table TEXPSVC22_Employee_Status, to use Mapper Table DataInEOIEmployee_Status
 	the Mapper table will be loaded using SSIS: mapMiscEOIDataLoader
+	
+	Jay Buckley	11/1/2018 TASK0246651 add ProdGroup of 11 for product of ASO STD to show as STD T). This make both the custom and standard
+	SPs match for this logic.
 
 Notes:    
     
@@ -189,6 +192,7 @@ BEGIN
    WHEN (PRODGRP.ProductGroup=6) THEN 'S'    
    WHEN (PRODGRP.ProductGroup=1)  THEN 'L'    
    WHEN (PRODGRP.ProductGroup=2)   THEN 'T'    
+   WHEN (PRODGRP.ProductGroup=11)	THEN 'T'	--- Jay Buckley 11/1/2018 TASK0246651
    ELSE CAST(PRODGRP.ProductGroup AS VARCHAR)    
   END,    
   RIGHT('00000000' + ISNULL(EOIPROD.TotalVolumeAmount,'00000000'),8),    
@@ -233,10 +237,10 @@ BEGIN
    AND REL.DependantStakeholderID=TX.StakeholderID     
    AND REL.RelationshipType='EE'  
   ---Jay added 2016/09/28
-    LEFT JOIN (Select I_POL, I_DIV, C_SRV, I_SSN, MAX(D_CDE_STA_EE) AS MaxDateTime
+    LEFT JOIN (Select I_POL, RIGHT('0000' + ISNULL(I_DIV,'0000'),4) as I_DIV, C_SRV, I_SSN, MAX(D_CDE_STA_EE) AS MaxDateTime
     		From DataInEOIEmployee_Status
 			Where mapJobID = @intJobID	
-       		Group by I_POL, I_DIV, C_SRV, I_SSN) ESO1
+       		Group by I_POL, RIGHT('0000' + ISNULL(I_DIV,'0000'),4), C_SRV, I_SSN) ESO1
       		ON ESO1.I_POL = EOI.PolicyNumber
     		   	AND RIGHT('0000' + ISNULL(ESO1.I_DIV,'0000'),4) = EOI.DivisionNumber
     		   	AND ESO1.C_SRV = 'EOI'
@@ -280,6 +284,7 @@ BEGIN
    WHEN (PRODGRP.ProductGroup=6) THEN 'S'    
    WHEN (PRODGRP.ProductGroup=1)  THEN 'L'    
    WHEN (PRODGRP.ProductGroup=2)   THEN 'T'    
+   WHEN (PRODGRP.ProductGroup=11)	THEN 'T'	--- Jay Buckley 11/1/2018 TASK0246651
    ELSE CAST(PRODGRP.ProductGroup AS VARCHAR)    
   END,    
   RIGHT('00000000' + ISNULL(EOIPROD.TotalVolumeAmount,'00000000'),8),    
@@ -325,10 +330,10 @@ BEGIN
    AND REL.EmployeeStakeholderID=TX.StakeholderID     
    AND REL.RelationshipType<>'EE'    
   ---Jay added 2016/09/28
-    LEFT JOIN (Select I_POL, I_DIV, C_SRV, I_SSN, MAX(D_CDE_STA_EE) AS MaxDateTime
+    LEFT JOIN (Select I_POL, RIGHT('0000' + ISNULL(I_DIV,'0000'),4) as I_DIV, C_SRV, I_SSN, MAX(D_CDE_STA_EE) AS MaxDateTime
     		From DataInEOIEmployee_Status
 			Where mapJobID = @intJobID		
-      		Group by I_POL, I_DIV, C_SRV, I_SSN) ESO1
+      		Group by I_POL, RIGHT('0000' + ISNULL(I_DIV,'0000'),4), C_SRV, I_SSN) ESO1
       		ON ESO1.I_POL = EOI.PolicyNumber
     		   	AND RIGHT('0000' + ISNULL(ESO1.I_DIV,'0000'),4) = EOI.DivisionNumber
     		   	AND ESO1.C_SRV = 'EOI'
@@ -370,3 +375,7 @@ BEGIN CATCH
     
  RAISERROR(@varMessage, 16, 1)    
 END CATCH    
+
+go
+dba.stagetodbo
+go

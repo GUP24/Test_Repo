@@ -1,4 +1,4 @@
-create procedure stage.sp_DATAOUT_Brevard_County_C08_834_Comp_Benefits_Vision
+create procedure [dbo].[sp_DATAOUT_Brevard_County_C08_834_Comp_Benefits_Vision]
 								(
 								@intEmployersID 	as int, 
 								@intJobsID 			as int,

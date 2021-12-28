@@ -1,4 +1,4 @@
-CREATE PROCEDURE stage.sp_sync_FMLDataLoaderConfig  
+CREATE PROCEDURE [dbo].[sp_sync_FMLDataLoaderConfig]  
      (  
       @intJobsID  as int  
      )  

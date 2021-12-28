@@ -1,4 +1,4 @@
-CREATE PROCEDURE  stage.sp_get_mapFieldConfig
+CREATE PROCEDURE stage.sp_get_mapFieldConfig
 	@intConfigID	int,
 	@vcTableName	varchar(30)
 

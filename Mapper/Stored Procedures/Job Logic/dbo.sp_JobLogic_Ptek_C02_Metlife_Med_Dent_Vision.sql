@@ -1,4 +1,4 @@
-CREATE PROCEDURE stage.sp_JobLogic_Ptek_C02_Metlife_Med_Dent_Vision
+CREATE PROCEDURE [Stage].[sp_JobLogic_Ptek_C02_Metlife_Med_Dent_Vision]
         (  
 		        @intEmployersID  as int,   
 		        @intJobsID    as int,  
@@ -358,9 +358,9 @@ RETURN
 
 ERRORHANDLER:
 	--Get the SP Name
-SELECT @varSPName = OBJECT_NAME(@@PROCID)
-
-
+	Select @varSPName = OBJECT_NAME(@@PROCID)
+	
+	
 
 	-- Store the Error Message in the var
 	SELECT @varMessage = 
@@ -382,6 +382,5 @@ SELECT @varSPName = OBJECT_NAME(@@PROCID)
 
 	RETURN
 
-go
-dba.stagetodbo
-go
+GO
+

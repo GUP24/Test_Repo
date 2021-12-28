@@ -16,7 +16,8 @@ Authors : Gaye Finn  10/02/2012
         
 History:    
     
-02/13/2013 Removed redundant fields QC#171922        
+02/13/2013 Removed redundant fields QC#171922
+7/7/2021 Updating ClmOffice to FieldOffice TASK0448119
        
 EXEC   sp_sync_mapTCSCustomerConfig    
         
@@ -32,7 +33,8 @@ DECLARE @varSPName  varchar(50)
         
 SELECT [CustomerNumber]    
       ,[CustomerName]    
-      ,[ClmOffice]    
+---   ,[ClmOffice]    
+      ,[FieldOffice]    
       ,[FMLFlag]    
       ,[InternalEmailAddress]    
       ,[ExternalEmailAddress]    

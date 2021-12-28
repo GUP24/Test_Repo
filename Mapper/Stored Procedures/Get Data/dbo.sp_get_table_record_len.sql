@@ -1,4 +1,4 @@
-CREATE PROCEDURE  stage.sp_get_table_record_len
+CREATE PROCEDURE stage.sp_get_table_record_len
 	@vcTableName		varchar(30)
 
 AS

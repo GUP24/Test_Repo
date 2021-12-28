@@ -1,4 +1,4 @@
-CREATE PROCEDURE stage.sp_JobLogic_Euro_C05_Hyatt_Legal
+CREATE PROCEDURE [Stage].[sp_JobLogic_Euro_C05_Hyatt_Legal]
 	(  
 		@intEmployersID  	as int,   
 		@intJobsID    		as int,  
@@ -554,7 +554,7 @@ INSERT	INTO DataOutEuroC05HyattLegalTrailer3
 					AND 	[ErrorFlag] IS NULL
 					AND 	[ActionFlag] IS NOT NULL
 				),                                                   -- [FieldValue]
-				NULL,                                                      -- [ErrorFlag]
+				NULL,                                                           -- [ErrorFlag]
 				NULL                                                            -- [ActionFlag]
 		)
 
@@ -592,9 +592,9 @@ RETURN
 
 ERRORHANDLER:
 	--Get the SP Name
-SELECT @varSPName = OBJECT_NAME(@@PROCID)
-
-
+	Select @varSPName = OBJECT_NAME(@@PROCID)
+	
+	
 
 	-- Store the Error Message in the var
 	SELECT @varMessage = 
@@ -615,7 +615,3 @@ SELECT @varSPName = OBJECT_NAME(@@PROCID)
 	RAISERROR(@varMessage, 16, 1)
 
 	RETURN
-
-go
-dba.stagetodbo
-go

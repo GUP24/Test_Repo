@@ -1,4 +1,4 @@
-CREATE PROCEDURE stage.sp_sync_ESO_JobConfig
+CREATE PROCEDURE [dbo].[sp_sync_ESO_JobConfig]
 					(
 						@intJobsID 	as int
 					)

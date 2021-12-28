@@ -3,7 +3,7 @@
 
 
 --exec dba.UDFStageToDbo
-CREATE FUNCTION [stage].[mapGetBusinessDaysCount] (@StartDate datetime, @EndDate datetime)  
+CREATE FUNCTION [dbo].[mapGetBusinessDaysCount] (@StartDate datetime, @EndDate datetime)  
 
 RETURNS INT
 

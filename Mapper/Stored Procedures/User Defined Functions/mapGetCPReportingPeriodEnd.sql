@@ -2,7 +2,7 @@
 --drop FUNCTION [stage].[mapGetBusinessDate] 
 --EXEC	dba.UDFStageToDBO 
 
-CREATE FUNCTION [STAGE].[mapGetCPReportingPeriodEnd] (@intClientID int,@intJobID int)  
+CREATE FUNCTION [dbo].[mapGetCPReportingPeriodEnd] (@intClientID int,@intJobID int)  
 
 /******************************************************************
 Purpose :   This Proc will return the Reporting Period End Date based on the job Id provided. 

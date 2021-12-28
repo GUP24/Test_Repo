@@ -1,4 +1,4 @@
-CREATE PROCEDURE stage.[sp_GetJobMapRecordCount]                            
+CREATE PROCEDURE [dbo].[sp_GetJobMapRecordCount]                            
       (                                
        @intJobID      as int,   
        @bDisplayTableList as BIT,   
@@ -103,6 +103,7 @@ END
 SELECT @intRecordCount AS 'Total Count'  
     
 DROP TABLE #tmpMapTables    
+
 
 go
 dba.stagetodbo

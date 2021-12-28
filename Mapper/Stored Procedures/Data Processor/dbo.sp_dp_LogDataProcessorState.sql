@@ -245,7 +245,17 @@ BEGIN
 		EXEC (@varDebugPrintSQL)
 		
 END	
+
+	/*************************************************************************
+		Update DataChangeDate of Jobs Queue row to prevent Long Running jobs triggering alert unless stuck.
+	*************************************************************************/
 	
+	Update mapJobsQueue
+		Set DataChangeDate = GetDate()
+	From mapJobsQueue
+	Where mapJobsId = @intJobsID
+		And Status like '5%'
+
 	
 IF @@ERROR != 0 
 	BEGIN

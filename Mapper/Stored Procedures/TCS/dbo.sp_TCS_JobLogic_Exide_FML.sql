@@ -226,7 +226,7 @@ Begin
 		Declare @StatusReasonList Table (	EventId Int,
 											PeriodId Int,
 											Status VarChar(80),
-											StatusReason VarChar(20))
+											StatusReason VarChar(60))
 
 		Insert Into @StatusReasonList
 		Select Distinct
@@ -241,7 +241,7 @@ Begin
 			When 'Cancelled-Error' Then 'Cancelled'
 			Else 'Pending'
 			End As LeaveStatus,
-			PSR.ShortDescription
+			PSR.LongDescription
 		From DataIOFMLLeaveProtectionStatus LPPS
 		Inner Join DataIOFMLLeave L
 			On	L.mapJobId = LPPS.mapJobId
@@ -264,7 +264,7 @@ Begin
 		Declare @ProtectionsList Table (	EventId Int,
 											PeriodId Int,
 											Status VarChar(80),
-											Description VarChar(20))
+											Description VarChar(60))
 
 		Insert Into @ProtectionsList
 		Select Distinct
@@ -279,7 +279,7 @@ Begin
 				When 'Cancelled-Error' Then 'Cancelled'
 				Else 'Pending'
 			End As LeaveStatus,
-			LPT.ShortDescription
+			LPT.LongDescription
 		From DataIOFMLLeaveProtectionStatus LPPS
 		Inner Join DataIOFMLLeave L
 			On	L.mapJobId = LPPS.mapJobId

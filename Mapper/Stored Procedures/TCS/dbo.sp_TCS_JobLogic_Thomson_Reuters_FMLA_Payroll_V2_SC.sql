@@ -17,7 +17,7 @@ JobID	:	5923
 
 Inputs	:	ClientID, JobID, TestMode, AuditMode, TrackChanges
 Returns	:	None
-Authors	:	Séamus Cunningham	11-September-2018
+Authors	:	SÃ©amus Cunningham	11-September-2018
 History	:	
 Notes	:	FMLA, STD/LTD	
 			Rewrite of Core Job logic
@@ -1039,7 +1039,7 @@ SELECT DISTINCT
 	 D1.mapJobRunLogID,                                         
 	 D1.mapDirectionFlag,                                  
 	 D1.mapSystemID,                                   
-	 D1.mapClientID,                
+	 D1.mapClientID,                    
 	 D1.mapRecordType,         
 	 D1.mapActionCode,                               
 	 D1.mapErrorCode,                                       
@@ -1117,7 +1117,7 @@ INSERT INTO DataIOGenericFMLA (
  mapJobID,                                                                                                
  mapJobRunLogID,                                                                                                
  mapDirectionFlag,                   
- mapSystemID,                                
+ mapSystemID,                                  
  mapClientID,        
  mapRecordType,                     
  mapActionCode,                                                                                                
@@ -1292,6 +1292,7 @@ From DataIOGenericFMLA D1
 	Left Join #STD_MAXED STD
 		On STD.mapJobID = D1.mapJobID 
 		And STD.EventId = D1.KeyField1
+		And STD.EventId IN (Select Max(EventId) From #STD_MAXED Group by SubscriberID) /* Fix STD Linked to more than one EVENTID  */
 		 
 	Left Join #LTD_Pending LTD
 		On STD.mapJobID = LTD.mapJobID
@@ -1348,7 +1349,7 @@ INSERT INTO DataIOGenericFMLA (
  Field3,                        -- EMPLOYEE LAST (Field3)     
  Field4,						-- EMPLOYEE FIRST   (Field4)
  Field5,                        -- WORK STATE    (Field5)                                         
- Field6,                   -- LEAVE_ID     (Field6)                                                                          
+ Field6,                        -- LEAVE_ID     (Field6)                                                                          
  Field7,                        -- LEAVE_TYPE   (Field7)                                                                    
  Field8,						-- LEAVE OF ABSENCE TYPE  (Field8)    
  Field9,						-- FIRST DAY OF LEAVE   (Field9)                                                                                  
@@ -1522,6 +1523,7 @@ Begin Catch
 End Catch
 
 End
-GO 
-Exec DBa.StagetoDBO
-GO
+
+go
+dba.stagetodbo
+go

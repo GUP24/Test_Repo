@@ -1,4 +1,4 @@
-Create procedure stage.sp_br_eTemplate_UpdateEmailBody_PeaceHealth
+Create procedure [stage].[sp_br_eTemplate_UpdateEmailBody_PeaceHealth]
 (
 	@intJobsID 	 as int,
 	@emailBodyID as int
@@ -13,7 +13,7 @@ Inputs  :   @intJobsID					=	Mapper Job ID
 					
 Returns :   None
 
-Authors	:	SÃ©amus Cunningham		08/27/2019
+Authors	:	Séamus Cunningham		08/27/2019
 
 History:	
 
@@ -145,7 +145,7 @@ SELECT @varSPName = OBJECT_NAME(@@PROCID)
  
 End Catch 
 End
+Go
+DBA.stagetodbo
+Go
 
-go
-dba.stagetodbo
-go

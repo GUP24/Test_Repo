@@ -26,7 +26,9 @@ Returns : None
                         
 Authors : Larry Huse 12/17/2020               
                         
-History :                        
+History : Jay Buckley 11/2/2021 TASK0557380 update EEID on TCS tables to be an EEID
+			FIle 2 from the client Kerry, will be used to get the EEID for the SSN
+			and update each TCS table.
                           
 Notes :                       
                         
@@ -263,6 +265,43 @@ TotalFMLA2DataRecords =
 
 Where mapJobId = @intJobID 
 AND mapDirectionFlag = 0
+
+	/******************************************************************
+    New section to update all TCS tables with the EEID from the client file.
+	11/22/2021 added TOP(1) to the sub selct for each - client sent 1 duplciate
+	*******************************************************************/
+
+	Update DataIOTCSDemo
+		Set EmployeeID = (Select TOP(1) Field1 from DataIOGeneric_300
+								where mapJobID = @intJobID and Field2 = EmployeeID),
+			EmployeeIDType = 'EEID ' 
+	Where mapJobID = @intJobID
+			and mapDirectionFlag = 0
+
+	Update DataIOTCSCoverage
+		Set EmployeeID = (Select TOP(1) Field1 from DataIOGeneric_300
+								where mapJobID = @intJobID and Field2 = EmployeeID)
+	Where mapJobID = @intJobID
+			and mapDirectionFlag = 0
+
+	Update DataIOTCSDeduction
+		Set EmployeeID = (Select TOP(1) Field1 from DataIOGeneric_300
+								where mapJobID = @intJobID and Field2 = EmployeeID)
+	Where mapJobID = @intJobID
+			and mapDirectionFlag = 0
+
+	Update DataIOTCSFMLA1
+		Set EmployeeID = (Select TOP(1) Field1 from DataIOGeneric_300
+								where mapJobID = @intJobID and Field2 = EmployeeID)
+	Where mapJobID = @intJobID
+			and mapDirectionFlag = 0
+
+	Update DataIOTCSFMLA2
+		Set EmployeeID = (Select TOP(1) Field1 from DataIOGeneric_300
+								where mapJobID = @intJobID and Field2 = EmployeeID)
+	Where mapJobID = @intJobID
+			and mapDirectionFlag = 0
+	---							End new Code						---
 
 If @@ERROR != 0                        
  Begin                        

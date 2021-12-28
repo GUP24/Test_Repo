@@ -1,4 +1,4 @@
-create procedure stage.sp_DataIO_Move_bSwift_to_DataIO_All
+CREATE PROCEDURE stage.sp_DataIO_Move_bSwift_to_DataIO_All
 							(
 								@intClientID		int,
 								@intJobID 			int,
@@ -112,6 +112,7 @@ SELECT @varSPName = OBJECT_NAME(@@PROCID)
 	RAISERROR(@varMessage, 16, 1)
 
 	RETURN
+
 
 go
 dba.stagetodbo

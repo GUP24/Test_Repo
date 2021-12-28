@@ -1,13 +1,4 @@
-SET QUOTED_IDENTIFIER  OFF    SET ANSI_NULLS  ON 
-GO
-
-/****** Object:  Stored Procedure dbo.sp_DATAOUT_RelatedPartners_C06_Creative    Script Date: 4/5/2002 10:25:33 AM ******/
-if exists (select * from sysobjects where id = object_id(N'[dbo].[sp_DATAOUT_RelatedPartners_C06_Creative]') and OBJECTPROPERTY(id, N'IsProcedure') = 1)
-drop procedure [dbo].[sp_DATAOUT_RelatedPartners_C06_Creative]
-GO
-
-
-CREATE PROCEDURE [dbo].[sp_DATAOUT_RelatedPartners_C06_Creative] 
+CREATE PROCEDURE  stage.eeMapper.[sp_DATAOUT_RelatedPartners_C06_Creative] 
 										(	
 										@intEmployersID 	as int, 
 										@intJobsID 			as int,
@@ -189,8 +180,7 @@ FROM	DataOutRelatedPartnersC06CreativeSubscriber AS DO
 WHERE	[mapJobsID] = @intJobsID
 
 
-GO
 
-SET QUOTED_IDENTIFIER  OFF    SET ANSI_NULLS  ON 
-GO
-
+go
+dba.stagetodbo
+go

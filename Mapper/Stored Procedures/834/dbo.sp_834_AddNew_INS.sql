@@ -267,7 +267,3 @@ ERRORHANDLER:
 	RAISERROR(@varMessage, 16, 1)
 
 	RETURN
-
-GO
-
-

@@ -38,6 +38,7 @@ As Begin
 	Declare @vcRegValue varchar(255)
 	Declare @dteRunDate datetime
 	declare @OrganizationEnterpriseID varchar(255)
+	declare @ErrorJobID int
 
 	/*
 	Declare @intClientID int
@@ -73,6 +74,24 @@ As Begin
 	ELSE            
 		BEGIN            
 			SET @OrganizationEnterpriseID = @vcRegValue
+		END            
+        
+	EXEC sp_dp_LogDataProcessorState @intJobID, @intJobRunLogID, 0, @varStoredProc, @varLogMsg      
+	
+	/******************************************************************            
+	  Set Error Job ID           
+	*******************************************************************/            
+	SET @varLogMsg = 'Set Error Job ID'            
+            
+	EXEC sp_mapGetDBRegValue @intClientID, @intJobID, 'ErrorJobID', @vcRegValue OUTPUT            
+            
+	IF (@vcRegValue IS NULL)            
+		BEGIN            
+			SET @ErrorJobID = 8095          
+		END            
+	ELSE            
+		BEGIN            
+			SET @ErrorJobID = convert(int,@vcRegValue)
 		END            
         
 	EXEC sp_dp_LogDataProcessorState @intJobID, @intJobRunLogID, 0, @varStoredProc, @varLogMsg      
@@ -839,7 +858,7 @@ select agr4136.GroupAgreement_ID,
 	agr4137.Field13 as terminationReason,
 	agr4137.Field14 as situsStateCode,
 	case
-		when ltrim(rtrim(agr4137.Field15)) != ''
+		when ltrim(rtrim(agr4137.Field15)) not in ( '','--')
 			then convert(datetime,agr4137.Field15)
 	end as agreementReinstatementDate,
 	convert(datetime,agr4137.Field16) as agreementAnniversary,
@@ -2177,7 +2196,7 @@ from #Member
 	Set @varLogMsg = @varLogMsg + ' - ' + Cast (@@RowCount As VarChar)
 	Exec sp_dp_LogDataProcessorState @intJobID, @intJobRunLogID, 0, @varStoredProc, @varLogMsg 
 
-	Set @varLogMsg = 'Create member dependent coverage records'
+Set @varLogMsg = 'Create member dependent coverage records'
 
 
 	Insert Into DataIOGeneric_API4 (                        
@@ -2227,6 +2246,580 @@ from #MemberDependentCoverageWithIdentity
 
 	Set @varLogMsg = @varLogMsg + ' - ' + Cast (@@RowCount As VarChar)
 	Exec sp_dp_LogDataProcessorState @intJobID, @intJobRunLogID, 0, @varStoredProc, @varLogMsg 
+
+	Set @varLogMsg = 'Create error records'
+
+
+	Insert Into DataIOGeneric_API4 (                        
+	 mapJobID,                        
+	 mapJobRunLogID,                        
+	 mapDirectionFlag,                        
+	 mapSystemID,                        
+	 mapClientID,                        
+	 mapRecordType,                        
+	 mapActionCode,                        
+	 mapErrorCode,                        
+	 KeyField1,                        
+	 KeyField2,                        
+	 KeyField3,
+	Field1,
+	Field2
+	)
+	Select Distinct                      
+	 @ErrorJobID,              -- mapJobID                      
+	 @intJobRunLogID,            -- mapJobRunLogID          
+	 0,                -- mapDirectionFlag                      
+	 @intSystemID,             -- mapSystemID                      
+	 @intClientID,             -- mapClientID                                 
+	 'ERR',               -- mapRecordType                                   
+	 NULL,               -- mapActionCode                      
+	 NULL,               -- mapErrorCode                
+	 'ERR1',
+	 'ERR1',
+	 'ERR1',
+	 @OrganizationEnterpriseID,
+	 'Blank JSON file'
+where not exists (select *
+				from #GroupAgreements)
+	or not exists (select *
+				from #GroupDivisions)
+	or not exists (select *
+				from #Member)
+
+
+	Insert Into DataIOGeneric_API4 (                        
+	 mapJobID,                        
+	 mapJobRunLogID,                        
+	 mapDirectionFlag,                        
+	 mapSystemID,                        
+	 mapClientID,                        
+	 mapRecordType,                        
+	 mapActionCode,                        
+	 mapErrorCode,                        
+	 KeyField1,                        
+	 KeyField2,                        
+	 KeyField3,
+	 Field1,
+	 Field2,
+	 Field3,
+	 Field4,
+	 Field5,
+	 Field6
+	)
+	Select Distinct                      
+	 @ErrorJobID,              -- mapJobID                      
+	 @intJobRunLogID,            -- mapJobRunLogID          
+	 0,                -- mapDirectionFlag                      
+	 @intSystemID,             -- mapSystemID                      
+	 @intClientID,             -- mapClientID                                 
+	 'ERR',               -- mapRecordType                                   
+	 NULL,               -- mapActionCode                      
+	 NULL,               -- mapErrorCode                
+	 'ERR2',
+	 'ERR2',
+	 'ERR2',
+	 @OrganizationEnterpriseID,
+	 'Blank SSN',
+	 #MemberPersonName.firstName,
+	 #MemberPersonName.middleNames,
+	 #MemberPersonName.lastName,
+	 convert(varchar(10),#MemberPerson.dateOfBirth,101)
+from #MemberPerson
+	inner join #MemberPersonName
+		on #MemberPerson.PersonID = #MemberPersonName.PersonID
+where ltrim(rtrim(isnull(socialSecurityNumber,''))) = ''
+
+	Insert Into DataIOGeneric_API4 (                        
+	 mapJobID,                        
+	 mapJobRunLogID,                        
+	 mapDirectionFlag,                        
+	 mapSystemID,                        
+	 mapClientID,                        
+	 mapRecordType,                        
+	 mapActionCode,                        
+	 mapErrorCode,                        
+	 KeyField1,                        
+	 KeyField2,                        
+	 KeyField3,
+	 Field1,
+	 Field2,
+	 Field3,
+	 Field4,
+	 Field5,
+	 Field6
+	)
+	Select Distinct                      
+	 @ErrorJobID,              -- mapJobID                      
+	 @intJobRunLogID,            -- mapJobRunLogID          
+	 0,                -- mapDirectionFlag                      
+	 @intSystemID,             -- mapSystemID                      
+	 @intClientID,             -- mapClientID                                 
+	 'ERR',               -- mapRecordType                                   
+	 NULL,               -- mapActionCode                      
+	 NULL,               -- mapErrorCode                
+	 'ERR3',
+	 'ERR3',
+	 'ERR3',
+	 @OrganizationEnterpriseID,
+	 'Member Duplicate Coverages',
+	 mp1.socialSecurityNumber,
+	 mpn1.firstName,
+	 mpn1.middleNames,
+	 mpn1.LastName
+from #Member m1
+		inner join #MemberSummary ms1
+			on m1.MemberID = ms1.MemberID
+		inner join #MemberPerson mp1
+			on m1.MemberID = mp1.MemberID
+		inner join #MemberPersonName mpn1
+			on mp1.PersonID = mpn1.PersonID
+
+where exists (select #GroupMembers.GroupMemberID,
+	#MemberGroupAgreementDivisionCoveragesCoveragesPlanProductCoverageProduct.productGroupName,
+	#MemberGroupAgreementDivisionCoveragesCoveragesPlanProductCoverage.firstCoverageCode,
+	#MemberGroupAgreementDivisionCoveragesCoveragesPlanProductCoverage.secondCoverageCode,
+	convert(varchar(10),#MemberGroupAgreementDivisionCoveragesCoverages.effectiveDate,112),
+	convert(varchar(10),#MemberGroupAgreementDivisionCoveragesCoverages.terminationDate,112),
+	#MemberGroupAgreementDivisionCoveragesCoveragesPlanProductCoverage.choiceCode,
+	#MemberGroupAgreementDivisionCoveragesCoverages.volumeAmount
+				from #Member
+						inner join #MemberSummary
+							on #Member.MemberID = #MemberSummary.MemberID
+								and ms1.MemberID = #MemberSummary.MemberID
+						inner join #MemberPerson
+							on #Member.MemberID = #MemberPerson.MemberID
+								and mp1.MemberID = #MemberPerson.MemberID
+						inner join #MemberPersonName
+							on #MemberPerson.PersonID = #MemberPersonName.PersonID
+								and mpn1.PersonID = #MemberPersonName.PersonID
+						inner join #MemberGroupAgreementCoverages
+							on #Member.MemberID = #MemberGroupAgreementCoverages.MemberID
+						inner join #MemberGroupAgreementDivisionCoverages
+							on #MemberGroupAgreementCoverages.GroupAgreementCoverageID = #MemberGroupAgreementDivisionCoverages.GroupAgreementCoverageID
+						inner join #MemberGroupAgreementDivisionCoveragesCoverages
+							on #MemberGroupAgreementDivisionCoverages.DivisionCoverageID = #MemberGroupAgreementDivisionCoveragesCoverages.DivisionCoverageID
+						inner join #MemberGroupAgreementDivisionCoveragesCoveragesPlanProductCoverage
+							on #MemberGroupAgreementDivisionCoveragesCoverages.CoverageID = #MemberGroupAgreementDivisionCoveragesCoveragesPlanProductCoverage.CoverageID
+								and #MemberGroupAgreementDivisionCoveragesCoveragesPlanProductCoverage.insuredTypeCode in ('Employee',
+																															'Family',
+																															'Employee Plus Children',
+																															'Employee Plus One Dependent',
+																															'Employee Plus One Adult')
+						inner join #MemberGroupAgreementDivisionCoveragesCoveragesPlanProductCoverageProduct
+							on #MemberGroupAgreementDivisionCoveragesCoveragesPlanProductCoverage.PlanProductCoverageID = #MemberGroupAgreementDivisionCoveragesCoveragesPlanProductCoverageProduct.PlanProductCoverageID
+						inner join #MemberGroupAgreementDivisionCoveragesCoveragesEligibilityClass
+							on #MemberGroupAgreementDivisionCoveragesCoverages.CoverageID = #MemberGroupAgreementDivisionCoveragesCoveragesEligibilityClass.CoverageID
+
+						inner join #GroupDivisions
+							on #MemberGroupAgreementCoverages.agreementIdentifier = #GroupDivisions.AgreementIdentifier
+						inner join #GroupMembers
+							on #Member.MemberID = #GroupMembers.MemberID
+								and #GroupDivisions.GroupDivision_ID = #GroupMembers.GroupDivision_ID
+					group by #GroupMembers.GroupMemberID,
+						#MemberGroupAgreementDivisionCoveragesCoveragesPlanProductCoverageProduct.productGroupName,
+						#MemberGroupAgreementDivisionCoveragesCoveragesPlanProductCoverage.firstCoverageCode,
+						#MemberGroupAgreementDivisionCoveragesCoveragesPlanProductCoverage.secondCoverageCode,
+						convert(varchar(10),#MemberGroupAgreementDivisionCoveragesCoverages.effectiveDate,112),
+						convert(varchar(10),#MemberGroupAgreementDivisionCoveragesCoverages.terminationDate,112),
+						#MemberGroupAgreementDivisionCoveragesCoveragesPlanProductCoverage.choiceCode,
+						#MemberGroupAgreementDivisionCoveragesCoverages.volumeAmount
+					having count(*) > 1)
+
+
+	Insert Into DataIOGeneric_API4 (                        
+	 mapJobID,                        
+	 mapJobRunLogID,                        
+	 mapDirectionFlag,                        
+	 mapSystemID,                        
+	 mapClientID,                        
+	 mapRecordType,                        
+	 mapActionCode,                        
+	 mapErrorCode,                        
+	 KeyField1,                        
+	 KeyField2,                        
+	 KeyField3,
+	 Field1,
+	 Field2,
+	 Field3,
+	 Field4,
+	 Field5,
+	 Field6,
+	 Field7,
+	 Field8,
+	 Field9,
+	 Field10
+	)
+	Select Distinct                      
+	 @ErrorJobID,              -- mapJobID                      
+	 @intJobRunLogID,            -- mapJobRunLogID          
+	 0,                -- mapDirectionFlag                      
+	 @intSystemID,             -- mapSystemID                      
+	 @intClientID,             -- mapClientID                                 
+	 'ERR',               -- mapRecordType                                   
+	 NULL,               -- mapActionCode                      
+	 NULL,               -- mapErrorCode                
+	 'ERR4',
+	 'ERR4',
+	 'ERR4',
+	 @OrganizationEnterpriseID,
+	 'Dependent Duplicate Coverages',
+	 #MemberPerson.socialSecurityNumber,
+	 #MemberPersonName.firstName,
+	 #MemberPersonName.middleNames,
+	 #MemberPersonName.LastName,
+	 convert(varchar(10),#MemberDependent.dateOfBirth,101),
+	 #MemberDependentPersonName.firstName,
+	 #MemberDependentPersonName.middleNames,
+	 #MemberDependentPersonName.LastName
+from #MemberDependentCoverageWithIdentity mdc1
+	inner join #GroupMemberDependent
+		on mdc1.GroupMemberDependentID = #GroupMemberDependent.GroupMemberDependentID
+	inner join #MemberPerson
+		on #GroupMemberDependent.MemberID = #MemberPerson.MemberID
+	inner join #MemberPersonName
+		on #MemberPerson.PersonID = #MemberPersonName.PersonID
+	inner join #MemberDependent
+		on #GroupMemberDependent.MemberID = #MemberDependent.MemberID
+			and #GroupMemberDependent.DependentID = #MemberDependent.DependentID
+	inner join #MemberDependentPersonName
+		on #MemberDependent.MemberID = #MemberDependentPersonName.MemberID
+			and #MemberDependent.DependentID = #MemberDependentPersonName.DependentID
+where exists (select #MemberDependentCoverageWithIdentity.GroupMemberDependentID,
+					#MemberDependentCoverageWithIdentity.productName,
+					#MemberDependentCoverageWithIdentity.secondCoverageCode,
+					#MemberDependentCoverageWithIdentity.firstCoverageCode,
+					#MemberDependentCoverageWithIdentity.choiceCode,
+					convert(varchar(10),#MemberDependentCoverageWithIdentity.coverageEffectiveDate,112),
+					convert(varchar(10),#MemberDependentCoverageWithIdentity.terminationDate,112),
+					#MemberDependentCoverageWithIdentity.volumeAmount
+				from #MemberDependentCoverageWithIdentity
+				where mdc1.DependentCoverageID = #MemberDependentCoverageWithIdentity.DependentCoverageID
+				group by #MemberDependentCoverageWithIdentity.GroupMemberDependentID,
+					#MemberDependentCoverageWithIdentity.productName,
+					#MemberDependentCoverageWithIdentity.secondCoverageCode,
+					#MemberDependentCoverageWithIdentity.firstCoverageCode,
+					#MemberDependentCoverageWithIdentity.choiceCode,
+					convert(varchar(10),#MemberDependentCoverageWithIdentity.coverageEffectiveDate,112),
+					convert(varchar(10),#MemberDependentCoverageWithIdentity.terminationDate,112),
+					#MemberDependentCoverageWithIdentity.volumeAmount
+				having count(*) > 1)
+
+
+	Insert Into DataIOGeneric_API4 (                        
+	 mapJobID,                        
+	 mapJobRunLogID,                        
+	 mapDirectionFlag,                        
+	 mapSystemID,                        
+	 mapClientID,                        
+	 mapRecordType,                        
+	 mapActionCode,                        
+	 mapErrorCode,                        
+	 KeyField1,                        
+	 KeyField2,                        
+	 KeyField3,
+	 Field1,
+	 Field2,
+	 Field3,
+	 Field4,
+	 Field5
+	)
+	Select Distinct                      
+	 @ErrorJobID,              -- mapJobID                      
+	 @intJobRunLogID,            -- mapJobRunLogID          
+	 0,                -- mapDirectionFlag                      
+	 @intSystemID,             -- mapSystemID                      
+	 @intClientID,             -- mapClientID                                 
+	 'ERR',               -- mapRecordType                                   
+	 NULL,               -- mapActionCode                      
+	 NULL,               -- mapErrorCode                
+	 'ERR5',
+	 'ERR5',
+	 'ERR5',
+	 @OrganizationEnterpriseID,
+	 'Member has blank first name',
+	 #MemberPersonName.firstName,
+	 #MemberPersonName.middleNames,
+	 #MemberPersonName.lastName
+from #MemberPerson
+	inner join #MemberPersonName
+		on #MemberPerson.PersonID = #MemberPersonName.PersonID
+where ltrim(rtrim(isnull(#MemberPersonName.firstName,''))) = ''
+
+
+
+	Insert Into DataIOGeneric_API4 (                        
+	 mapJobID,                        
+	 mapJobRunLogID,                        
+	 mapDirectionFlag,                        
+	 mapSystemID,                        
+	 mapClientID,                        
+	 mapRecordType,                        
+	 mapActionCode,                        
+	 mapErrorCode,                        
+	 KeyField1,                        
+	 KeyField2,                        
+	 KeyField3,
+	 Field1,
+	 Field2,
+	 Field3,
+	 Field4,
+	 Field5,
+	 Field6,
+	 Field7,
+	 Field8
+	)
+	Select Distinct                      
+	 @ErrorJobID,              -- mapJobID                      
+	 @intJobRunLogID,            -- mapJobRunLogID          
+	 0,                -- mapDirectionFlag                      
+	 @intSystemID,             -- mapSystemID                      
+	 @intClientID,             -- mapClientID                                 
+	 'ERR',               -- mapRecordType                                   
+	 NULL,               -- mapActionCode                      
+	 NULL,               -- mapErrorCode                
+	 'ERR6',
+	 'ERR6',
+	 'ERR6',
+	 @OrganizationEnterpriseID,
+	 'Member dependent has blank first name',
+	 #MemberPersonName.firstName,
+	 #MemberPersonName.middleNames,
+	 #MemberPersonName.LastName,
+	 #MemberDependentPersonName.firstName,
+	 #MemberDependentPersonName.middleNames,
+	 #MemberDependentPersonName.LastName
+from #MemberDependentCoverageWithIdentity mdc1
+	inner join #GroupMemberDependent
+		on mdc1.GroupMemberDependentID = #GroupMemberDependent.GroupMemberDependentID
+	inner join #MemberPerson
+		on #GroupMemberDependent.MemberID = #MemberPerson.MemberID
+	inner join #MemberPersonName
+		on #MemberPerson.PersonID = #MemberPersonName.PersonID
+	inner join #MemberDependent
+		on #GroupMemberDependent.MemberID = #MemberDependent.MemberID
+			and #GroupMemberDependent.DependentID = #MemberDependent.DependentID
+	inner join #MemberDependentPersonName
+		on #MemberDependent.MemberID = #MemberDependentPersonName.MemberID
+			and #MemberDependent.DependentID = #MemberDependentPersonName.DependentID
+where ltrim(rtrim(isnull(#MemberDependentPersonName.firstName,''))) = ''
+
+
+	Insert Into DataIOGeneric_API4 (                        
+	 mapJobID,                        
+	 mapJobRunLogID,                        
+	 mapDirectionFlag,                        
+	 mapSystemID,                        
+	 mapClientID,                        
+	 mapRecordType,                        
+	 mapActionCode,                        
+	 mapErrorCode,                        
+	 KeyField1,                        
+	 KeyField2,                        
+	 KeyField3,
+	Field1,
+	Field2,
+	Field3
+	)
+	Select Distinct                      
+	 @ErrorJobID,              -- mapJobID                      
+	 @intJobRunLogID,            -- mapJobRunLogID          
+	 0,                -- mapDirectionFlag                      
+	 @intSystemID,             -- mapSystemID                      
+	 @intClientID,             -- mapClientID                                 
+	 'ERR',               -- mapRecordType                                   
+	 NULL,               -- mapActionCode                      
+	 NULL,               -- mapErrorCode                
+	 'ERRSUMMARY',
+	 'ERRSUMMARY1',
+	 'ERRSUMMARY1',
+	 @OrganizationEnterpriseID,
+	 'BlankJsonFile',
+	 count(*)
+from DataIOGeneric_API4
+where mapJobID = @ErrorJobID
+and KeyField1 = 'ERR1'
+
+
+	Insert Into DataIOGeneric_API4 (                        
+	 mapJobID,                        
+	 mapJobRunLogID,                        
+	 mapDirectionFlag,                        
+	 mapSystemID,                        
+	 mapClientID,                        
+	 mapRecordType,                        
+	 mapActionCode,                        
+	 mapErrorCode,                        
+	 KeyField1,                        
+	 KeyField2,                        
+	 KeyField3,
+	Field1,
+	Field2,
+	Field3
+	)
+	Select Distinct                      
+	 @ErrorJobID,              -- mapJobID                      
+	 @intJobRunLogID,            -- mapJobRunLogID          
+	 0,                -- mapDirectionFlag                      
+	 @intSystemID,             -- mapSystemID                      
+	 @intClientID,             -- mapClientID                                 
+	 'ERR',               -- mapRecordType                                   
+	 NULL,               -- mapActionCode                      
+	 NULL,               -- mapErrorCode                
+	 'ERRSUMMARY',
+	 'ERRSUMMARY2',
+	 'ERRSUMMARY2',
+	 @OrganizationEnterpriseID,
+	 'BlankSSN',
+	 count(*)
+from DataIOGeneric_API4
+where mapJobID = @ErrorJobID
+and KeyField1 = 'ERR2'
+
+
+	Insert Into DataIOGeneric_API4 (                        
+	 mapJobID,                        
+	 mapJobRunLogID,                        
+	 mapDirectionFlag,                        
+	 mapSystemID,                        
+	 mapClientID,                        
+	 mapRecordType,                        
+	 mapActionCode,                        
+	 mapErrorCode,                        
+	 KeyField1,                        
+	 KeyField2,                        
+	 KeyField3,
+	Field1,
+	Field2,
+	Field3
+	)
+	Select Distinct                      
+	 @ErrorJobID,              -- mapJobID                      
+	 @intJobRunLogID,            -- mapJobRunLogID          
+	 0,                -- mapDirectionFlag                      
+	 @intSystemID,             -- mapSystemID                      
+	 @intClientID,             -- mapClientID                                 
+	 'ERR',               -- mapRecordType                                   
+	 NULL,               -- mapActionCode                      
+	 NULL,               -- mapErrorCode                
+	 'ERRSUMMARY',
+	 'ERRSUMMARY3',
+	 'ERRSUMMARY3',
+	 @OrganizationEnterpriseID,
+	 'MemberDupCov',
+	 count(*)
+from DataIOGeneric_API4
+where mapJobID = @ErrorJobID
+and KeyField1 = 'ERR3'
+
+
+	Insert Into DataIOGeneric_API4 (                        
+	 mapJobID,                        
+	 mapJobRunLogID,                        
+	 mapDirectionFlag,                        
+	 mapSystemID,                        
+	 mapClientID,                        
+	 mapRecordType,                        
+	 mapActionCode,                        
+	 mapErrorCode,                        
+	 KeyField1,                        
+	 KeyField2,                        
+	 KeyField3,
+	Field1,
+	Field2,
+	Field3
+	)
+	Select Distinct                      
+	 @ErrorJobID,              -- mapJobID                      
+	 @intJobRunLogID,            -- mapJobRunLogID          
+	 0,                -- mapDirectionFlag                      
+	 @intSystemID,             -- mapSystemID                      
+	 @intClientID,             -- mapClientID                                 
+	 'ERR',               -- mapRecordType                                   
+	 NULL,               -- mapActionCode                      
+	 NULL,               -- mapErrorCode                
+	 'ERRSUMMARY',
+	 'ERRSUMMARY4',
+	 'ERRSUMMARY4',
+	 @OrganizationEnterpriseID,
+	 'DepDupCov',
+	 count(*)
+from DataIOGeneric_API4
+where mapJobID = @ErrorJobID
+and KeyField1 = 'ERR4'
+
+
+	Insert Into DataIOGeneric_API4 (                        
+	 mapJobID,                        
+	 mapJobRunLogID,                        
+	 mapDirectionFlag,                        
+	 mapSystemID,                        
+	 mapClientID,                        
+	 mapRecordType,                        
+	 mapActionCode,                        
+	 mapErrorCode,                        
+	 KeyField1,                        
+	 KeyField2,                        
+	 KeyField3,
+	Field1,
+	Field2,
+	Field3
+	)
+	Select Distinct                      
+	 @ErrorJobID,              -- mapJobID                      
+	 @intJobRunLogID,            -- mapJobRunLogID          
+	 0,                -- mapDirectionFlag                      
+	 @intSystemID,             -- mapSystemID                      
+	 @intClientID,             -- mapClientID                                 
+	 'ERR',               -- mapRecordType                                   
+	 NULL,               -- mapActionCode                      
+	 NULL,               -- mapErrorCode                
+	 'ERRSUMMARY',
+	 'ERRSUMMARY5',
+	 'ERRSUMMARY5',
+	 @OrganizationEnterpriseID,
+	 'BlankFirstName',
+	 count(*)
+from DataIOGeneric_API4
+where mapJobID = @ErrorJobID
+and KeyField1 = 'ERR5'
+
+
+	Insert Into DataIOGeneric_API4 (                        
+	 mapJobID,                        
+	 mapJobRunLogID,                        
+	 mapDirectionFlag,                        
+	 mapSystemID,                        
+	 mapClientID,                        
+	 mapRecordType,                        
+	 mapActionCode,                        
+	 mapErrorCode,                        
+	 KeyField1,                        
+	 KeyField2,                        
+	 KeyField3,
+	Field1,
+	Field2,
+	Field3
+	)
+	Select Distinct                      
+	 @ErrorJobID,              -- mapJobID                      
+	 @intJobRunLogID,            -- mapJobRunLogID          
+	 0,                -- mapDirectionFlag                      
+	 @intSystemID,             -- mapSystemID                      
+	 @intClientID,             -- mapClientID                                 
+	 'ERR',               -- mapRecordType                                   
+	 NULL,               -- mapActionCode                      
+	 NULL,               -- mapErrorCode                
+	 'ERRSUMMARY',
+	 'ERRSUMMARY6',
+	 'ERRSUMMARY6',
+	 @OrganizationEnterpriseID,
+	 'DepBlankFirstName',
+	 count(*)
+from DataIOGeneric_API4
+where mapJobID = @ErrorJobID
+and KeyField1 = 'ERR6'
+
+
 
 drop table #GroupDivisions
 drop table #GroupDivisionCoverages

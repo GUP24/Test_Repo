@@ -1,4 +1,4 @@
-CREATE PROCEDURE stage.sp_Sync_Select_mapJobGenericConfig  
+CREATE PROCEDURE [dbo].[sp_Sync_Select_mapJobGenericConfig]  
         (  
         @intEmployersID as int,   
         @intJobsID  as int  

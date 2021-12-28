@@ -21,6 +21,10 @@ As Begin
  Returns : None  
   
  Authors : Rachel Farris January 29, 2020 TASK0393698  
+ 	
+ 	   Gopala (Modified per TASK0440427) 7/7/2020
+ 	   		Replaced EmployeeTaxpayerID with EmployeeID in the EmployeeTobaccoUse logic
+ 	   
   
  History :   
      
@@ -165,7 +169,7 @@ As Begin
     From DataIOTCSDemo Demo    
        Inner Join Dataiogeneric_300  DG300  
      on  DG300.mapJobID = Demo.mapJobID   
-     AND Demo.EmployeeTaxpayerID = REPLACE(DG300.Field1,'-','')  
+     AND Demo.EmployeeID = REPLACE(LTRIM(REPLACE(DG300.Field1, '0', ' ')), ' ', '0')  --replaced EmployeeTaxpayerID with EmployeeID TASK0440427
     WHERE demo.mapJobID = @intJobID  
         AND demo.mapclientid = @intClientID     
      AND demo.mapDirectionFlag = 0     

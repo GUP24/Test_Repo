@@ -244,7 +244,7 @@ FROM DataIOClaim CL
   ON IP.mapJobId = Cl.mapJobId    
   AND IP.ClaimId = Cl.ClaimId  
   And IP.BeginRowDate <= GETDATE()  
-  And IP.EndRowDate >= GETDATE()    
+  And IP.EndRowDate >= GETDATE()  
 ------------------------------------------------        
  LEFT JOIN carSevenElevenP01TermReason car        
   ON CS.ClaimStatusReasonCode = car.BASReasonCode        
@@ -298,7 +298,7 @@ ERRORHANDLER:
 SELECT @varSPName = OBJECT_NAME(@@PROCID)
 
 
-        
+    
  -- Store the Error Message in the var        
  SELECT @varMessage =         
   CASE @intError        

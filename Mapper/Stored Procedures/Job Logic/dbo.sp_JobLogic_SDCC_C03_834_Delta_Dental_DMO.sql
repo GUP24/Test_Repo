@@ -1,4 +1,4 @@
-CREATE PROCEDURE stage.sp_JobLogic_SDCC_C03_834_Delta_Dental_DMO
+CREATE PROCEDURE [Stage].[sp_JobLogic_SDCC_C03_834_Delta_Dental_DMO]
         (  
         @intEmployersID  as int,   
         @intJobsID    as int,  
@@ -402,6 +402,9 @@ EXEC sp_dp_LogDataProcessorState @intJobsID, @intLogLoadID, 0, @varStoredProc, @
 
 
 
+
+
+
 /*************************************************************************
 	Post track changes Job Logic 
 	(NOT STANDARD 834 Protocol!!!  DO NOT ADD CODE HERE UNLESS WE ARE DOING SPECIAL TC WORK)
@@ -520,9 +523,9 @@ RETURN
 
 ERRORHANDLER:
 	--Get the SP Name
-SELECT @varSPName = OBJECT_NAME(@@PROCID)
-
-
+	Select @varSPName = OBJECT_NAME(@@PROCID)
+	
+	
 
 	-- Store the Error Message in the var
 	SELECT @varMessage = 
@@ -543,7 +546,3 @@ SELECT @varSPName = OBJECT_NAME(@@PROCID)
 	RAISERROR(@varMessage, 16, 1)
 
 	RETURN
-
-go
-dba.stagetodbo
-go

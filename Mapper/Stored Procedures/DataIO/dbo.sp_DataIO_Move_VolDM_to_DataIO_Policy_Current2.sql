@@ -634,7 +634,9 @@ ERRORHANDLER:
 
 	RETURN
 	
+GO
 
-go
-dba.stagetodbo
-go
+
+EXEC	dba.StageToDBO
+
+GO

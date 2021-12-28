@@ -1,4 +1,4 @@
-CREATE PROCEDURE stage.sp_TCS_JobLogic_SunshineHouse_C06   
+CREATE PROCEDURE [dbo].[sp_TCS_JobLogic_SunshineHouse_C06]   
       (                                                                                                    
        @intClientID    as int,                                                                                                     
        @intJobID      as int,                                                                                                  

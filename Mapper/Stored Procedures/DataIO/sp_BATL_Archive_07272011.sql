@@ -1,4 +1,4 @@
-CREATE PROCEDURE stage.sp_BATL_Archive_07272011              
+CREATE PROCEDURE [dbo].[sp_BATL_Archive_07272011]              
       (              
        @intClientID     int,              
        @intJobID      int,              
@@ -434,6 +434,7 @@ SELECT @varMessage = 'Error Number is:' + + Cast(ERROR_NUMBER()  as varchar) + '
    RAISERROR(@varMessage, 16, 1)              
               
    END CATCH; 
+
 
 go
 dba.stagetodbo

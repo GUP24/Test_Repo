@@ -102,7 +102,7 @@ SET @varLogMsg = 'Rollup TaxpayerId To InsuredIPn'
 Select InsuredIpn,TaxPayerID
 Into #TmpSSN
 From colonialPolicyChange
-Where mapJobID = 3803
+Where mapJobID = @intJobID
 Group By InsuredIpn,TaxPayerID
 
 Select

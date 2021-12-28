@@ -1,13 +1,4 @@
-/****** Object:  Stored Procedure dbo.sp_get_MapperDCoveragesInfo    Script Date: 2002-05-09 2:14:29 PM ******/
-if exists (select * from sysobjects where id = object_id(N'[dbo].[sp_get_MapperDCoveragesInfo]') and OBJECTPROPERTY(id, N'IsProcedure') = 1)
-drop procedure [dbo].[sp_get_MapperDCoveragesInfo]
-GO
-
-SET QUOTED_IDENTIFIER  ON    SET ANSI_NULLS  ON 
-GO
-
-/****** Object:  Stored Procedure dbo.sp_get_MapperDCoveragesInfo    Script Date: 2002-05-09 2:14:29 PM ******/
-CREATE PROCEDURE [dbo].[sp_get_MapperDCoveragesInfo]
+CREATE PROCEDURE  stage.eeMapper.[sp_get_MapperDCoveragesInfo]
 							@intMapEmpID	int,
 							@intMapJobID	int
 
@@ -50,8 +41,7 @@ ORDER BY
 RETURN
 
 
-GO
 
-SET QUOTED_IDENTIFIER  OFF    SET ANSI_NULLS  ON 
-GO
-
+go
+dba.stagetodbo
+go

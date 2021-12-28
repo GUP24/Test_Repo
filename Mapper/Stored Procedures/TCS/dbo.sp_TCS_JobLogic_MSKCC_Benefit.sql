@@ -30,7 +30,7 @@ Begin
 	Notes	:		
 
 	*******************************************************************/
-
+	 
 	Declare	@intError				int
 	Declare	@varMessage				varchar(255)
 	Declare	@varSPName				varchar(50)
@@ -286,6 +286,7 @@ Begin
 			Field2,
 			Field3,
 			Field4,
+			Field18,
 			Field5,
 			Field6,
 			Field7,
@@ -314,6 +315,7 @@ Begin
 			'Employee First Name',
 			'Employee ID',
 			'SSN',
+			'Leave Event Status',
 			'Leave Number',
 			'Leave Period',
 			'Leave Reason',
@@ -363,7 +365,8 @@ Begin
 			Field14,
 			Field15,
 			Field16,
-			Field17)
+			Field17,
+			Field18)
 		Select Distinct
 			@intJobID,																															-- mapJobID
 			@intJobRunLogID,																													-- mapJobRunLogID
@@ -396,7 +399,8 @@ Begin
 			Case When Lv.CurrentLeave = 1 Then Nd.NumDays End,																					-- Total Days Used
 			Case When Lv.CurrentLeave= 1 Then 182 - Nd.NumDays End,																				-- Days Remaining
 			Case When Lv.CurrentLeave= 1 Then Convert (VarChar,DateAdd (dd,182 - Nd.NumDays,Nd.LastDate),101) End,								-- Report Date
-			Convert (VarChar,DateAdd (dd,182 - Nd.NumDays,Nd.LastDate),112)																		-- Report Date
+			Convert (VarChar,DateAdd (dd,182 - Nd.NumDays,Nd.LastDate),112),																	-- Report Date
+			Case Ev.OpenLeaveIndicatorCode When 'O' Then 'Open' Else 'Closed' End																-- Leave Event Status
 		From DataIOFMLEvent Ev
 		Inner Join #TmpLeaveStatus Lv
 			On	Lv.EventId = Ev.EventId
@@ -415,13 +419,14 @@ Begin
 			And 182 - Nd.NumDays < Jr.Value /*Updated as per TASK0274384*/
 			And (   Nd.NumDays < 182
 				 or Convert (VarChar,DateAdd (dd,182 - Nd.NumDays,Nd.LastDate),112)	> @sRunDate)
-			And Exists (Select *
+			And (	Convert (VarChar,DateAdd (dd,182 - Nd.NumDays,Nd.LastDate),112)	> @sRunDate
+				 or Exists (Select *
 						From DataIOFMLEvent Ev2
 						Inner Join #TmpLeaveStatus Lv2
 							On	Lv2.EventId = Ev2.EventId
 						Where	Ev2.mapJobId = Ev.mapJobId
 							And Ev2.EmployeePartyId = Ev.EmployeePartyId
-							And Ev2.OpenLeaveIndicatorCode = 'O')
+							And Ev2.OpenLeaveIndicatorCode = 'O'))
 
 		Set @varLogMsg = @varLogMsg + ' - ' + Cast (@@RowCount As VarChar(10))
 		Exec sp_dp_LogDataProcessorState @intJobID, @intJobRunLogID, 0, @varStoredProc, @varLogMsg

@@ -24,6 +24,14 @@ As Begin
 
 	History : Jay Buckley July 24, 2018 - TASK0263904
 				Exclude reporting group 000017 from NY DBL Coverage
+			Jay Buckley March 7, 2019 - TASK0322159
+				Changing SP to stop erroring out the Header and Trail as this SP will be used
+				for both Cushman & Wakefield and CW Services to create individual TCS formatted 
+				files for each. Addtional code added to update the TCS Customer Number.
+			Jay Buckley December 4, 2019 - TASK0396741
+				Changing SP to update Field12 on DataIOGeneric to remove charaters after the '-'
+				This field is used to match the JobDataConfig table.
+						
 			
 	Notes :
 
@@ -37,6 +45,7 @@ As Begin
 	Declare @varLogMsg varchar(500)
 	Declare @vcRegValue varchar(255)
 	Declare @dteRunDate datetime
+	Declare @intCustomerNumber INTEGER		--- Jay 3/2019
 
 	/*
 	Declare @intClientID int
@@ -80,6 +89,7 @@ As Begin
 	/******************************************************************          
 	  Update Timestamp in Header          
 	*******************************************************************/           
+	/*	Jay Buckley 3/2019 - no longer error out the Header
 	SET @varLogMsg = 'Update Header - Error Top Header'
 	UPDATE TOP (1) Header  
 	Set mapErrorCode = 99  
@@ -88,11 +98,17 @@ As Begin
 		AND Header.mapJobID = @intJobID  
 		AND Header.mapDirectionFlag = 0  
 	EXEC sp_dp_LogDataProcessorState   @intJobID, @intJobRunLogID, 0, @varSPName, @varLogMsg
-	         
+	*/
+	
 	SET @varLogMsg = 'Update Header - Timestamp Update'
 	UPDATE Header1           
-	SET ProcessDateTime = CONVERT(varchar(26), CURRENT_TIMESTAMP, 121) + '000'    
-		FROM DataIOTCSHeader Header1          
+	SET ProcessDateTime = CONVERT(varchar(26), CURRENT_TIMESTAMP, 121) + '000',
+		@intCustomerNumber = ME.SourceExternalID,	--- Jay 3/2019
+		CustomerNumber = @intCustomerNumber,		--- Jay 3/2019
+		CustomerName = ME.EmployerName				--- Jay 3/2019
+		FROM DataIOTCSHeader Header1
+			Inner Join mapEmployers ME				--- Jay 3/2019
+				On ME.mapEmployersID = @intClientID	--- Jay 3/2019
 	WHERE Header1.mapClientID = @intClientID          
 		AND Header1.mapJobID = @intJobID          
 		AND Header1.mapDirectionFlag = 0
@@ -132,10 +148,15 @@ As Begin
 		@intSystemID,
 		@intClientID,
 		'03',
-		Demo.CustomerNumber,
+		@intCustomerNumber,
+		/*Demo.CustomerNumber,*/
 		Demo.EmployeeID,			-- EmployeeID
 		'0008',					-- Product,
-		'00909142',				-- Policy,
+		---'00909142',												--- Jay 3/2019
+		CASE														--- Jay 3/2019
+			WHEN @intClientID = '22218' THEN '00640328'				-- Policy, --- Jay 3/2019 for CW Services
+			ELSE '00909142'											--- Jay 31/2099
+		END,														--- Jay 3/2019
 		Case					-- Division
 			When Right(ReportingGroup,4) = '9999' Then
 				'0999'
@@ -218,8 +239,10 @@ As Begin
 		@intSystemID,
 		@intClientID,
 		'03',
-		Demo1.CustomerNumber,						-- CustomerNumber
-		Generic.Field2,							-- EmployeeID
+		@intCustomerNumber,
+		/*Demo1.CustomerNumber,						-- CustomerNumber */
+		---Generic.Field2,							-- EmployeeID
+		Demo1.EmployeeID,				--- Jay Buckley 12/5/2019
 		carSKPrdPEG.Field5,						-- Product,
 		carSKPrdPEG.Field6,						-- Policy,
 		carSKPrdPEG.Field7,						-- Division
@@ -245,14 +268,20 @@ As Begin
 		carSKPrdPEG.Field10,						-- EarningsPeriod,
 		carSKPrdPEG.Field11						-- EmployeePostTaxContribution
 	From DataIOGeneric Generic
-		INNER JOIN DataIOTCSDemo Demo1
+	INNER JOIN DataIOTCSDemo Demo1
 			On Demo1.mapJobID = @intJobID
 			AND Demo1.mapDirectionFlag = 1
-			AND Demo1.EmployeeID = Generic.Field2
-		INNER JOIN mapJobDataConfig carSKPrdPEG
+			---AND Demo1.EmployeeID = Generic.Field2 Jay Buckley 12/5/2019
+			AND Demo1.EmployeeTaxPayerID = Generic.Field2		--- Jay Buckley 12/5/2019
+	INNER JOIN mapJobDataConfig carSKPrdPEG
 			On Generic.mapJobID = carSKPrdPEG.mapJobID
 			AND carSKPrdPEG.ActiveConfiguration = 1
-			And carSKPrdPEG.Field1 = Generic.Field12
+		--	And carSKPrdPEG.Field1 = Generic.Field12		12/4/2019 commented this out and added next 5 lines
+			And carSKPrdPEG.Field1 = 
+			CASE
+				When Generic.Field12 LIKE '%-%' Then SUBSTRING(Generic.Field12,1,CHARINDEX('-',Generic.Field12,1) - 1)
+				Else Generic.Field12
+			END
 			And carSKPrdPeg.Field2 = Generic.Field20
 			And DATEDIFF(dd, convert(datetime,Demo1.HireDate), @dteRunDate)/365.0 < carSKPrdPeg.Field4
 			And DATEDIFF(dd, convert(datetime,Demo1.HireDate), @dteRunDate)/365.0 >= carSKPrdPeg.Field3
@@ -358,18 +387,79 @@ As Begin
 	/******************************************************************                                                                        
 	  Update Trailer Counts                                                                        
 	*******************************************************************/    
+	/*	Jay Buckley 3/2019 - no longer error out the Trailer
 	SET @varLogMsg = 'Update Trailer - Error Top Trailer'
 	UPDATE TOP (1) Trailer  
 		Set mapErrorCode = 99  
 		FROM DataIOTCSTrailer Trailer  
 	 	WHERE Trailer.mapClientID = @intClientID
 	 		AND Trailer.mapJobID = @intJobID  
-	  		AND Trailer.mapDirectionFlag = 0  
+	  		AND Trailer.mapDirectionFlag = 0
+				*/
 	  	 	                                                                        
 	SET @varLogMsg = 'Update Trailer - Counts Update'
 	EXEC sp_TCS_DataIO_Update_TrailerCounts @intClientID, @intJobID, @intJobRunLogID                                                
 	                                                 
 	EXEC sp_dp_LogDataProcessorState   @intJobID, @intJobRunLogID, 0, @varSPName, @varLogMsg              	
+		
+	/******************************************************************                                                                        
+	  Update Demo, Coverage, Deduction, FMLA1 & FMLA2 with 
+	  correct customer number
+	*******************************************************************/
+	SET @varLogMsg = 'Update Demo CustomerNumber'
+	Update DataIOTCSDemo
+		Set CustomerNumber = @intCustomerNumber
+	Where mapClientID = @intClientID
+		AND mapJobID = @intJobID
+		AND mapDirectionFlag = 0
+
+	EXEC sp_dp_LogDataProcessorState   @intJobID, @intJobRunLogID, 0, @varSPName, @varLogMsg
+		
+	SET @varLogMsg = 'Update Coverage CustomerNumber'
+	Update DataIOTCSCoverage
+		Set CustomerNumber = @intCustomerNumber
+	Where mapClientID = @intClientID
+		AND mapJobID = @intJobID
+		AND mapDirectionFlag = 0
+
+	EXEC sp_dp_LogDataProcessorState   @intJobID, @intJobRunLogID, 0, @varSPName, @varLogMsg
+	
+	SET @varLogMsg = 'Update Deduction CustomerNumber'
+	Update DataIOTCSDeduction
+		Set CustomerNumber = @intCustomerNumber
+	Where mapClientID = @intClientID
+		AND mapJobID = @intJobID
+		AND mapDirectionFlag = 0
+
+	EXEC sp_dp_LogDataProcessorState   @intJobID, @intJobRunLogID, 0, @varSPName, @varLogMsg
+		
+	SET @varLogMsg = 'Update FMLA1 CustomerNumber'
+	Update DataIOTCSFMLA1
+		Set CustomerNumber = @intCustomerNumber
+	Where mapClientID = @intClientID
+		AND mapJobID = @intJobID
+		AND mapDirectionFlag = 0
+
+	EXEC sp_dp_LogDataProcessorState   @intJobID, @intJobRunLogID, 0, @varSPName, @varLogMsg
+	
+	SET @varLogMsg = 'Update FMLA2 CustomerNumber'
+	Update DataIOTCSFMLA2
+		Set CustomerNumber = @intCustomerNumber
+	Where mapClientID = @intClientID
+		AND mapJobID = @intJobID
+		AND mapDirectionFlag = 0
+
+	EXEC sp_dp_LogDataProcessorState   @intJobID, @intJobRunLogID, 0, @varSPName, @varLogMsg
+	
+	SET @varLogMsg = 'Update Trailer CustomerNumber'
+	Update DataIOTCSTrailer
+		Set CustomerNumber = @intCustomerNumber
+	Where mapClientID = @intClientID
+		AND mapJobID = @intJobID
+		AND mapDirectionFlag = 0
+
+	EXEC sp_dp_LogDataProcessorState   @intJobID, @intJobRunLogID, 0, @varSPName, @varLogMsg
+		
 	End Try
 	
 	Begin Catch

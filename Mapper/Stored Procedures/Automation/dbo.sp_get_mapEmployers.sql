@@ -1,4 +1,4 @@
-CREATE procedure stage.sp_get_mapEmployers
+CREATE procedure [Stage].sp_get_mapEmployers
 
 as
 
@@ -20,7 +20,6 @@ BEGIN
 	ORDER BY	EmployerName
 
 END
-
-go
-dba.stagetodbo
-go
+GO
+EXEC dba.StageToDBO
+GO

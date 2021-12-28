@@ -1,4 +1,4 @@
-CREATE PROCEDURE stage.sp_dp_DATAOUT_Activision_C06_834_Delta_Dental
+CREATE PROCEDURE [dbo].[sp_dp_DATAOUT_Activision_C06_834_Delta_Dental]
 				(
 					@intEmployersID  as int,   
 			        @intJobsID    as int,  

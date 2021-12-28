@@ -1,4 +1,4 @@
-Create Procedure stage.sp_TCS_JobLogic_ProspectWaterbury_T01 (
+Create Procedure [dbo].[sp_TCS_JobLogic_ProspectWaterbury_T01] (
 	@intClientID as int,
 	@intJobID as int,
 	@intSystemID as int,
@@ -22,8 +22,9 @@ As Begin
 
 	Authors : Jay Buckley December 27, 2017 TASK0204225
 
-	History : 
-			
+	History : Jay Buckley May 23, 2018 - TASK249978
+				Update DEMO, Coverage, FMLA1 & FMLA2 EEID to what the EEID(Field3) provided on Waterbury file.
+				This will now contain the EEID ; Union Code ; Job Code
 	Notes :
 
 	*******************************************************************/
@@ -107,8 +108,79 @@ As Begin
 		AND COV.mapJobID = @intJobID          
 		AND COV.mapDirectionFlag = 0
 		AND COV.Choice is NULL
-	EXEC sp_dp_LogDataProcessorState   @intJobID, @intJobRunLogID, 0, @varSPName, @varLogMsg          
-	
+	EXEC sp_dp_LogDataProcessorState   @intJobID, @intJobRunLogID, 0, @varSPName, @varLogMsg  
+
+	/****************************************************************** 
+		Code added 5/23/2018
+		Update Demo EEID when a match is found in CDataIOGeneric (Waterbury Input file)          
+	*******************************************************************/           
+	SET @varLogMsg = 'Update Demo - Set EEID to Field3 from DataIOeneric'
+	UPDATE Demo           
+	SET Demo.EmployeeID = GEN.Field3		
+		FROM DataIOTCSDemo Demo
+		INNER JOIN DataIOGeneric GEN
+		On GEN.mapClientID = Demo.mapClientID
+		And GEN.mapJobID = Demo.mapJobID
+		And SUBSTRING(GEN.Field3,1,(CHARINDEX(';',GEN.Field3)-1)) = Demo.EmployeeID
+
+	WHERE Demo.mapClientID = @intClientID          
+		AND Demo.mapJobID = @intJobID          
+		AND Demo.mapDirectionFlag = 0
+	EXEC sp_dp_LogDataProcessorState   @intJobID, @intJobRunLogID, 0, @varSPName, @varLogMsg
+
+	/****************************************************************** 
+		Code added 5/23/2018
+		Update Coverage EEID when a match is found in CDataIOGeneric (Waterbury Input file)          
+	*******************************************************************/           
+	SET @varLogMsg = 'Update Coverage - Set EEID to Field3 from DataIOeneric'
+	UPDATE COV           
+	SET COV.EmployeeID = GEN.Field3		
+		FROM DataIOTCSCoverage COV
+		INNER JOIN DataIOGeneric GEN
+		On GEN.mapClientID = COV.mapClientID
+		And GEN.mapJobID = COV.mapJobID
+		And SUBSTRING(GEN.Field3,1,(CHARINDEX(';',GEN.Field3)-1)) = COV.EmployeeID
+
+	WHERE COV.mapClientID = @intClientID          
+		AND COV.mapJobID = @intJobID          
+		AND COV.mapDirectionFlag = 0
+	EXEC sp_dp_LogDataProcessorState   @intJobID, @intJobRunLogID, 0, @varSPName, @varLogMsg
+
+	/****************************************************************** 
+		Code added 5/23/2018
+		Update FMLA1 EEID when a match is found in CDataIOGeneric (Waterbury Input file)          
+	*******************************************************************/           
+	SET @varLogMsg = 'Update FMLA1 - Set EEID to Field3 from DataIOeneric'
+	UPDATE FML1           
+	SET FML1.EmployeeID = GEN.Field3		
+		FROM DataIOTCSFMLA1 FML1
+		INNER JOIN DataIOGeneric GEN
+		On GEN.mapClientID = FML1.mapClientID
+		And GEN.mapJobID = FML1.mapJobID
+		And SUBSTRING(GEN.Field3,1,(CHARINDEX(';',GEN.Field3)-1)) = FML1.EmployeeID
+
+	WHERE FML1.mapClientID = @intClientID          
+		AND FML1.mapJobID = @intJobID          
+		AND FML1.mapDirectionFlag = 0
+	EXEC sp_dp_LogDataProcessorState   @intJobID, @intJobRunLogID, 0, @varSPName, @varLogMsg
+
+	/****************************************************************** 
+		Code added 5/23/2018
+		Update FMLA2 EEID when a match is found in CDataIOGeneric (Waterbury Input file)          
+	*******************************************************************/           
+	SET @varLogMsg = 'Update FMLA2 - Set EEID to Field3 from DataIOeneric'
+	UPDATE FML2           
+	SET FML2.EmployeeID = GEN.Field3		
+		FROM DataIOTCSFMLA2 FML2
+		INNER JOIN DataIOGeneric GEN
+		On GEN.mapClientID = FML2.mapClientID
+		And GEN.mapJobID = FML2.mapJobID
+		And SUBSTRING(GEN.Field3,1,(CHARINDEX(';',GEN.Field3)-1)) = FML2.EmployeeID
+
+	WHERE FML2.mapClientID = @intClientID          
+		AND FML2.mapJobID = @intJobID          
+		AND FML2.mapDirectionFlag = 0
+	EXEC sp_dp_LogDataProcessorState   @intJobID, @intJobRunLogID, 0, @varSPName, @varLogMsg
 
 	/******************************************************************                                                                        
 	  Update Trailer Counts                                                                        
@@ -123,10 +195,8 @@ As Begin
 	
 	Begin Catch
 	
-	--Get the SP Name
-SELECT @varSPName = OBJECT_NAME(@@PROCID)
-
-
+	--Get the SP name
+	Select @varSPName = object_name(@@procid)
 
 	-- Store the Error Message in the var
 	Select @varMessage =
@@ -147,6 +217,7 @@ SELECT @varSPName = OBJECT_NAME(@@PROCID)
 	End Catch
 	
 End
+
 
 go
 dba.stagetodbo

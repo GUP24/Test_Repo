@@ -1,12 +1,12 @@
-CREATE PROCEDURE stage.sp_JobLogic_SDCC_P01_Payroll
-        ( 
-		        @intEmployersID  as int, 
-		        @intJobsID    as int, 
-		        @intLogLoadID  as int, 
-		        @intTestMode  as int, 
-		        @intAuditMode  as int, 
-		        @intTrackChanges  as int 
-        ) 
+CREATE PROCEDURE [Stage].[sp_JobLogic_SDCC_P01_Payroll]
+        (  
+		        @intEmployersID  as int,   
+		        @intJobsID    as int,  
+		        @intLogLoadID  as int,  
+		        @intTestMode  as int,  
+		        @intAuditMode  as int,  
+		        @intTrackChanges  as int  
+        )  
 
 
 AS
@@ -326,8 +326,7 @@ FROM	DataOutSDCCP01Payroll DO
 			ON		CL.[EmployersID]			=	DO.[mapEmployersID]
 			AND		CL.[eeClassID]				=	P.[eeClassID]
 		INNER JOIN	carSDCCP01Payroll c
-			ON		c.[ProductBAFFCode]			= 	DO.[ProductBAFFCode]
-			AND		c.[OptionBAFFCode] 			=	DO.[OptionBAFFCode]
+			ON		c.[ProductBAFFCode]			= 	DO.[ProductBAFFCode]			AND		c.[OptionBAFFCode] 			=	DO.[OptionBAFFCode]
 			AND		c.[BAFFClassID]				=	CL.[EmployerKey]
 WHERE	DO.[mapJobsID] = @intJobsID
 AND		PROD.[EmployerKey] IN ('23')
@@ -1612,9 +1611,9 @@ RETURN
 
 ERRORHANDLER:
 	--Get the SP Name
-SELECT @varSPName = OBJECT_NAME(@@PROCID)
-
-
+	Select @varSPName = OBJECT_NAME(@@PROCID)
+	
+	
 
 	-- Store the Error Message in the var
 	SELECT @varMessage = 
@@ -1631,11 +1630,6 @@ SELECT @varSPName = OBJECT_NAME(@@PROCID)
 	*************************************************************************/
 	EXEC sp_dp_LogDataProcessorState @intJobsID, @intLogLoadID, 0, 'Error', @varMessage, 0 ,0
 	
-	
 	RAISERROR(@varMessage, 16, 1)
 
 	RETURN
-
-go
-dba.stagetodbo
-go

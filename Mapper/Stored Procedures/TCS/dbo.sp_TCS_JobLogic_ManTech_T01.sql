@@ -1,0 +1,411 @@
+Create Procedure stage.sp_TCS_JobLogic_ManTech_T01 (
+	@intClientID as int,
+	@intJobID as int,
+	@intSystemID as int,
+	@intJobRunLogID as int,
+	@intTestMode as int,
+	@intAuditMode as int,
+	@intTrackChanges as int)
+
+As Begin
+
+	/******************************************************************
+	Purpose : This Proc will run job-specific logic for the TCS feed for ManTech
+
+	Inputs : ClientID
+	JobID:	5572
+	TestMode
+	AuditMode
+	TrackChanges
+
+	Returns : None
+
+	Authors : Gopala			12/01/2017
+						03/20/2020	Added CoverageTerminationDate
+
+	History : 
+			
+	Notes :
+
+	*******************************************************************/
+
+	Declare @intError int
+	Declare @varMessage varchar(255)
+	Declare @varSPName varchar(50)
+
+	Declare @varStoredProc varchar(200)
+	Declare @varLogMsg varchar(500)
+	Declare @vcRegValue varchar(255)
+	Declare @dteRunDate datetime
+
+	/*
+	Declare @intClientID int
+	Declare @intJobID int
+	Declare @intJobRunLogID int
+	Declare @intTestMode int
+	Declare @intAuditMode int
+	Declare @intTrackChanges int
+
+	SET @intClientID = 22129
+	SET @intJobID = 5250
+	SET @intJobRunLogID = -1
+	SET @intTestMode = 1
+	SET @intAuditMode = 0
+	SET @intTrackChanges = 0
+	*/
+	
+	Set @varStoredProc = 'sp_TCS_JobLogic_ManTech_T01'
+
+	Begin Try
+	
+	/*****************************************************************************
+	Get Customer Number from Employer Table
+	******************************************************************************/
+	Set @varLogMsg = 'Get Customer Number from mapEmployers'
+
+	Declare @CustomerNumber int
+	
+	Set @CustomerNumber = 
+	(Select SourceExternalID From mapEmployers Where mapEmployersID = @intClientID)
+	
+	Set @varLogMsg = @varLogMsg + ' - ' + Cast (@@RowCount As VarChar)
+	Exec sp_dp_LogDataProcessorState @intJobID, @intJobRunLogID, 0, @varStoredProc, @varLogMsg
+
+	/*****************************************************************************
+	Error out Headers and create a new one
+	******************************************************************************/
+		Set @varLogMsg = 'Error out Headers and Create new'
+
+		Update HDR	
+			Set HDR.mapErrorCode = 99
+		From DataIOTCSHeader HDR
+		Where HDR.mapJobID = @intjobID
+			and HDR.mapDirectionFlag = 0
+
+		Insert Into DataIOTCSHeader (
+			mapDataChangeDate,
+			mapJobID,
+			mapJobRunLogID,
+			mapDirectionFlag,
+			mapSystemID,
+			mapClientID,
+			RecordType,
+			ProcessDateTime,
+			CustomerNumber,
+			CustomerName,
+			EnrollmentType)
+		Values (
+			GetDate (),
+			@intJobID,
+			@intJobRunLogID,
+			0,
+			@intSystemID,
+			@intClientID,
+			'01',
+			REPLACE((CONVERT(varchar(26), CURRENT_TIMESTAMP, 121) + '000'),' ', '-'),
+			@CustomerNumber,
+			'ManTech International Corporation',
+			'1')
+		
+	/********************************************************************************************
+	Dynamic Mapping: DataOutTCSDemoCoverage
+	********************************************************************************************/
+	/******************************************************************
+	Create STD & LTD Coverage record 
+	******************************************************************/
+			
+	Set @varLogMsg = 'Create Coverage - for EEs on ManTech - Non NY'
+		
+	Insert Into DataIOTCSCoverage (
+		mapDataChangeDate,
+		mapJobID,
+		mapJobRunLogID,
+		mapDirectionFlag,
+		mapSystemID,
+		mapClientID,
+		RecordType,
+		CustomerNumber,
+		EmployeeID,
+		Product,
+		Policy,
+		Division,
+		PolicyEligibilityGroupClass,
+		Choice,
+		EffectiveDateofEmployeeCoverage,
+		CoverageTerminationDate,
+		Earnings,
+		EarningsPeriod,
+		EmployeePostTaxContribution)
+
+	Select Distinct
+		GetDate (),
+		@intJobID,
+		@intJobRunLogID,
+		0,
+		@intSystemID,
+		@intClientID,
+		'03',
+		Generic.Field1,
+		Generic.Field2,						-- EmployeeID
+		Generic.Field9,							-- Product,
+ 		Generic.Field7,							-- Policy,
+		'0001',								-- Division
+		'001',								-- PolicyEligibilityGroupClass,
+		'01',								-- Choice,
+		Generic.Field10,						-- EffectiveDateofEmployeeCoverage,
+		Generic.Field14,						-- CoverageTerminationDate,
+		Generic.Field12,						-- Earnings,
+		'MO ',								-- EarningsPeriod,
+		'000000'							-- EmployeePostTaxContribution,
+	From DataIOGeneric Generic
+--		Left Join DataIOTCSDemo Demo
+--			On Generic.mapJobID = Demo.mapJobID
+--			AND Generic.Field2 = Demo.EmployeeID
+--			AND Demo.WorkStateProvince NOT IN ('NY', 'HI')
+	   	WHERE Generic.mapJobID = @intJobID	
+	   	And Generic.Field1 <> 'Customer Number'
+
+	Set @varLogMsg = @varLogMsg + ' - ' + Cast (@@RowCount As VarChar)
+	Exec sp_dp_LogDataProcessorState @intJobID, @intJobRunLogID, 0, @varStoredProc, @varLogMsg 
+
+
+
+
+
+	/******************************************************************
+	Create STD & LTD Coverage record - NY
+	******************************************************************/
+			
+	Set @varLogMsg = 'Create Coverage - for EEs on ManTech - NY'
+		
+	Insert Into DataIOTCSCoverage (
+		mapDataChangeDate,
+		mapJobID,
+		mapJobRunLogID,
+		mapDirectionFlag,
+		mapSystemID,
+		mapClientID,
+		RecordType,
+		CustomerNumber,
+		EmployeeID,
+		Product,
+		Policy,
+		Division,
+		PolicyEligibilityGroupClass,
+		Choice,
+		EffectiveDateofEmployeeCoverage,
+		CoverageTerminationDate,
+		Earnings,
+		EarningsPeriod,
+		EmployeePostTaxContribution)
+
+	Select Distinct
+		GetDate (),
+		@intJobID,
+		@intJobRunLogID,
+		0,
+		@intSystemID,
+		@intClientID,
+		'03',
+		Demo.CustomerNumber,						-- Customer Number
+		Demo.EmployeeID,						-- EmployeeID
+		'0008',								-- Product,
+ 		'00910626',							-- Policy,
+		'0001',								-- Division
+		'001',								-- PolicyEligibilityGroupClass,
+		'01',								-- Choice,
+--		'01/01/2018',							-- EffectiveDateofEmployeeCoverage,
+		case
+			when cast(Demo.HireDate as date) > cast('01/01/2018' as date)
+			then Demo.HireDate else '01/01/2018'
+		end,								-- EffectiveDateofEmployeeCoverage,
+		NULL,								-- CoverageTerminationDate,
+		'00000100',							-- Earnings,
+		'WK ',								-- EarningsPeriod,
+		'000000'							-- EmployeePostTaxContribution,
+		From DataIOTCSDemo Demo
+	   	WHERE Demo.mapJobID = @intJobID	
+			AND Demo.WorkStateProvince = 'NY'
+
+
+	Set @varLogMsg = @varLogMsg + ' - ' + Cast (@@RowCount As VarChar)
+	Exec sp_dp_LogDataProcessorState @intJobID, @intJobRunLogID, 0, @varStoredProc, @varLogMsg 
+	
+	
+	/******************************************************************
+	Create STD & LTD Coverage record - HI
+	******************************************************************/
+			
+	Set @varLogMsg = 'Create Coverage - for EEs on ManTech - HI'
+		
+	Insert Into DataIOTCSCoverage (
+		mapDataChangeDate,
+		mapJobID,
+		mapJobRunLogID,
+		mapDirectionFlag,
+		mapSystemID,
+		mapClientID,
+		RecordType,
+		CustomerNumber,
+		EmployeeID,
+		Product,
+		Policy,
+		Division,
+		PolicyEligibilityGroupClass,
+		Choice,
+		EffectiveDateofEmployeeCoverage,
+		CoverageTerminationDate,
+		Earnings,
+		EarningsPeriod,
+		EmployeePostTaxContribution)
+
+	Select Distinct
+		GetDate (),
+		@intJobID,
+		@intJobRunLogID,
+		0,
+		@intSystemID,
+		@intClientID,
+		'03',
+		Demo.CustomerNumber,						-- Customer Number
+		Demo.EmployeeID,						-- EmployeeID
+		'0045',								-- Product,
+ 		'00910624',							-- Policy,
+		'0001',								-- Division
+		'001',								-- PolicyEligibilityGroupClass,
+		'01',								-- Choice,
+--		'01/01/2018',							-- EffectiveDateofEmployeeCoverage,
+		case
+			when cast(Demo.HireDate as date) > cast('01/01/2018' as date)
+			then Demo.HireDate else '01/01/2018'
+		end,								-- EffectiveDateofEmployeeCoverage,
+		NULL,								-- CoverageTerminationDate,
+		'00000100',							-- Earnings,
+		'WK ',								-- EarningsPeriod,
+		'000000'							-- EmployeePostTaxContribution,
+		From DataIOTCSDemo Demo
+	   	WHERE Demo.mapJobID = @intJobID	
+			AND Demo.WorkStateProvince = 'HI'
+
+	Set @varLogMsg = @varLogMsg + ' - ' + Cast (@@RowCount As VarChar)
+	Exec sp_dp_LogDataProcessorState @intJobID, @intJobRunLogID, 0, @varStoredProc, @varLogMsg 
+
+	/*****************************************************************************
+	Update Coverage records with new Product and Policy
+	******************************************************************************/
+	Set @varLogMsg = 'Update Coverage Records with new Product and Policy - STD'
+	
+	Update COV
+		Set 	Product = 
+					CASE WHEN COV.Policy IN ('GSC','GS8') THEN '0031' ELSE '0469' END,
+			Policy = 
+					CASE WHEN COV.Policy IN ('GSC','GS8') THEN '00910623' ELSE '00910622' END,
+			EarningsPeriod = 'WK '
+		From DataIOTCSCoverage COV
+	Where COV.mapJobID = @intJobID
+		and COV.Product = 'STD'
+		and COV.mapDirectionFlag = 0
+
+
+	Update COV
+		Set 	Product = '0015',
+		Policy = '00910623',
+		PolicyEligibilityGroupClass = 
+					CASE WHEN COV.Policy IN ('GSC','GS8') THEN '001' ELSE '002' END,
+		Choice = 
+					CASE WHEN COV.Product = 'LTD' THEN '01' ELSE '02' END,
+		EmployeePostTaxContribution =
+					CASE WHEN COV.Product = 'LTD' THEN '000000' ELSE '099999' END,
+		EarningsPeriod = 'MO '
+		From DataIOTCSCoverage COV
+	Where COV.mapJobID = @intJobID
+		and COV.Product IN ('LTD','VOLLTD')
+		and COV.mapDirectionFlag = 0
+
+	
+	Update COV
+		SET Earnings =
+					CASE	WHEN COV.Product IN ('0469','0031') 
+								THEN RIGHT('00000000' + LTRIM(STR((CAST(REPLACE(Earnings,',','') AS DECIMAL(9,2))/52)*100)),8)
+							WHEN COV.Product = '0015' 
+								THEN RIGHT('00000000' + LTRIM(STR((CAST(REPLACE(Earnings,',','') AS DECIMAL(9,2))/12)*100)),8)
+							ELSE '00000100'
+					END
+			From DataIOTCSCoverage COV
+	Where COV.mapJobID = @intJobID
+		and COV.Product IN ('0469','0031', '0015')
+		and COV.mapDirectionFlag = 0
+
+	Set @varLogMsg = @varLogMsg + ' - ' + Cast (@@RowCount As VarChar)
+	Exec sp_dp_LogDataProcessorState @intJobID, @intJobRunLogID, 0, @varStoredProc, @varLogMsg 
+
+	 
+	/*****************************************************************************
+	Error out Trailers and create a new one
+	******************************************************************************/
+	Set @varLogMsg = 'Error out Trailers and Create new'
+	
+	Update TRL	
+		Set TRL.mapErrorCode = 99
+	From DataIOTCSTrailer TRL
+	Where TRL.mapJobID = @intjobID
+		and TRL.mapDirectionFlag = 0
+		
+	Insert Into DataIOTCSTrailer (
+		mapDataChangeDate,
+		mapJobID,
+		mapJobRunLogID,
+		mapDirectionFlag,
+		mapSystemID,
+		mapClientID,
+		RecordType,
+		CustomerNumber		)
+	Values (
+		GetDate (),
+		@intJobID,
+		@intJobRunLogID,
+		0,
+			@intSystemID,
+		@intClientID,
+		'99',
+		@CustomerNumber)
+			
+	EXEC sp_TCS_DataIO_Update_TrailerCounts @intClientID, @intJobID, @intJobRunLogID                                                
+	
+		
+	Set @varLogMsg = @varLogMsg + ' - ' + Cast (@@RowCount As VarChar)
+	Exec sp_dp_LogDataProcessorState @intJobID, @intJobRunLogID, 0, @varStoredProc, @varLogMsg
+
+
+	End Try
+	
+	Begin Catch
+	
+	--Get the SP Name
+SELECT @varSPName = OBJECT_NAME(@@PROCID)
+
+
+
+	-- Store the Error Message in the var
+	Select @varMessage =
+	Case @intError
+		When 10 Then 'Error at ' + @varLogMsg
+		Else 'General Error at #' + Cast(@intError as varchar)
+	End
+
+	--This will Raise the Error with the SP Name :: Error Message Set Above
+	Set @varMessage = @varSPName + ' :: ' + ISNULL(@varMessage,'')
+
+	/*************************************************************************
+	Log Error and Conclude Job Logging to mapDataProcessorMonitor
+	*************************************************************************/
+	Exec sp_dp_LogDataProcessorState @intJobID, @intJobRunLogID, 0, 'Error', @varMessage, 0, 0
+	RaisError (@varMessage, 16, 1)
+
+	End Catch
+	
+End
+
+go
+dba.stagetodbo
+go

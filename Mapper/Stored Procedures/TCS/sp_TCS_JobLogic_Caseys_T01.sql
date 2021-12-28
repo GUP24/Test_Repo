@@ -1,4 +1,4 @@
-CREATE PROCEDURE stage.sp_TCS_JobLogic_Caseys_T01
+CREATE PROCEDURE [dbo].[sp_TCS_JobLogic_Caseys_T01]
 	(  
 		@intEmployersID  	as int,   
 		@intJobsID    		as int,  

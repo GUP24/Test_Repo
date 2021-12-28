@@ -1,4 +1,4 @@
-Create Procedure stage.sp_TCS_JobLogic_NetJets_FML  
+Create Procedure stage.sp_TCS_JobLogic_NetJets_FML
  (    
   @intClientID    as int,     
   @intJobID      as int,  
@@ -78,8 +78,8 @@ SET @varLogMsg = 'Set Run Date'
 EXEC sp_mapGetDBRegValue @intClientID,                                                                                     
        @intJobID,                                                            
        'JobRunDate',                                                                         
-       @vcRegValue OUTPUT                                                                                
-                                      
+       @vcRegValue OUTPUT                                   
+                               
 IF (@vcRegValue IS NULL OR ISDATE(@vcRegValue) = 0)              
 BEGIN    
  SET @dteRunDate = GetDate()                                      
@@ -101,6 +101,8 @@ EXEC sp_dp_LogDataProcessorState @intJobID, @intJobRunLogID, 0, @varSPName, @var
 /***************************************************
 Create Report Reason Lookup Table
 ***************************************************/
+Set @varLogMsg = 'Create Report Reason Lookup Table'                                                                
+
 Declare @ReportReasonList Table (
 	EventId Int,
 	PeriodId Int,
@@ -119,9 +121,14 @@ Inner Join FMLOCIRefReportReason RefReason
 Where	AH.mapJobID = @intJobID
 	And	AH.PeriodID Is Not Null
 	
+Set @varLogMsg = @varLogMsg + ' - ' + Cast (@@RowCount As VarChar(10))
+EXEC sp_dp_LogDataProcessorState @intJobID, @intJobRunLogID, 0, @varSPName, @varLogMsg              
+
 /***************************************************
 Create Leave Status Lookup Table
 ***************************************************/
+Set @varLogMsg = 'Create Leave Status Lookup Table'
+
 Select 
 	LPPS.EventID,
 	LPPS.PeriodID,
@@ -146,15 +153,19 @@ Group By
 	LPPS.EventID,
 	LPPS.PeriodId
 
+Set @varLogMsg = @varLogMsg + ' - ' + Cast (@@RowCount As VarChar(10))
+EXEC sp_dp_LogDataProcessorState @intJobID, @intJobRunLogID, 0, @varSPName, @varLogMsg              
+
 /***************************************************
 Create Status Reason Lookup Table
 ***************************************************/
+Set @varLogMsg = 'Create Status Reason Lookup Table'
 
 Declare @StatusReasonList Table (
 	EventId Int,
 	PeriodId Int,
 	Status VarChar(80),
-	Description VarChar(20))
+	Description VarChar(80))
                       
 Insert Into @StatusReasonList
 
@@ -170,7 +181,7 @@ Select Distinct
 		When 'Cancelled-Error' Then 'Cancelled'
 		Else 'Pending'
 	End As LeaveStatus,
-	PSR.ShortDescription
+	PSR.LongDescription
 From DataIOFMLLeaveProtectionStatus LPPS
 Inner Join DataIOFMLLeave L
 	On	L.mapJobId = LPPS.mapJobId
@@ -182,15 +193,19 @@ Left Outer Join DataIOFMLRefProtectionStatusReason PSR
 	And PSR.ID = LPPS.ProtectionStatusReasonID
 Where LPPS.mapJobID = @intJobID
 
+Set @varLogMsg = @varLogMsg + ' - ' + Cast (@@RowCount As VarChar(10))
+EXEC sp_dp_LogDataProcessorState @intJobID, @intJobRunLogID, 0, @varSPName, @varLogMsg              
+
 /***************************************************
 Create Protections Lookup Table
 ***************************************************/
+Set @varLogMsg = 'Create Protections Lookup Table'
 
 Declare @ProtectionsList Table (
 	EventId Int,
 	PeriodId Int,
 	Status VarChar(80),
-	Description VarChar(20))
+	Description VarChar(100))
                       
 Insert Into @ProtectionsList
 
@@ -206,7 +221,7 @@ Select Distinct
 		When 'Cancelled-Error' Then 'Cancelled'
 		Else 'Pending'
 	End As LeaveStatus,
-	LPT.ShortDescription
+	LPT.LongDescription
 From DataIOFMLLeaveProtectionStatus LPPS
 Inner Join DataIOFMLLeave L
 	On	L.mapJobId = LPPS.mapJobId
@@ -227,6 +242,8 @@ And Case LPPS.ProtectionStatusDescription
 		Else 'Pending'
 	End In ('Approved','Pending')
                                             
+Set @varLogMsg = @varLogMsg + ' - ' + Cast (@@RowCount As VarChar(10))
+EXEC sp_dp_LogDataProcessorState @intJobID, @intJobRunLogID, 0, @varSPName, @varLogMsg              
                                           
 /******************************************************************                                                          
   Add the Header Record                                               
@@ -261,8 +278,9 @@ SELECT DISTINCT
  'H',                                                                  
  'H',                                                                 
  REPLACE(CONVERT(varchar(10), GetDate(), 110),'-','')                                                                    
-                                                                 
-EXEC sp_dp_LogDataProcessorState @intJobID, @intJobRunLogID, 0, @varSPName, @varLogMsg               
+         
+Set @varLogMsg = @varLogMsg + ' - ' + Cast (@@RowCount As VarChar(10))
+EXEC sp_dp_LogDataProcessorState @intJobID, @intJobRunLogID, 0, @varSPName, @varLogMsg              
                                                                 
                                                                                       
 /******************************************************************              
@@ -417,8 +435,10 @@ LEFT JOIN DataIOFMLLeaveIntermittentAbsence LVEIMI
 	  ON LVEIMI.EventID	   = LV.EventID 
 	  AND LVEIMI.PeriodID  = LV.PeriodID 
 	  AND LVEIMI.mapJobID = @intJobID 
-	  AND LVEIMI.BeginDate >= DATEADD(DAY,-365,GETDATE())                                                
-
+	  /*****************
+	 -- TASK0313045
+	 -- AND LVEIMI.BeginDate >= DATEADD(DAY,-365,GETDATE())                                                
+	 ******************/
 --*************************************
 -- Needs to be updated
 -- Inner join DataIOFMLActionHistory AH
@@ -451,10 +471,12 @@ And Emp.TaxPayerID = ELIG.EmployeeTaxPayerId
   
 Where Ev.mapJobId =  @intJobID  
 
+Set @varLogMsg = @varLogMsg + ' - ' + Cast (@@RowCount As VarChar(10))
+
 Drop Table #TmpLeaveStatus
                                       
                                                                                                
-EXEC sp_dp_LogDataProcessorState   @intJobID, @intJobRunLogID, 0, @varSPName, @varLogMsg, 1, -1, @@ERROR                                                  
+EXEC sp_dp_LogDataProcessorState @intJobID, @intJobRunLogID, 0, @varSPName, @varLogMsg              
                                                          
 /******************************************************************                                                              
   Trailer Record Mapping                                                           
@@ -487,8 +509,8 @@ SELECT DISTINCT
  @intJobID,                                                
  @intJobRunLogID,                                                                
  '0',                                                                
- @intSystemID,                                                                
- @intClientID,                                                                
+ @intSystemID,                           
+ @intClientID,                                   
  'T',                                                    
  'T',                                                                
  'T',                                                                
@@ -496,7 +518,8 @@ SELECT DISTINCT
  'T',                   
  REPLACE(STR(@nDetailRecordCount,8), ' ','0')                                                            
                                                             
- EXEC sp_dp_LogDataProcessorState @intJobID, @intJobRunLogID, 0, @varSPName, @varLogMsg               
+Set @varLogMsg = @varLogMsg + ' - ' + Cast (@@RowCount As VarChar(10))
+EXEC sp_dp_LogDataProcessorState @intJobID, @intJobRunLogID, 0, @varSPName, @varLogMsg              
                                                                                             
 END TRY  
                                
@@ -516,9 +539,8 @@ BEGIN CATCH
    RAISERROR(@varMessage, 16, 1)                                                                      
                                                                                               
    END CATCH;   
-End     
+End
 
 go
-
 dba.stagetodbo
-
+go

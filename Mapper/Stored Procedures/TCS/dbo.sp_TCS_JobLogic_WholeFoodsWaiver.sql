@@ -1,4 +1,4 @@
-CREATE PROCEDURE [stage].[sp_TCS_JobLogic_WholeFoodsWaiver]
+CREATE PROCEDURE stage.sp_TCS_JobLogic_WholeFoodsWaiver
 (
 	@intClientID		as int,
 	@intJobID			as int,
@@ -85,9 +85,15 @@ Exec sp_mapGetDBRegValue @intClientID,
 If (@vcRegValue Is Null or IsDate(@vcRegValue) = 0)        
  Begin        
   -- End Date set to Previous Thursday      
+/*
    SET @dtePayrollEndDate = dbo.mapGetBusinessDate(10,101)          
   SET @dtePayrollBeginDate = DATEADD(day,-6,@dtePayrollEndDate)                  
   SET @dtePayrollEndDate = @dtePayrollEndDate + '23:59:59.000'      
+*/
+  SET @dtePayrollBeginDate =  dbo.mapGetBusinessDate(10,101)                 
+   SET @dtePayrollEndDate = DATEADD(day,6,@dtePayrollBeginDate)          
+  SET @dtePayrollEndDate = @dtePayrollEndDate + '23:59:59.000'      
+
  End        
 Else        
  Begin        
@@ -376,8 +382,7 @@ BEGIN CATCH
 
 END CATCH
 
-GO
 
-EXEC DBA.StageToDBO
-
-GO
+go
+dba.stagetodbo
+go

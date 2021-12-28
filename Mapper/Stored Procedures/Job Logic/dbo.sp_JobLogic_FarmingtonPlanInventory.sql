@@ -177,7 +177,11 @@ CREATE TABLE dbo.Job@intJobsID (
     [STATE] NVARCHAR(5),
     [FILLER77] NVARCHAR(1),
     [ZIPCODE] NVARCHAR(15),
-    [FILLER78] NVARCHAR(1)
+    [FILLER78] NVARCHAR(1),
+	[Chronic_Care_Coverage] NVarchar (2),
+    [FILLER79] NVARCHAR(1),
+	[Chronic_Care_Benefit] NVarchar (20),
+    [FILLER80] NVARCHAR(1)
 )'
 
 SET @varSql = REPLACE(@varSQL, '@intJobsID', CONVERT(varchar, @intJobID))
@@ -204,3 +208,7 @@ ERRORHANDLER:
 	RAISERROR(@varMessage, 16, 1)
 
 	RETURN
+Go
+
+Exec dba.StagetoDbo
+Go

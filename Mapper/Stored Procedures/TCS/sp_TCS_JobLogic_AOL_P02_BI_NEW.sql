@@ -1,4 +1,4 @@
-CREATE PROCEDURE stage.sp_TCS_JobLogic_AOL_P02_BI_NEW 
+CREATE PROCEDURE [dbo].[sp_TCS_JobLogic_AOL_P02_BI_NEW] 
        ( 
  @intClientID    as int, 
   @intJobID      as int, 

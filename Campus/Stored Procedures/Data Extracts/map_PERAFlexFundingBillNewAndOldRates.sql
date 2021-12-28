@@ -40,7 +40,8 @@ DECLARE @tblFlexFundingSums Table(
 	Lives int,
 	Volume decimal(18,2),
 	AgeBand varchar(5),
-	Rate int)
+	Rate int,
+	CalculatedVolume int)
 
 DECLARE @tblPlan1 Table(
 	ProcessOrder int identity(1,1),
@@ -54,7 +55,9 @@ DECLARE @tblPlan1 Table(
 	Age int,
 	AgeBand varchar(5),
 	PaidThroughDate smalldatetime,
-	Rate int)
+	Rate int,
+	CalculatedVolume int)
+
 
 
 DECLARE @tblPlan6 Table(
@@ -124,7 +127,7 @@ BEGIN
 	SET NOCOUNT ON
 
 	INSERT INTO @tblFlexFundingSums
-	SELECT 	pa.ProductsID,substring(ofv.OrgFieldValue,1,11),sum(AllocationAmount),count(*),sum(Volume),Null, 0
+	SELECT 	pa.ProductsID,substring(ofv.OrgFieldValue,1,11),sum(AllocationAmount),count(*),sum(Volume),Null, 0, 0
 	FROM 	Persons p
 		INNER JOIN (PremiumAllocation pa INNER JOIN PersonCoverage pc 
 				ON pa.PersonsID = pc.PersonsID AND pa.ProductsID = pc.ProductsID)
@@ -141,12 +144,24 @@ BEGIN
 					DATEADD(dd,16,DATEADD(mm,-1,DATEADD(mm,DATEDIFF(mm,0,getdate()),0)))
 					AND DATEADD(dd,15,DATEADD(mm,DATEDIFF(mm,0,getdate()),0))))
 		AND pa.ProductsID not in (@intPlan1ID, @intPlan6ID)
+
 	GROUP BY pa.ProductsID,substring(ofv.OrgFieldValue,1,11)
 	
 	--Changed the dates to consider #allocations for Plan1
-	INSERT 	INTO @tblPlan1 (ProductsID,PersonsID,OptionsID,CoverageChangeDate,OrgFieldValue,AllocationAmount,Volume, PaidThroughDate)
+	INSERT 	INTO @tblPlan1 (ProductsID,PersonsID,OptionsID,CoverageChangeDate,OrgFieldValue,AllocationAmount,Volume, PaidThroughDate, CalculatedVolume)
 	SELECT 	pa.ProductsID,p.PersonsID,pc.OptionsID,pc.CoverageChangeDate,substring(ofv.OrgFieldValue,1,11),
-		AllocationAmount,Volume, pa.PaidThroughDate
+		AllocationAmount,Volume, pa.PaidThroughDate,
+			case
+				when AllocationAmount in (6.50, 7.75, 10.28)
+					then 1
+				when AllocationAmount in (13, 15.50, 20.56)
+					then 2
+				when AllocationAmount in (19.50, 23.25, 30.84)
+					then 3
+				when AllocationAmount in (26, 31, 41.12)
+					then 4
+			end
+
 	FROM 	Persons p
 		INNER JOIN (PremiumAllocation pa INNER JOIN PersonCoverage pc 
 				ON pa.PersonsID = pc.PersonsID AND pa.ProductsID = pc.ProductsID)
@@ -154,6 +169,10 @@ BEGIN
 		INNER JOIN (PersonOrgValue pov INNER JOIN OrgFieldsValues ofv ON pov.OrgField1ID = ofv.OrgFieldID)
 			ON p.PersonsID = pov.PersonsID
 	WHERE	p.EmployersID = @intEmployersID
+
+		-- lsh 2/15/17 - QC 207265 - Added requirement that PaidThroughDate <= 3/31/17 for plan 1
+		and pa.PaidThroughDate <= '20170331'
+
 		-- Paid through date is end of previous month
 		AND (pa.PaidThroughDate = DATEADD(dd,-1,DATEADD(mm,DATEDIFF(mm,0,getdate()),0))
 			-- Paid through date is earlier than end of previous month and record was added between
@@ -201,7 +220,7 @@ BEGIN
 
 	--INSERT Plan 1 INTO @tblFlexFundingSums
 	INSERT INTO @tblFlexFundingSums
-	SELECT 	ProductsID,OrgFieldValue,sum(AllocationAmount),count(*),sum(Volume),AgeBand, Rate
+	SELECT 	ProductsID,OrgFieldValue,sum(AllocationAmount),count(*),sum(Volume),AgeBand, Rate, sum(CalculatedVolume)
 	FROM 	@tblPlan1
 	GROUP BY ProductsID,OrgFieldValue,AgeBand, Rate
 	
@@ -262,84 +281,93 @@ BEGIN
 
 	--INSERT Plan 6 INTO @tblFlexFundingSums
 	INSERT INTO @tblFlexFundingSums
-	SELECT 	ProductsID,OrgFieldValue,sum(AllocationAmount),count(*),sum(Volume),AgeBand,0
+	SELECT 	ProductsID,OrgFieldValue,sum(AllocationAmount),count(*),sum(Volume),AgeBand,0, 0
 	FROM 	@tblPlan6
 	GROUP BY ProductsID,OrgFieldValue,AgeBand
 
 	-- Add zero values for plan/orgFieldValue if there are no records with those values for plans 2 - 5
 	If Not Exists(SELECT * FROM @tblFlexFundingSums WHERE ProductsID = @intPlan2ID and OrgFieldValue = @strPayrollBill)
-		INSERT INTO @tblFlexFundingSums	Values (@intPlan2ID,@strPayrollBill,0,0,0,Null,0)
+		INSERT INTO @tblFlexFundingSums	Values (@intPlan2ID,@strPayrollBill,0,0,0,Null,0,0)
 	If Not Exists(SELECT * FROM @tblFlexFundingSums WHERE ProductsID = @intPlan2ID and OrgFieldValue = @strDirectBill)
-		INSERT INTO @tblFlexFundingSums	Values (@intPlan2ID,@strDirectBill,0,0,0,Null,0)
+		INSERT INTO @tblFlexFundingSums	Values (@intPlan2ID,@strDirectBill,0,0,0,Null,0,0)
 	If Not Exists(SELECT * FROM @tblFlexFundingSums WHERE ProductsID = @intPlan3ID and OrgFieldValue = @strPayrollBill)
-		INSERT INTO @tblFlexFundingSums	Values (@intPlan3ID,@strPayrollBill,0,0,0,Null,0)
+		INSERT INTO @tblFlexFundingSums	Values (@intPlan3ID,@strPayrollBill,0,0,0,Null,0,0)
 	If Not Exists(SELECT * FROM @tblFlexFundingSums WHERE ProductsID = @intPlan3ID and OrgFieldValue = @strDirectBill)
-		INSERT INTO @tblFlexFundingSums	Values (@intPlan3ID,@strDirectBill,0,0,0,Null,0)
+		INSERT INTO @tblFlexFundingSums	Values (@intPlan3ID,@strDirectBill,0,0,0,Null,0,0)
 	If Not Exists(SELECT * FROM @tblFlexFundingSums WHERE ProductsID = @intPlan4ID and OrgFieldValue = @strPayrollBill)
-		INSERT INTO @tblFlexFundingSums	Values (@intPlan4ID,@strPayrollBill,0,0,0,Null,0)
+		INSERT INTO @tblFlexFundingSums	Values (@intPlan4ID,@strPayrollBill,0,0,0,Null,0,0)
 	If Not Exists(SELECT * FROM @tblFlexFundingSums WHERE ProductsID = @intPlan4ID and OrgFieldValue = @strDirectBill)
-		INSERT INTO @tblFlexFundingSums	Values (@intPlan4ID,@strDirectBill,0,0,0,Null,0)
+		INSERT INTO @tblFlexFundingSums	Values (@intPlan4ID,@strDirectBill,0,0,0,Null,0,0)
 	If Not Exists(SELECT * FROM @tblFlexFundingSums WHERE ProductsID = @intPlan5ID and OrgFieldValue = @strPayrollBill)
-		INSERT INTO @tblFlexFundingSums	Values (@intPlan5ID,@strPayrollBill,0,0,0,Null,0)
+		INSERT INTO @tblFlexFundingSums	Values (@intPlan5ID,@strPayrollBill,0,0,0,Null,0,0)
 	If Not Exists(SELECT * FROM @tblFlexFundingSums WHERE ProductsID = @intPlan5ID and OrgFieldValue = @strDirectBill)
-		INSERT INTO @tblFlexFundingSums	Values (@intPlan5ID,@strDirectBill,0,0,0,Null,0)
+		INSERT INTO @tblFlexFundingSums	Values (@intPlan5ID,@strDirectBill,0,0,0,Null,0,0)
 
 	-- Add zero values for plan/orgFieldValue/AgeBand/Rate if there are no records with those values for plan 1
 	-- Old Rate: 1,3,4,5,6; New Rate: 2,7,8,9,10
 	If Not Exists(SELECT * FROM @tblFlexFundingSums WHERE ProductsID = @intPlan1ID and OrgFieldValue = @strPayrollBill and AgeBand = '<60' and Rate = 1)
-		INSERT INTO @tblFlexFundingSums	Values (@intPlan1ID,@strPayrollBill,0,0,0,'<60',3)
+		INSERT INTO @tblFlexFundingSums	Values (@intPlan1ID,@strPayrollBill,0,0,0,'<60',3,0)
 	If Not Exists(SELECT * FROM @tblFlexFundingSums WHERE ProductsID = @intPlan1ID and OrgFieldValue = @strDirectBill and AgeBand = '<60' and Rate = 1)
-		INSERT INTO @tblFlexFundingSums	Values (@intPlan1ID,@strDirectBill,0,0,0,'<60',4)
+		INSERT INTO @tblFlexFundingSums	Values (@intPlan1ID,@strDirectBill,0,0,0,'<60',4,0)
 	If Not Exists(SELECT * FROM @tblFlexFundingSums WHERE ProductsID = @intPlan1ID and OrgFieldValue = @strPayrollBill and AgeBand = '60+' and Rate = 1)
-		INSERT INTO @tblFlexFundingSums	Values (@intPlan1ID,@strPayrollBill,0,0,0,'60+',5)
+		INSERT INTO @tblFlexFundingSums	Values (@intPlan1ID,@strPayrollBill,0,0,0,'60+',5,0)
 	If Not Exists(SELECT * FROM @tblFlexFundingSums WHERE ProductsID = @intPlan1ID and OrgFieldValue = @strDirectBill and AgeBand = '60+' and Rate = 1)
-		INSERT INTO @tblFlexFundingSums	Values (@intPlan1ID,@strDirectBill,0,0,0,'60+',6)
+		INSERT INTO @tblFlexFundingSums	Values (@intPlan1ID,@strDirectBill,0,0,0,'60+',6,0)
 	If Not Exists(SELECT * FROM @tblFlexFundingSums WHERE ProductsID = @intPlan1ID and OrgFieldValue = @strPayrollBill and AgeBand = '<60' and Rate = 2)
-		INSERT INTO @tblFlexFundingSums	Values (@intPlan1ID,@strPayrollBill,0,0,0,'<60',7)
+		INSERT INTO @tblFlexFundingSums	Values (@intPlan1ID,@strPayrollBill,0,0,0,'<60',7,0)
 	If Not Exists(SELECT * FROM @tblFlexFundingSums WHERE ProductsID = @intPlan1ID and OrgFieldValue = @strDirectBill and AgeBand = '<60' and Rate = 2)
-		INSERT INTO @tblFlexFundingSums	Values (@intPlan1ID,@strDirectBill,0,0,0,'<60',8)
+		INSERT INTO @tblFlexFundingSums	Values (@intPlan1ID,@strDirectBill,0,0,0,'<60',8,0)
 	If Not Exists(SELECT * FROM @tblFlexFundingSums WHERE ProductsID = @intPlan1ID and OrgFieldValue = @strPayrollBill and AgeBand = '60+' and Rate = 2)
-		INSERT INTO @tblFlexFundingSums	Values (@intPlan1ID,@strPayrollBill,0,0,0,'60+',9)
+		INSERT INTO @tblFlexFundingSums	Values (@intPlan1ID,@strPayrollBill,0,0,0,'60+',9,0)
 	If Not Exists(SELECT * FROM @tblFlexFundingSums WHERE ProductsID = @intPlan1ID and OrgFieldValue = @strDirectBill and AgeBand = '60+' and Rate = 2)
-		INSERT INTO @tblFlexFundingSums	Values (@intPlan1ID,@strDirectBill,0,0,0,'60+',10)
+		INSERT INTO @tblFlexFundingSums	Values (@intPlan1ID,@strDirectBill,0,0,0,'60+',10,0)
 
 	-- Add zero values for plan/orgFieldValue/AgeBand if there are no records with those values for plan 6
 	If Not Exists(SELECT * FROM @tblFlexFundingSums WHERE ProductsID = @intPlan6ID and OrgFieldValue = @strPayrollBill and AgeBand = '<50')
-		INSERT INTO @tblFlexFundingSums	Values (@intPlan6ID,@strPayrollBill,0,0,0,'<50',0)
+		INSERT INTO @tblFlexFundingSums	Values (@intPlan6ID,@strPayrollBill,0,0,0,'<50',0,0)
 	If Not Exists(SELECT * FROM @tblFlexFundingSums WHERE ProductsID = @intPlan6ID and OrgFieldValue = @strDirectBill and AgeBand = '<50')
-		INSERT INTO @tblFlexFundingSums	Values (@intPlan6ID,@strDirectBill,0,0,0,'<50',0)
+		INSERT INTO @tblFlexFundingSums	Values (@intPlan6ID,@strDirectBill,0,0,0,'<50',0,0)
 	If Not Exists(SELECT * FROM @tblFlexFundingSums WHERE ProductsID = @intPlan6ID and OrgFieldValue = @strPayrollBill and AgeBand = '50-54')
-		INSERT INTO @tblFlexFundingSums	Values (@intPlan6ID,@strPayrollBill,0,0,0,'50-54',0)
+		INSERT INTO @tblFlexFundingSums	Values (@intPlan6ID,@strPayrollBill,0,0,0,'50-54',0,0)
 	If Not Exists(SELECT * FROM @tblFlexFundingSums WHERE ProductsID = @intPlan6ID and OrgFieldValue = @strDirectBill and AgeBand = '50-54')
-		INSERT INTO @tblFlexFundingSums	Values (@intPlan6ID,@strDirectBill,0,0,0,'50-54',0)
+		INSERT INTO @tblFlexFundingSums	Values (@intPlan6ID,@strDirectBill,0,0,0,'50-54',0,0)
 	If Not Exists(SELECT * FROM @tblFlexFundingSums WHERE ProductsID = @intPlan6ID and OrgFieldValue = @strPayrollBill and AgeBand = '55-59')
-		INSERT INTO @tblFlexFundingSums	Values (@intPlan6ID,@strPayrollBill,0,0,0,'55-59',0)
+		INSERT INTO @tblFlexFundingSums	Values (@intPlan6ID,@strPayrollBill,0,0,0,'55-59',0,0)
 	If Not Exists(SELECT * FROM @tblFlexFundingSums WHERE ProductsID = @intPlan6ID and OrgFieldValue = @strDirectBill and AgeBand = '55-59')
-		INSERT INTO @tblFlexFundingSums	Values (@intPlan6ID,@strDirectBill,0,0,0,'55-59',0)
+		INSERT INTO @tblFlexFundingSums	Values (@intPlan6ID,@strDirectBill,0,0,0,'55-59',0,0)
 	If Not Exists(SELECT * FROM @tblFlexFundingSums WHERE ProductsID = @intPlan6ID and OrgFieldValue = @strPayrollBill and AgeBand = '60-64')
-		INSERT INTO @tblFlexFundingSums	Values (@intPlan6ID,@strPayrollBill,0,0,0,'60-64',0)
+		INSERT INTO @tblFlexFundingSums	Values (@intPlan6ID,@strPayrollBill,0,0,0,'60-64',0,0)
 	If Not Exists(SELECT * FROM @tblFlexFundingSums WHERE ProductsID = @intPlan6ID and OrgFieldValue = @strDirectBill and AgeBand = '60-64')
-		INSERT INTO @tblFlexFundingSums	Values (@intPlan6ID,@strDirectBill,0,0,0,'60-64',0)
+		INSERT INTO @tblFlexFundingSums	Values (@intPlan6ID,@strDirectBill,0,0,0,'60-64',0,0)
 	If Not Exists(SELECT * FROM @tblFlexFundingSums WHERE ProductsID = @intPlan6ID and OrgFieldValue = @strPayrollBill and AgeBand = '65+')
-		INSERT INTO @tblFlexFundingSums	Values (@intPlan6ID,@strPayrollBill,0,0,0,'65+',0)
+		INSERT INTO @tblFlexFundingSums	Values (@intPlan6ID,@strPayrollBill,0,0,0,'65+',0,0)
 	If Not Exists(SELECT * FROM @tblFlexFundingSums WHERE ProductsID = @intPlan6ID and OrgFieldValue = @strDirectBill and AgeBand = '65+')
-		INSERT INTO @tblFlexFundingSums	Values (@intPlan6ID,@strDirectBill,0,0,0,'65+',0)
+		INSERT INTO @tblFlexFundingSums	Values (@intPlan6ID,@strDirectBill,0,0,0,'65+',0,0)
 
 	-- Add zero values for plan/orgFieldValue if there are no records with those values for plan 7
 	If Not Exists(SELECT * FROM @tblFlexFundingSums WHERE ProductsID = @intPlan7ID and OrgFieldValue = @strPayrollBill)
-		INSERT INTO @tblFlexFundingSums	Values (@intPlan7ID,@strPayrollBill,0,0,0,Null,0)
+		INSERT INTO @tblFlexFundingSums	Values (@intPlan7ID,@strPayrollBill,0,0,0,Null,0,0)
 	If Not Exists(SELECT * FROM @tblFlexFundingSums WHERE ProductsID = @intPlan7ID and OrgFieldValue = @strDirectBill)
-		INSERT INTO @tblFlexFundingSums	Values (@intPlan7ID,@strDirectBill,0,0,0,Null,0)
-		
+		INSERT INTO @tblFlexFundingSums	Values (@intPlan7ID,@strDirectBill,0,0,0,Null,0,0)
 
-	SELECT	cast(T23.AllocationAmount/@decOldPlan1Cost as int) AS [Payroll Billed Plan 1 Total Units/6.50 for Age Band <60],
-		cast(T24.AllocationAmount/@decOldPlan1Cost as int) AS [Direct Billed Plan 1 Total Units/6.50 for Age Band <60],
-		cast(T25.AllocationAmount/@decOldPlan1Cost as int) AS [Payroll Billed Plan 1 Total Units/6.50 for Age Band 60+],
-		cast(T26.AllocationAmount/@decOldPlan1Cost as int) AS [Direct Billed Plan 1 Total Units/6.50 for Age Band 60+],
-		cast(T27.AllocationAmount/@decPlan1Cost as int) AS [Payroll Billed Plan 1 Total Units/7.75 for Age Band <60],
-		cast(T28.AllocationAmount/@decPlan1Cost as int) AS [Direct Billed Plan 1 Total Units/7.75 for Age Band <60],
-		cast(T29.AllocationAmount/@decPlan1Cost as int) AS [Payroll Billed Plan 1 Total Units/7.75 for Age Band 60+],
-		cast(T30.AllocationAmount/@decPlan1Cost as int) AS [Direct Billed Plan 1 Total Units/7.75 for Age Band 60+],
+
+	SELECT	T23.CalculatedVolume AS [Payroll Billed Plan 1 Total Units/6.50 for Age Band <60],
+		T24.CalculatedVolume AS [Direct Billed Plan 1 Total Units/6.50 for Age Band <60],
+		T25.CalculatedVolume AS [Payroll Billed Plan 1 Total Units/6.50 for Age Band 60+],
+		T26.CalculatedVolume AS [Direct Billed Plan 1 Total Units/6.50 for Age Band 60+],
+		T27.CalculatedVolume AS [Payroll Billed Plan 1 Total Units/7.75 for Age Band <60],
+		T28.CalculatedVolume AS [Direct Billed Plan 1 Total Units/7.75 for Age Band <60],
+		T29.CalculatedVolume AS [Payroll Billed Plan 1 Total Units/7.75 for Age Band 60+],
+		T30.CalculatedVolume AS [Direct Billed Plan 1 Total Units/7.75 for Age Band 60+],
+
+	--SELECT	cast(T23.AllocationAmount/@decOldPlan1Cost as int) AS [Payroll Billed Plan 1 Total Units/6.50 for Age Band <60],
+	--	cast(T24.AllocationAmount/@decOldPlan1Cost as int) AS [Direct Billed Plan 1 Total Units/6.50 for Age Band <60],
+	--	cast(T25.AllocationAmount/@decOldPlan1Cost as int) AS [Payroll Billed Plan 1 Total Units/6.50 for Age Band 60+],
+	--	cast(T26.AllocationAmount/@decOldPlan1Cost as int) AS [Direct Billed Plan 1 Total Units/6.50 for Age Band 60+],
+	--	cast(T27.AllocationAmount/@decPlan1Cost as int) AS [Payroll Billed Plan 1 Total Units/7.75 for Age Band <60],
+	--	cast(T28.AllocationAmount/@decPlan1Cost as int) AS [Direct Billed Plan 1 Total Units/7.75 for Age Band <60],
+	--	cast(T29.AllocationAmount/@decPlan1Cost as int) AS [Payroll Billed Plan 1 Total Units/7.75 for Age Band 60+],
+	--	cast(T30.AllocationAmount/@decPlan1Cost as int) AS [Direct Billed Plan 1 Total Units/7.75 for Age Band 60+],
 		
 		cast(t3.AllocationAmount/@decPlan2Cost AS int) AS [Payroll Billed Plan 2 Total Units Allocated],
 		cast(t4.AllocationAmount/@decPlan2Cost AS int) AS [Direct Billed Plan 2 Total Units Allocated],

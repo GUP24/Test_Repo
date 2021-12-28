@@ -1,4 +1,4 @@
-create procedure stage.sp_DataIO_Move_BAS_to_DataIO_Costco_Claims_Payments
+CREATE PROCEDURE stage.sp_DataIO_Move_BAS_to_DataIO_Costco_Claims_Payments
        (  
         @intClientID  int,  
         @intJobID    int,  
@@ -48,6 +48,7 @@ DECLARE @varLogMsg			varchar(255)
 DECLARE	@intJobRunLogID		int
 DECLARE	@vcRegValue			varchar(255)
 DECLARE @runDate			datetime 
+Declare @dw8LoadJob Int
 
 /******************************************************************
   Get JobRunLogID
@@ -71,6 +72,18 @@ IF @@ERROR != 0
   SET @intError = 1  
   GOTO ERRORHANDLER  
  END 
+
+/****************************************************************** 
+ Get dw8LoadJob
+*******************************************************************/ 
+	Set @varLogMsg = 'Get dw8LoadJob'
+
+	Exec sp_mapGetDBRegValue @intClientID, @intJobID, 'dw8LoadJob', @vcRegValue Output 
+
+	Set @dw8LoadJob = IsNull (@vcRegValue,2301)
+
+	Set @varLogMsg = @varLogMsg + ' - ' + Cast (@dw8LoadJob As VarChar(10))
+	Exec sp_dp_LogDataProcessorState @intJobID, @intJobRunLogID, 0, @varSPName, @varLogMsg 
 
 /******************************************************************  
   Set Run Date  
@@ -1543,16 +1556,11 @@ IF @@ERROR != 0
 		INNER JOIN basTaxPayerID TaxPayer
 		On	TaxPayer.mapJobID = @intJobId
 		And AH.TaxpayerIdentifier = Replace (Taxpayer.TaxPayerID,'-','')
-	Where	AH.CustomerIdentifier = (Select SourceExternalID 
-									 From mapEmployers me 
-										Inner Join mapJobs mj 
-											On me.mapEmployersID = mj.mapEmployersID 
-									 Where mj.mapJobsID = @intJobID)
-		And AH.mapRecordId = (Select Max (AH2.mapRecordId)
-							  From dwMapRecord8ArchiveHistory AH2
-							  Where AH.EmployeeIdentifier = AH2.EmployeeIdentifier
-									And AH.CustomerIdentifier = AH2.CustomerIdentifier)
---		And AH.mapArchiveIsCurrent = 1 
+	Where	AH.mapJobId = @dw8LoadJob
+		And AH.mapDataChangeDate = (Select Max (R.mapDataChangeDate)
+									From dwMapRecord8ArchiveHistory R
+									Where	R.mapJobId = @dw8LoadJob
+										And R.TaxpayerIdentifier = AH.TaxpayerIdentifier)
 
 	Set @varLogMsg = @varLogMsg + ' - ' + Cast (@@RowCount As VarChar(10))
 
@@ -1561,10 +1569,8 @@ IF @@ERROR != 0
 RETURN  
   
 ERRORHANDLER:  
- 	--Get the SP Name
-SELECT @varSPName = OBJECT_NAME(@@PROCID)
-
-
+ 	--Get the SP name
+	SELECT	@varSPName = object_name(@@procid)
 
 	-- Store the Error Message in the var
 	SELECT @varMessage = 
@@ -1586,6 +1592,7 @@ SELECT @varSPName = OBJECT_NAME(@@PROCID)
 
 	RETURN
 End	
+
 
 go
 dba.stagetodbo

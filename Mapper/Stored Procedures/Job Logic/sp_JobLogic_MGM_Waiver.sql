@@ -1,4 +1,4 @@
-Create Procedure stage.sp_JobLogic_MGM_Waiver ( 
+Create Procedure [dbo].[sp_JobLogic_MGM_Waiver] ( 
   @intClientID  as int, 
   @intJobID   as int, 
   @intSystemID  as int, 

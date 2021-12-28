@@ -1,13 +1,4 @@
-/****** Object:  Stored Procedure dbo.sp_ec_Future_Termination_Date    Script Date: 2002-05-24 5:38:02 PM ******/
-if exists (select * from sysobjects where id = object_id(N'[dbo].[sp_ec_Future_Termination_Date]') and OBJECTPROPERTY(id, N'IsProcedure') = 1)
-drop procedure [dbo].[sp_ec_Future_Termination_Date]
-GO
-
-SET QUOTED_IDENTIFIER  ON    SET ANSI_NULLS  ON 
-GO
-
-/****** Object:  Stored Procedure dbo.sp_ec_Future_Termination_Date    Script Date: 2002-05-24 5:38:02 PM ******/
-CREATE PROCEDURE [dbo].[sp_ec_Future_Termination_Date]
+CREATE PROCEDURE  stage.eeMapper.[sp_ec_Future_Termination_Date]
 	@intmapEmployersID 	int,
 	@intmapJobsID 		int,
 	@varTableName 		varchar(50),
@@ -128,8 +119,7 @@ ERRORHANDLER:
 	RETURN
 
 
-GO
 
-SET QUOTED_IDENTIFIER  OFF    SET ANSI_NULLS  ON 
-GO
-
+go
+dba.stagetodbo
+go

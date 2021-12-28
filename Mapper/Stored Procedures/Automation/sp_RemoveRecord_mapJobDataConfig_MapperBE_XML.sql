@@ -1,4 +1,4 @@
-CREATE PROCEDURE stage.sp_RemoveRecord_mapJobDataConfig_MapperBE_XML          
+CREATE PROCEDURE [stage].[sp_RemoveRecord_mapJobDataConfig_MapperBE_XML]          
 (              
      @XMLParms xml               
 )         
@@ -53,7 +53,7 @@ END TRY
 BEGIN CATCH          
           
  --Get the SP Name          
- SELECT @varSPName = OBJECT_NAME(@@PROCID)          
+ SELECT @varSPName = object_name(@@PROCID)          
           
  -- Store the Error Message in the var          
  SELECT @varMessage = @varSPName + ':' + ERROR_MESSAGE()          
@@ -63,5 +63,6 @@ BEGIN CATCH
  END CATCH; 
 
 go
+
 dba.stagetodbo
 go

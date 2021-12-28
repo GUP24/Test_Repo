@@ -1,4 +1,4 @@
-CREATE PROCEDURE stage.sp_JobLogic_ViaChristi  
+CREATE PROCEDURE [dbo].[sp_JobLogic_ViaChristi]  
        (    
         @intClientID  as int,     
         @intJobID    as int,    

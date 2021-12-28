@@ -1,4 +1,4 @@
-CREATE PROCEDURE stage.sp_JobLogic_ICW_C09_ARAG_Legal
+CREATE PROCEDURE [Stage].[sp_JobLogic_ICW_C09_ARAG_Legal]
         (  
 		        @intEmployersID  as int,   
 		        @intJobsID    as int,  
@@ -212,9 +212,9 @@ RETURN
 
 ERRORHANDLER:
 	--Get the SP Name
-SELECT @varSPName = OBJECT_NAME(@@PROCID)
-
-
+	SELECT @varSPName = OBJECT_NAME(@@PROCID)
+	
+	
 
 	-- Store the Error Message in the var
 	SELECT @varMessage = 
@@ -236,6 +236,4 @@ SELECT @varSPName = OBJECT_NAME(@@PROCID)
 
 	RETURN
 
-go
-dba.stagetodbo
-go
+GO

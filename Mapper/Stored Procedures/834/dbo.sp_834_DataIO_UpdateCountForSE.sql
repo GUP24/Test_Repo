@@ -98,5 +98,5 @@ ERRORHANDLER:
 
 	RETURN
 GO
-EXEC	dba.StageToDBO
+Exec DBA.StageToDbo 
 GO

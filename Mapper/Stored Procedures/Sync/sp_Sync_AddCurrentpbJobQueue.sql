@@ -1,4 +1,4 @@
-CREATE PROCEDURE stage.sp_Sync_AddCurrentpbJobQueue
+CREATE PROCEDURE [dbo].[sp_Sync_AddCurrentpbJobQueue]
 								(
 								@intJobsID 	as int
 								)

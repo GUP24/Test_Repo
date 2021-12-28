@@ -1,4 +1,4 @@
-create procedure stage.sp_DataIO_Copy_DataIO_Inbound_to_Outbound_TCS_All
+CREATE PROCEDURE stage.sp_DataIO_Copy_DataIO_Inbound_to_Outbound_TCS_All
 							(
 								@intClientID			int,
 								@intJobID 				int,
@@ -33,6 +33,12 @@ History:
 			Larry Huse 11/3/15
 				Updated the code that inserts into DataIOTCSTables to improve performance.
 				It does not now use any temp tables with drop column statements.
+				
+			Gopala  12/14/2018
+				Added Critical Illness Fields to the Coverage record
+			
+			Jay Buckley 5/29/2019
+				Added ICE fields and FileVersion to Header, Demo and Coverage records
 Notes:
 
 *******************************************************************/
@@ -74,7 +80,9 @@ INSERT INTO [dbo].[DataIOTCSHeader]
            ,[CustomerNumber]
            ,[CustomerName]
            ,[EnrollmentType]
-           ,[Filler6])
+           ,[Filler6]
+		   ,[MessageID]
+		   ,[FileVersion])			-- Jay 5/29/2019
 SELECT GetDate()					--[mapDataChangeDate]
       ,[mapJobID]
       ,[mapJobRunLogID]
@@ -90,6 +98,8 @@ SELECT GetDate()					--[mapDataChangeDate]
       ,[CustomerName]
       ,[EnrollmentType]
       ,[Filler6]
+	  ,[MessageID]
+	  ,[FileVersion]				-- Jay 5/29/2019
 FROM	DataIOTCSHeader
 WHERE	mapJobID			= @intJobID
 	AND	mapDirectionFlag	= @intDirectionFlagSource
@@ -147,7 +157,7 @@ INSERT INTO [dbo].[DataIOTCSDemo]
            ,[EmployeeLastName]
            ,[StreetAddress1]
            ,[StreetAddress2]
-       ,[StreetAddress3]
+           ,[StreetAddress3]
            ,[City]
            ,[ResidenceStateProvince]
            ,[PostalCode]
@@ -166,7 +176,9 @@ INSERT INTO [dbo].[DataIOTCSDemo]
            ,[SickPayHours]
            ,[EmployeeTaxpayerID]
            ,[OriginalHireDate]
-           ,[Filler29])
+           ,[Filler29]
+		   ,[EmployeeTobaccoUse]		-- Jay 5/29/2019
+		   ,[SpouseDateofBirth])		-- Jay 5/29/2019
 SELECT GetDate()				-- [mapDataChangeDate]
       ,[mapJobID]
       ,[mapJobRunLogID]
@@ -205,6 +217,8 @@ SELECT GetDate()				-- [mapDataChangeDate]
       ,[EmployeeTaxpayerID]
       ,[OriginalHireDate]
       ,[Filler29]
+	  ,[EmployeeTobaccoUse]			-- Jay 5/29/2019
+	  ,[SpouseDateofBirth]			-- Jay 5/29/2019
   FROM [dbo].[DataIOTCSDemo]
 WHERE	mapJobID			= @intJobID
 	AND	mapDirectionFlag	= @intDirectionFlagSource
@@ -265,7 +279,14 @@ INSERT INTO [dbo].[DataIOTCSCoverage]
            ,[Earnings]
            ,[EarningsPeriod]
            ,[EmployeePostTaxContribution]
-           ,[Filler14])
+           ,[Filler14]
+           ,[EmployeeBenefitAmount]
+           ,[SpouseIndicator]
+		   ,[SpouseEffectiveDateofCoverage]			-- Jay 5/29/2019
+		   ,[SpouseTerminationDate]					-- Jay 5/29/2019
+		   ,[ChildEffectiveDateofCoverage]			-- Jay 5/29/2019
+		   ,[ChildTerminationDate]					-- Jay 5/29/2019
+		   ,[AlternateClaimsReportingDivision])		-- Jay 5/29/2019
 SELECT GetDate()							-- [mapDataChangeDate]
       ,[mapJobID]
       ,[mapJobRunLogID]
@@ -289,6 +310,13 @@ SELECT GetDate()							-- [mapDataChangeDate]
       ,[EarningsPeriod]
       ,[EmployeePostTaxContribution]
       ,[Filler14]
+      ,[EmployeeBenefitAmount]
+      ,[SpouseIndicator]
+	  ,[SpouseEffectiveDateofCoverage]			-- Jay 5/29/2019
+	  ,[SpouseTerminationDate]					-- Jay 5/29/2019
+	  ,[ChildEffectiveDateofCoverage]			-- Jay 5/29/2019
+	  ,[ChildTerminationDate]					-- Jay 5/29/2019
+	  ,[AlternateClaimsReportingDivision]		-- Jay 5/29/2019
   FROM [dbo].[DataIOTCSCoverage]
 WHERE	mapJobID			= @intJobID
 	AND	mapDirectionFlag	= @intDirectionFlagSource
@@ -581,7 +609,7 @@ SELECT GetDate()				-- [mapDataChangeDate]
       ,[WorkOnThursday]
       ,[WorkOnFriday]
       ,[WorkOnSaturday]
-  ,[DoDaysOffChangeDuringLeave]
+      ,[DoDaysOffChangeDuringLeave]
       ,[EmployeeJobTitle]
       ,[OfficeName]
       ,[ReportingGroup]
@@ -696,10 +724,10 @@ RETURN
 
 
 ERRORHANDLER:
-	--Get the SP Name
-SELECT @varSPName = OBJECT_NAME(@@PROCID)
-
-
+	--Get the SP Name from the SysObjects Table
+	SELECT	@varSPName = Name
+	FROM	SysObjects
+	WHERE	ID = @@PROCID
 
 	-- Store the Error Message in the var
 	SELECT @varMessage = 
@@ -718,7 +746,3 @@ SELECT @varSPName = OBJECT_NAME(@@PROCID)
 	RAISERROR(@varMessage, 16, 1)
 
 	RETURN
-
-go
-dba.stagetodbo
-go

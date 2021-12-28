@@ -1,4 +1,4 @@
-create procedure stage.sp_DATAOUT_Northside_C10_MGM_Special
+create procedure [dbo].[sp_DATAOUT_Northside_C10_MGM_Special]
 										(	
 										@intEmployersID 	as int, 
 										@intJobsID 			as int,

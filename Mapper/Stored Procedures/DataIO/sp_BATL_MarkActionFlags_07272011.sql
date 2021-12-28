@@ -1,4 +1,4 @@
-CREATE PROCEDURE stage.sp_BATL_MarkActionFlags_07272011  
+CREATE PROCEDURE [dbo].[sp_BATL_MarkActionFlags_07272011]  
   (   
    @mapEmployersId    int,  
    @mapJobsId      int,  
@@ -294,6 +294,7 @@ WHILE (@iLogRowIncrement < @iLogRowCount)
 END  
 RETURN  
   
+
 
 go
 dba.stagetodbo

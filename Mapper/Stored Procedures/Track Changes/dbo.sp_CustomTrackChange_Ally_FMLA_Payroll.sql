@@ -1,4 +1,4 @@
-create procedure stage.sp_CustomTrackChange_Ally_FMLA_Payroll (
+Create Procedure stage.sp_CustomTrackChange_Ally_FMLA_Payroll (
 	@intClientID		as int,
 	@intJobID			as int,
 	@intJobRunLogID		as int,
@@ -92,8 +92,8 @@ Notes	:
 				And D.mapDirectionFlag = 0
 				And D.mapErrorCode Is Null
 				And D.mapActionCode In ('N','C')
-				And D.KeyField2 = 'LOA'
-				And D.KeyField3 = 'STD'
+--				And D.KeyField2 = 'LOA'
+--				And D.KeyField3 = 'STD'
 				And D.Field9 Is Null
 				
 			Set  @varLogMsg = @varLogMsg + ' - ' + Convert (VarChar, @@RowCount)
@@ -192,7 +192,7 @@ Notes	:
 				And D.mapErrorCode Is Null
 				And D.mapActionCode In ('N','C')
 				And D.KeyField2 = 'LOA'
-				And D.KeyField3 In ('FML','CLS','STD','PLP','MIL','DIS','WKC')
+				And D.KeyField3 In ('FML','CLS','STD','PLP','MIL','DIS','WKC', 'CGR','PAR','PER')
 				And (   DLTD.KeyField1 Is Not Null
 					 or A.KeyField1 Is Not Null)
 
@@ -298,6 +298,7 @@ Notes	:
 				And DRFL.KeyField2 = 'RFL'
 				And DRFL.KeyField3 = 'RFL'
 				And DRFL.Field8 = D.Field8
+				And DRFL.Field9 = D.Field9
 				And DRFL.mapRecordType = 'DT'
 				And DRFL.mapDirectionFlag = 0
 				And DRFL.mapErrorCode Is Null
@@ -308,6 +309,7 @@ Notes	:
 				And A.KeyField2 = 'RFL'
 				And A.KeyField3 = 'RFL'
 				And A.Field8 = D.Field8
+				And A.Field9 = D.Field9
 				And A.mapRecordType = 'DT'
 				And A.mapDirectionFlag = 0
 				And A.mapErrorCode Is Null
@@ -356,7 +358,7 @@ Notes	:
 									And A2.KeyField2 In ('LOA','NPP','PLA')
 									And IsNull (A2.mapErrorCode,'') Not In ('90')
 									And IsNull (A2.Field41,'')  Not In ('90')
-									And A2.KeyField3 In ('STD','DIS','WKC')
+									And A2.KeyField3 In ('CGR','DIS','FML','MIL','PAR','PER','STD','WKC')
 									And A2.mapRecordType = 'DT'
 									And A2.mapDirectionFlag = 0),'')
 			Where	D.mapJobID = @intJobID
@@ -417,8 +419,9 @@ Notes	:
 				And (   ARFL.KeyField1 = D.KeyField1
 					 or (    ARFL.Field2 = D.Field2
 						 And ARFL.Field8 = D.Field8))
-				And ARFL.KeyField2 = 'RFL'
-				And ARFL.KeyField3 = 'RFL'
+				And ARFL.KeyField2 In ('LOA','RFL')
+				And ARFL.KeyField3 In('CLS','RFL')
+
 				And ARFL.mapRecordType = 'DT'
 				And ARFL.mapDirectionFlag = 0
 				And IsNull (ARFL.mapErrorCode,'')  Not In ('90')
@@ -450,7 +453,7 @@ Notes	:
 				And D.mapErrorCode Is Null
 				And D.mapActionCode In ('N','C')
 				And D.KeyField2 In ('LOA','PLA')
-				And D.KeyField3 In ('STD','DIS','WKC')
+				And D.KeyField3 In ('CGR','DIS','FML','MIL','PAR','PER','STD','WKC')
 				And D.Field1 = A.Field1
 				And D.Field2 = A.Field2
 				And D.Field3 = A.Field3
@@ -459,7 +462,15 @@ Notes	:
 				And D.Field6 = A.Field6
 				And D.Field7 = A.Field7
 				And D2.KeyField1 Is Null
-				And (Convert (VarChar,Cast (Stuff (stuff(IsNull (ARFL.Field9,A.Field9),3,0,'/'),6,0,'/') As DateTime),112) <= Convert (VarChar,Cast (Stuff (stuff(A.Field9,3,0,'/'),6,0,'/') As DateTime),112) or D.KeyField2 <> 'NPP')
+				And (Convert (VarChar,Cast (Stuff (stuff(IsNull (ARFL.Field9,A.Field9),3,0,'/'),6,0,'/') As DateTime),112) <= Convert (VarChar,Cast (Stuff (stuff(A.Field9,3,0,'/'),6,0,'/') As DateTime),112) or (D.KeyField2 <> 'NPP' And D.KeyField3 <> 'MIL'))
+------------------------------------
+--				And Not (	Convert (VarChar,Cast (Stuff (stuff(IsNull (ARFL.Field9,A.Field9),3,0,'/'),6,0,'/') As DateTime),112) >= Convert (VarChar,Cast (Stuff (stuff(A.Field9,3,0,'/'),6,0,'/') As DateTime),112)
+--						 And Convert (VarChar,Cast (Stuff (stuff(IsNull (ARFL.Field9,D.Field9),3,0,'/'),6,0,'/') As DateTime),112) <= Convert (VarChar,Cast (Stuff (stuff(D.Field9,3,0,'/'),6,0,'/') As DateTime),112))
+--				And Not (	Convert (VarChar,Cast (Stuff (stuff(IsNull (ARFL.Field9,'01011900'),3,0,'/'),6,0,'/') As DateTime),112) >= Convert (VarChar,Cast (Stuff (stuff(A.Field9,3,0,'/'),6,0,'/') As DateTime),112)
+--						 And Convert (VarChar,Cast (Stuff (stuff(IsNull (ARFL.Field9,'12312900'),3,0,'/'),6,0,'/') As DateTime),112) <= Convert (VarChar,Cast (Stuff (stuff(D.Field9,3,0,'/'),6,0,'/') As DateTime),112))
+				And Not (	IsNull (ARFL.Field49,'19000101') >= A.Field49
+						 And IsNull (ARFL.Field49,'30001231') <=D.Field49)
+------------------------------------
 
 			Set  @varLogMsg = @varLogMsg + ' - ' + Convert (VarChar, @@RowCount)
 			Exec sp_dp_LogDataProcessorState @intJobID, @intJobRunLogID, 0, @varStoredProc, @varLogMsg
@@ -748,6 +759,9 @@ Notes	:
 				And A.KeyField3 = 'STD'
 				And A.mapRecordType = 'DT'
 				And A.mapDirectionFlag = 0
+------------------------------------------------------------------------
+				And A.Field9 = D.Field9
+------------------------------------------------------------------------
 			Left Outer Join DataIOGenericFMLA D2
 				On	D2.mapJobId = D.mapJobId
 				And D2.KeyField1 = D.KeyField1
@@ -757,13 +771,16 @@ Notes	:
 				And D2.mapDirectionFlag = 0
 				And D2.mapErrorCode Is Null
 				And D2.mapActionCode In ('N','C')
+------------------------------------------------------------------------
+				And D2.Field9 = D.Field9
+------------------------------------------------------------------------
 			Where	D.mapJobID = @intJobID
 				And D.mapRecordType = 'DT'
 				And D.mapDirectionFlag = 0
 				And D.mapErrorCode Is Null
 				And D.mapActionCode In ('N','C')
 				And D.KeyField2 = 'LOA'
-				And D.KeyField3 In ('STD','DIS','WKC')
+				And D.KeyField3 In ('CGR','DIS','FML','MIL','PAR','PER','STD','WKC')
 				And (   A.mapRecordID Is Not Null
 					 or D2.mapRecordID Is Not Null)
 
@@ -908,7 +925,7 @@ Notes	:
 				On A.mapJobId = D.mapJobId
 				And A.KeyField1 = D.KeyField1
 				And A.KeyField2 In ('LOA','PLA')
-				And A.KeyField3 In ('STD','FML','MIL','DIS','WKC','LTD')
+				And A.KeyField3 In ('CGR','DIS','FML','MIL','PAR','PER','STD','WKC')
 				And A.mapRecordType = 'DT'
 				And A.mapDirectionFlag = 0
 				And A.mapErrorCode Is Null
@@ -1005,6 +1022,7 @@ Notes	:
 				And DFML.mapDirectionFlag = 0
 				And DFML.mapErrorCode Is Null
 				And DFML.mapActionCode In ('N','C')
+				And DFML.Field30 Is Not Null
 			Where	D.mapJobID = @intJobID
 				And D.mapRecordType = 'DT'
 				And D.mapDirectionFlag = 0
@@ -1124,15 +1142,30 @@ Notes	:
 
 			Update D
 				Set mapErrorCode = 99,
+					Field40 = 90,
 					Field50 = @varLogMsg
-			From ArchiveDataIOGenericFMLA D
-			Left Join DataIOGenericFMLA A
+			From DataIOGenericFMLA D
+			Left Join ArchiveDataIOGenericFMLAHistory A
 				On A.mapJobId = D.mapJobId
-				And A.KeyField1 = D.KeyField1
+				And A.Field2 = D.Field2
 				And A.KeyField3 <> 'RFL'
-				And IsNull (A.Field41,'') <> '90'
 				And A.mapRecordType = 'DT'
 				And A.mapDirectionFlag = 0
+				And A.mapActionCode In ('N','C')
+				And A.mapErrorCode Is Null
+				And (   Abs (DateDiff (dd,Cast (Stuff (stuff(D.Field8,3,0,'/'),6,0,'/') As Date),Cast (Stuff (stuff(A.Field8,3,0,'/'),6,0,'/') As Date))) <= 7
+					 or A.Keyfield1 = D.KeyField1)
+			Left Join DataIOFMLEventSTDClaim STD
+				On	STD.mapJobId = D.mapJobId
+				And STD.EventId = D.KeyField1
+			Left Join ArchiveDataIOGenericFMLAHistory A2
+				On	A2.mapJobId = D.mapJobId
+				And A2.KeyField1 = STD.ClaimId
+				And A2.KeyField3 <> 'RFL'
+				And A.mapActionCode In ('N','C')
+				And A.mapErrorCode Is Null
+				And A2.mapRecordType = 'DT'
+				And A2.mapDirectionFlag = 0
 			Where	D.mapJobID = @intJobID
 				And D.mapRecordType = 'DT'
 				And D.mapDirectionFlag = 0
@@ -1141,7 +1174,8 @@ Notes	:
 				And D.KeyField2 = 'RFL'
 				And D.KeyField3 = 'RFL'
 				And A.KeyField1 Is Null
-				
+				And A2.KeyField1 Is Null
+
 			Set  @varLogMsg = @varLogMsg + ' - ' + Convert (VarChar, @@RowCount)
 			Exec sp_dp_LogDataProcessorState @intJobID, @intJobRunLogID, 0, @varStoredProc, @varLogMsg
 
@@ -1172,6 +1206,7 @@ Notes	:
 			Set  @varLogMsg = @varLogMsg + ' - ' + Convert (VarChar, @@RowCount)
 			Exec sp_dp_LogDataProcessorState @intJobID, @intJobRunLogID, 0, @varStoredProc, @varLogMsg
 
+/*
 			/*************************************************************************
 			Mark Termed PLP/STD Records to resend if readded
 			*************************************************************************/	
@@ -1185,12 +1220,13 @@ Notes	:
 				And D.mapRecordType = 'DT'
 				And D.mapDirectionFlag = 0
 				And D.mapErrorCode Is Null
-				And D.KeyField3 In ('PLP','STD','DIS','WKC')
+				And D.KeyField3 In ('PLP','CGR','DIS','FML','MIL','PAR','PER','STD','WKC')
 				And KeyField2 <> 'PLA'
 				And D.mapActionCode In ('T')
 				
 			Set  @varLogMsg = @varLogMsg + ' - ' + Convert (VarChar, @@RowCount)
 			Exec sp_dp_LogDataProcessorState @intJobID, @intJobRunLogID, 0, @varStoredProc, @varLogMsg
+*/
 
 			/*************************************************************************
 			Save Sent Date on DataIO Record
@@ -1207,7 +1243,7 @@ Notes	:
 								When	D.mapErrorCode Is Not Null
 									And IsNull (D.mapActionCode,'T') <> 'T' 
 									And IsNull (D.mapErrorCode,'') <> 97
-									And D.KeyField3 In ('PLP','STD')
+									And D.KeyField3 In ('PLP','CGR','DIS','FML','MIL','PAR','PER','STD','WKC')
 								Then IsNull (A.Field9,D.Field9)
 								Else D.Field9
 							  End
@@ -1231,7 +1267,7 @@ Notes	:
 	End Try
 
 	Begin Catch
-	   --Get the SP Name
+	   --Get the SP Name from the SysObjects Table
 	   SELECT @varSPName = OBJECT_NAME(@@PROCID)
 
 	   -- Store the Error Message in the var
@@ -1249,6 +1285,8 @@ Notes	:
 	End Catch
 End
 
-go
-dba.stagetodbo
-go
+GO
+
+EXEC DBA.STAGETODBO
+
+GO

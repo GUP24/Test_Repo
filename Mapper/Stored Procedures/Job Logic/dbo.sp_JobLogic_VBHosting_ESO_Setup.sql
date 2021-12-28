@@ -269,7 +269,7 @@ As Begin
 	End Catch
 
 End
+Go
 
-go
-dba.stagetodbo
+Exec dba.stagetodbo
 go

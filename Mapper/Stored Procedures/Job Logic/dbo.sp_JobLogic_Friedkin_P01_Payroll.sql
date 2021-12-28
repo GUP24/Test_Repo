@@ -1,12 +1,12 @@
-CREATE PROCEDURE stage.sp_JobLogic_Friedkin_P01_Payroll
-        ( 
-		        @intEmployersID  as int, 
-		        @intJobsID    as int, 
-		        @intLogLoadID  as int, 
-		        @intTestMode  as int, 
-		        @intAuditMode  as int, 
-		        @intTrackChanges  as int 
-        ) 
+CREATE PROCEDURE [Stage].[sp_JobLogic_Friedkin_P01_Payroll]
+        (  
+		        @intEmployersID  as int,   
+		        @intJobsID    as int,  
+		        @intLogLoadID  as int,  
+		        @intTestMode  as int,  
+		        @intAuditMode  as int,  
+		        @intTrackChanges  as int  
+        )  
 
 
 AS
@@ -159,8 +159,7 @@ INSERT	INTO DataOutFriedkinP01Payroll
 		[ErrorFlag],
 		[ActionFlag]
 		)
-		(
-		SELECT DISTINCT
+		(		SELECT DISTINCT
 				@intEmployersID,                                               -- [mapEmployersID]
 				@intJobsID,                                                    -- [mapJobsID]
 				@intLogLoadID,                                             -- [mapFileLoadLogID]
@@ -276,7 +275,7 @@ SET		[Value2] =
 			CASE 
 				WHEN [ProductBAFFCode] = '8' AND [CampuseeCoverageLevelsID] = '1' THEN 'Employee Only'
 				WHEN [ProductBAFFCode] = '8' AND [CampuseeCoverageLevelsID] = '8' THEN 'Employee and Family'
-				WHEN [ProductBAFFCode] = '142' THEN 'Approved' 
+				WHEN [ProductBAFFCode] = '142' THEN 'Approved'  
 				ELSE NULL
 			END
 FROM	DataOutFriedkinP01Payroll AS DO
@@ -771,9 +770,9 @@ RETURN
 
 ERRORHANDLER:
 	--Get the SP Name
-SELECT @varSPName = OBJECT_NAME(@@PROCID)
-
-
+	SELECT @varSPName = OBJECT_NAME(@@PROCID)
+	
+	
 
 	-- Store the Error Message in the var
 	SELECT @varMessage = 
@@ -794,7 +793,3 @@ SELECT @varSPName = OBJECT_NAME(@@PROCID)
 	RAISERROR(@varMessage, 16, 1)
 
 	RETURN
-
-go
-dba.stagetodbo
-go

@@ -27,6 +27,16 @@ History:  Sean Macklin	09-Jan-2015 Update logic for DBL Effective Date when blan
 		  				elimination of AONHewitt records for these termed EEs.
 		  				Code also added to fill in Demo term date if there
 		  				is a record for the employee on the dwmapRecord8
+		  Jay Buckley	May 8, 2020 TASK0438298 create HI TDI coverage record for EEs
+						with a WorkState of HI
+						May 12, 2020 also updated the code to select the demo record that has
+						the earnings amount in Filler29. Without this the file was sporadically
+						having earnings of zero on some coverage records.
+						
+		  Gopala	Nov 25, 2020 TASK0491892
+		  				Modified Logic to Update Employment Termination Date only if Input file
+		  				last salary change date is less than dw8 last worked date.
+		  				This is to account for re-hires who should be included in the file.
 
 Notes:
 
@@ -107,14 +117,20 @@ EXEC dbo.sp_TCS_JobLogic_Avery_T01	@intEmployersID,
 		
 		Set @varLogMsg = 'Update EmployementTerminationDate'
 		
+		--TASK0491892
 		Update Demo
 			Set Demo.EmploymentTerminationDate = Rec81.LastWorkedDate
 		From DataOutTCSDemo Demo
+		Left Outer Join DataInTCSDemo DemoIn
+			On Demo.mapJobsID = DemoIn.mapJobsID
+			And Demo.EmployeeID = DemoIn.EmployeeID
+			And DemoIn.DateOfLastSalaryChange IS NOT NULL
 		Left Outer Join dwmapRecord8 Rec81
-			On Demo.mapJobsID= Rec81.mapJobID
+			On Demo.mapJobsID = Rec81.mapJobID
 			And Demo.EmployeeID = Rec81.EmployeeIdentifier
 		Where Demo.mapJobsID = @intJobsID
 			and Demo.EmploymentTerminationDate is NULL
+			and CAST(DemoIn.DateOfLastSalaryChange as Date) < CAST(Rec81.LastWorkedDate as Date)
 			         		
 		Set @varLogMsg = @varLogMsg + ' - ' + CAST (@@RowCount As VarChar)
 		Exec sp_dp_LogDataProcessorState @intJobsID, @intLogLoadID, 0, @varStoredProc, @varLogMsg, 1, -1, @@ERROR
@@ -196,6 +212,7 @@ EXEC dbo.sp_TCS_JobLogic_Avery_T01	@intEmployersID,
 		Left Outer Join DataInTCSDemo  Demo
 			On	Demo.mapJobsId = Cov.mapJobsId
 			And Demo.EmployeeID = Cov.EmployeeID
+			And Demo.Filler29 IS NOT NULL		--- Jay added 5/12/2020
 		Where Cov.mapjobsid = @intJobsID
 
 		Set @varLogMsg = @varLogMsg + ' - ' + CAST (@@RowCount As VarChar)
@@ -350,10 +367,75 @@ EXEC dbo.sp_TCS_JobLogic_Avery_T01	@intEmployersID,
 			And Cov.Product = '0031'
 		Where	D.mapjobsid = @intJobsID
 			And D.WorkStateProvince = 'NY'
+			And D.Filler29 IS NOT NULL		--- Jay added 5/12/2020
 
 		Set @varLogMsg = @varLogMsg + ' - ' + CAST (@@RowCount As VarChar)
 		Exec sp_dp_LogDataProcessorState @intJobsID, @intLogLoadID, 0, @varStoredProc, @varLogMsg, 1, -1, @@ERROR
 
+		/*****************************************************************************
+		Add TDI Products to Coverage					Jay 5/8/2020
+		******************************************************************************/
+
+		Set @varLogMsg = 'Add TDI Products to Coverage'
+
+		Insert Into DataOutTCSCoverage (
+			mapEmployersID,
+			mapJobsID,
+			mapFileLoadLogID,
+			PersonsID,
+			SubscriberMapperID,
+			IsSubscriber,
+			PersonsMapperID,
+			DependentsMapperID,
+			MapperID,
+			RecordType,
+			CustomerNumber,
+			EmployeeID,
+			Product,
+			Policy,
+			Division,
+			PolicyEligibilityGroupClass,
+			Choice,
+			EffectiveDateofEmployeeCoverage,
+			CoverageTerminationDate,
+			Earnings,
+			EarningsPeriod,
+			EmployeePostTaxContribution)
+		Select
+			D.mapEmployersID,
+			D.mapJobsID,
+			D.mapFileLoadLogID,
+			D.PersonsID,
+			D.SubscriberMapperID,
+			D.IsSubscriber,
+			D.PersonsMapperID,
+			D.DependentsMapperID,
+			D.MapperID,
+			'03',
+			D.CustomerNumber,
+			D.EmployeeID,
+			'0045',																-- Product
+			'00950057',															-- Policy
+			'0001',																-- Division
+			'001',																-- PolicyEligibilityGroupClass
+			'01',																-- Choice
+			Case 
+				When Convert (Varchar,Cast (D.HireDate As Datetime),112) < 20190701 
+				Then '07/01/2019' Else D.HireDate 
+			End,																-- EffectiveDateofEmployeeCoverage
+			Null,																-- CoverageTerminationDate
+			Right ('00000000' + Left (IsNull (D.Filler29,''),8),8),				-- Earnings
+			'WK',																-- EarningsPeriod
+			'000000'															-- EmployeePostTaxContribution
+		From DataInTCSDemo D
+		Where	D.mapjobsid = @intJobsID
+			And D.WorkStateProvince = 'HI'
+			And D.Filler29 IS NOT NULL		--- Jay added 5/12/2020
+
+		Set @varLogMsg = @varLogMsg + ' - ' + CAST (@@RowCount As VarChar)
+		Exec sp_dp_LogDataProcessorState @intJobsID, @intLogLoadID, 0, @varStoredProc, @varLogMsg, 1, -1, @@ERROR
+		/*** End 05/08/2020 new code ***/
+		
 		/*****************************************************************************
 		Add Record8 Data
 		******************************************************************************/

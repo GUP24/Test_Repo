@@ -1,12 +1,12 @@
-CREATE PROCEDURE stage.sp_JobLogic_Friedkin_S10_Port_Convert_ESO
-        ( 
-		        @intEmployersID  as int, 
-		        @intJobsID    as int, 
-		        @intLogLoadID  as int, 
-		        @intTestMode  as int, 
-		        @intAuditMode  as int, 
-		        @intTrackChanges  as int 
-        ) 
+CREATE PROCEDURE [Stage].[sp_JobLogic_Friedkin_S10_Port_Convert_ESO]
+        (  
+		        @intEmployersID  as int,   
+		        @intJobsID    as int,  
+		        @intLogLoadID  as int,  
+		        @intTestMode  as int,  
+		        @intAuditMode  as int,  
+		        @intTrackChanges  as int  
+        )  
 
 
 AS
@@ -135,7 +135,6 @@ FROM	DataOutMaryKayC02UnumESO AS DO
 		INNER JOIN camOptions		AS OPT	ON	OPT.[EmployersID]	=	PC.[EmployersID]
 											AND	OPT.[ProductsID]	=	PC.[ProductsID]
 											AND	OPT.[OptionsID]		=	PC.[OptionsID]
-
 WHERE	DO.[mapJobsID] 			= 	@intJobsID
 	EXEC sp_dp_LogDataProcessorState @intJobsID, @intLogLoadID, 0, @varStoredProc, 'Product 13, Basic Life', 1
 
@@ -256,7 +255,7 @@ WHERE	DO.[mapJobsID] 			= 	@intJobsID
 
 /*************************************************************************
 		Event Indicator - 	The file will include associates who were in active status 
-		and not in the Part Time Class (ClassID = 50) and have changed to a status of termination. 
+		and not in the Part Time Class (ClassID = 50) and have changed to a status of termination.  
 		The file should not include other changes other than the status of termination.
 		Also, the file will include associates who had active coverage and have a class change 
 		to the Part Time Class (ClassID = 50).
@@ -623,9 +622,9 @@ RETURN
 
 ERRORHANDLER:
 	--Get the SP Name
-SELECT @varSPName = OBJECT_NAME(@@PROCID)
-
-
+	SELECT @varSPName = OBJECT_NAME(@@PROCID)
+	
+	
 
 	-- Store the Error Message in the var
 	SELECT @varMessage = 
@@ -646,7 +645,3 @@ SELECT @varSPName = OBJECT_NAME(@@PROCID)
 	RAISERROR(@varMessage, 16, 1)
 
 	RETURN
-
-go
-dba.stagetodbo
-go

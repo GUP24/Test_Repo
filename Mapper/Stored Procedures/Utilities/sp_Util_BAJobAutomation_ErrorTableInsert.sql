@@ -1,7 +1,7 @@
         
 --exec dba.stagetodbo         
         
-CREATE PROCEDURE [stage].[sp_Util_BAJobAutomation_ErrorTableInsert]        
+CREATE PROCEDURE [dbo].[sp_Util_BAJobAutomation_ErrorTableInsert]        
         (         
         @intmapJobsID   as int,          
         @FileName AS VARCHAR(500)  = NULL,      
@@ -35,3 +35,7 @@ EXEC sp_Util_BAJobAutomation_ErrorTableInsert
         
 Insert Into mapBAJobAutomationErrorLog(mapJobsID, FileName, ErrorDescription, EmailNotificationSent)        
 Values(@intmapJobsID, @FileName, @ErrorDescription, 0) 
+
+go
+dba.stagetodbo
+go

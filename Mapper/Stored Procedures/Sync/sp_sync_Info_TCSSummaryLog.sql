@@ -1,4 +1,4 @@
-CREATE PROCEDURE stage.sp_sync_Info_TCSSummaryLog      
+CREATE PROCEDURE [dbo].[sp_sync_Info_TCSSummaryLog]      
             
       
       

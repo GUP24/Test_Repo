@@ -1,4 +1,4 @@
-Create Procedure stage.sp_TCS_JobLogic_KP_FML
+Create Procedure [dbo].[sp_TCS_JobLogic_KP_FML]
 					(
 						@intClientID		as int,
 						@intJobID			as int,

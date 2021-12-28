@@ -1,4 +1,4 @@
-CREATE PROCEDURE stage.sp_dp_Interface_PERA_P01
+CREATE PROCEDURE [dbo].[sp_dp_Interface_PERA_P01]
 								(
 								@intEmployersID 	as int, 
 								@intJobsID 			as int,
