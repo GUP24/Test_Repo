@@ -31,6 +31,7 @@ As Begin
 			Jay Buckley December 4, 2019 - TASK0396741
 				Changing SP to update Field12 on DataIOGeneric to remove charaters after the '-'
 				This field is used to match the JobDataConfig table.
+			Jay Buckley 12/31/2021 testing GIT changes
 						
 			
 	Notes :
